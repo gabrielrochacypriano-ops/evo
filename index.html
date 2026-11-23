@@ -6177,11 +6177,16 @@ function arenaCard(forcar){
   top.querySelector('.ar-mais').onclick=e=>{e.stopPropagation();arenaMenu(tipo,el)};
   top.querySelector('.ar-sair').onclick=e=>{e.stopPropagation();arenaTravar(null)};
   el.querySelector('.jogo').addEventListener('click',()=>{if(!feito&&!ARENA_SEM_TRAVA.includes(tipo))arenaTravar(el)});
-  T.run(el,(ok,mult=1,pilar)=>{if(feito)return;feito=true;arenaTravar(null);
-    const res=el.querySelector('.ar-res');
-    if(ok){const q=arenaGanhar(xpA(T.xp*mult),pilar!=null?pilar:T.pilar,T.nome);res.innerHTML=q?'<div class="ar-ok">✓ +'+q+' XP</div>':'<div class="ar-no">✓ Concluído</div>'}
-    else{arenaDia().feitos++;salvar();res.innerHTML='<div class="ar-no">Não foi dessa vez. Bora para o próximo!</div>'}
-  });
+  /* jogos e raciocínio: se perder, pode tentar de novo até vencer (o XP só vem na vitória, uma vez por card) */
+  const podeRepetir=['logica','jogos','reflexo'].some(c=>ARENA_CATS[c]&&ARENA_CATS[c].t[tipo]!=null);let tentativas=0;
+  const rodar=()=>{const J=el.querySelector('.jogo');J.innerHTML='';J._t=0;J._trava=0;J._rodando=0;el.querySelector('.ar-res').innerHTML='';
+    T.run(el,(ok,mult=1,pilar)=>{if(feito)return;
+      const res=el.querySelector('.ar-res');
+      if(ok){feito=true;arenaTravar(null);const q=arenaGanhar(xpA(T.xp*mult),pilar!=null?pilar:T.pilar,T.nome);res.innerHTML=q?'<div class="ar-ok">✓ +'+q+' XP'+(tentativas?' · venceu na '+(tentativas+1)+'ª tentativa':'')+'</div>':'<div class="ar-no">✓ Concluído</div>';return}
+      if(podeRepetir){tentativas++;arenaTravar(null);res.innerHTML='<div class="ar-no">Não foi dessa vez.</div><button class="btn" data-retry style="margin-top:8px">↻ TENTAR DE NOVO</button>';
+        res.querySelector('[data-retry]').onclick=e=>{e.stopPropagation();if(!ARENA_SEM_TRAVA.includes(tipo))arenaTravar(el);rodar();try{el.scrollIntoView({block:'start'})}catch(x){}};return}
+      feito=true;arenaTravar(null);arenaDia().feitos++;salvar();res.innerHTML='<div class="ar-no">Não foi dessa vez. Bora para o próximo!</div>'})};
+  rodar();
   return el;
 }
 /* opções do card: mostrar menos, não mostrar mais, voltar um nível */
