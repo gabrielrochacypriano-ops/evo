@@ -1791,7 +1791,10 @@ function entrarTeste(){
 function sairTeste(){let r=null;try{r=JSON.parse(localStorage.getItem('evo_perfil_real')||'null')}catch(e){}if(!r){toast('Perfil real não encontrado');return}
   ['guilda','vicios','diario','privPin','habitos'].forEach(k=>{if(S[k]!=null)r[k]=S[k]});S=r;delete S.modoTeste;salvar();try{localStorage.removeItem('evo_perfil_real')}catch(e){}location.reload()}
 function testeFaixa(){let f=$('#testeFx');if(!S.modoTeste){if(f)f.remove();return}if(!f){document.body.insertAdjacentHTML('beforeend','<button id="testeFx" class="teste-fx">🧪 MODO TESTE · SAIR DO TESTE</button>');f=$('#testeFx');f.onclick=()=>{if(!f.dataset.c){f.dataset.c=1;f.textContent='TOQUE DE NOVO PARA VOLTAR AO PERFIL REAL';setTimeout(()=>{f.dataset.c='';f.textContent='🧪 MODO TESTE · SAIR DO TESTE'},4000);return}sairTeste()}}}
-function renderHeader(){testeFaixa();
+let _nvVisto=null,_rkVisto=null,_rerender=0;
+function renderHeader(){
+  /* subiu (ou caiu) de nível/rank em qualquer lugar do app: atualiza tudo que depende disso (Classe, Focos, missões…) */
+  try{const nv=nivel(),rk=rank(nv);if(_nvVisto!==null&&(nv!==_nvVisto||String(rk)!==String(_rkVisto))&&!_rerender){_rerender=1;setTimeout(()=>{try{render()}finally{_rerender=0}},0)}_nvVisto=nv;_rkVisto=rk}catch(e){}testeFaixa();
   const n=nivel(),x=Math.max(0,xpTotal())-xpParaNivel(n),cust=xpParaNivel(n+1)-xpParaNivel(n);
   $('#hLvl').textContent=n;
   $('#hRank').textContent='RANK '+rank(n)+' · '+(S.titulo?S.titulo.toUpperCase():S.classe&&n>=NV_CLASSE?classeInfo(S.classe.scores).nome.toUpperCase():MODOS[S.modo].nome);
