@@ -28,7 +28,8 @@ input,textarea,select{font-family:inherit;font-size:16px;color:var(--txt);backgr
 input:focus,textarea:focus,select:focus{border-color:var(--cyan)}
 .h{font-family:'Orbitron',sans-serif;letter-spacing:.12em;text-transform:uppercase}
 .mut{color:var(--mut)}
-.cy{color:var(--cyan)} .rd{color:var(--red)} .gd{color:var(--gold)}
+.cy{color:var(--cyan)} .rd{color:var(--red)}
+.ex{color:#9333ea} .gd{color:var(--gold)}
 .glow{text-shadow:0 0 12px rgba(24,240,255,.6)}
 .screen{position:fixed;inset:0;display:none;flex-direction:column}
 .screen.on{display:flex}
@@ -412,6 +413,16 @@ body.zen input,body.zen textarea,body.zen select{background:#f4f8f5}
 .mis.tap{cursor:pointer}.mis.tap:active{transform:scale(.99)}.mis.pend{border-color:var(--cyan);opacity:.75}.mis.pend .chk{background:var(--cyan);color:#000;border-color:var(--cyan)}.mis.pend .mt{text-decoration:line-through}
 .ar-mais{font-size:20px;color:var(--mut);padding:2px 8px;margin-left:4px;background:none;border:0}
 .ar-ops{display:flex;flex-direction:column;gap:8px}.ar-op{width:100%;padding:13px 12px;border:1px solid var(--line);border-radius:12px;font-weight:700;font-size:16px;background:transparent;color:var(--txt);text-align:center}.ar-op.ok{background:var(--cyan);color:#000;border-color:var(--cyan)}.ar-op.err{background:var(--red);color:#fff;border-color:var(--red)}
+.ar-ops6{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ar-ops6 .ar-op{margin:0;font-size:15px;padding:12px 6px}
+.jr{display:flex;justify-content:center;align-items:flex-end;gap:14px;margin:10px 0}
+.jr-c{display:flex;flex-direction:column;align-items:center;gap:4px}
+.jr-j{position:relative;width:64px;border:3px solid var(--txt);border-top:0;border-radius:0 0 12px 12px;background:transparent;padding:0;overflow:hidden;cursor:pointer}
+.jr-j i{position:absolute;left:0;right:0;bottom:0;background:#38bdf8;transition:height .35s}
+.jr-j b{position:relative;font-size:20px;color:var(--txt)}
+.jr-j.sel{outline:3px solid var(--gold);outline-offset:3px}.jr-j.ok{border-color:#16a34a}
+.jr-c small{font-weight:700;color:var(--mut)}
+.jr-b{display:flex;gap:4px}.jr-b button{font-size:20px;border:1px solid var(--line);background:none;border-radius:8px;padding:4px 7px}
+.fg{display:flex;justify-content:center;margin:6px 0 12px}.fg-svg{width:min(78vw,270px);height:auto;color:var(--txt)}
 .bd{display:flex;justify-content:center;margin:10px 0 14px}.bd img{max-width:240px;width:70%;border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,.25);border:1px solid var(--line)}.bd-emo{font-size:110px;line-height:1}
 .mapa{position:relative;border-radius:12px;overflow:hidden;background:#a9d3e8;border:1px solid var(--line);margin:6px 0;height:min(58vh,440px)}
 .mapa svg{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
@@ -2454,15 +2465,15 @@ const MEM_TEMAS=[
  ['Aventura','⚔️','#b45309',['⚔️','🛡️','🐉','👑','🔥','⚡','🌙','💎','🏹','🧪','🗝️','🦅','🗺️','🏰','📜']]
 ];
 function cardMemoria(el,fim){
-  const nv=jg('memoria').nv,L=[[3,3],[4,4],[6,4],[8,4],[10,4],[12,4],[15,5]][Math.min(nv,7)-1],[P,C]=L;
+  const nv=jg('memoria').nv,L=NV16(nv,[[3,3],[4,4],[5,5],[6,4],[7,4],[8,4],[9,6],[10,5],[11,6],[12,6],[12,6],[13,6],[14,7],[15,6],[15,6],[15,6]]),[P,C]=L,JM=Math.ceil(P*NV16(nv,[3,2.6,2.4,2.2,2.2,2.1,2,2,2,1.9,1.8,1.8,1.8,1.7,1.6,1.5]));
   const tema=MEM_TEMAS[(nv*3+Math.floor(Math.random()*MEM_TEMAS.length))%MEM_TEMAS.length],em=embaralhar(tema[3]).slice(0,P);
   const cartas=embaralhar(em.concat(em)).map(e=>({e,v:false,ok:false}));let abertas=[],jog=0,trava=false;
   jgCab(el,'🃏','Memória · '+tema[0],nv,jgXP(nv));
   const draw=()=>{
-    el.querySelector('.jogo').innerHTML='<p class="ar-inst">Encontre os <b class="cy">'+P+' pares</b>. Até '+(P*2)+' jogadas para subir de nível.</p><div class="mg" style="grid-template-columns:repeat('+C+',1fr);--mcor:'+tema[2]+'">'+
+    el.querySelector('.jogo').innerHTML='<p class="ar-inst">Encontre os <b class="cy">'+P+' pares</b>. Até '+JM+' jogadas para subir de nível.</p><div class="mg" style="grid-template-columns:repeat('+C+',1fr);--mcor:'+tema[2]+'">'+
       cartas.map((c,i)=>'<button class="mc'+(c.v||c.ok?' on':'')+(c.ok?' ok':'')+'" data-i="'+i+'">'+(c.v||c.ok?c.e:'✦')+'</button>').join('')+'</div><p class="ar-msg">Jogadas: '+jog+'</p>';
     el.querySelectorAll('.mc').forEach(b=>b.onclick=()=>{if(trava)return;const c=cartas[+b.dataset.i];if(c.v||c.ok)return;c.v=true;abertas.push(c);
-      if(abertas.length===2){jog++;const[a,b2]=abertas;if(a.e===b2.e){a.ok=b2.ok=true;abertas=[];try{SFX.certo()}catch(e){}if(cartas.every(x=>x.ok)){draw();const bom=jog<=P*2,sb=bom?jgSubir('memoria',7):false;el.querySelector('.ar-msg').innerHTML='<b class="cy">Completo em '+jog+' jogadas!</b>'+(sb?' Próxima vez: <b class="gd">mais cartas</b>.':bom?'':' Faça em até '+(P*2)+' para subir de nível.');jgFim(fim,true,nv,bom?1.2:1);return}}
+      if(abertas.length===2){jog++;const[a,b2]=abertas;if(a.e===b2.e){a.ok=b2.ok=true;abertas=[];try{SFX.certo()}catch(e){}if(cartas.every(x=>x.ok)){draw();const bom=jog<=JM,sb=bom?jgSubir('memoria',JG_MAX):false;el.querySelector('.ar-msg').innerHTML='<b class="cy">Completo em '+jog+' jogadas!</b>'+(sb?' Próxima vez: <b class="gd">mais cartas</b>.':bom?'':' Faça em até '+JM+' para subir de nível.');jgFim(fim,true,nv,bom?1.2:1);return}}
         else{trava=true;try{SFX.erro()}catch(e){}draw();setTimeout(()=>{a.v=b2.v=false;abertas=[];trava=false;draw()},700);return}}
       draw()});
   };draw();
@@ -2470,70 +2481,76 @@ function cardMemoria(el,fim){
 
 /* ---------- Jogo dos erros ---------- */
 /* ============ JOGOS DE LÓGICA E INTELIGÊNCIA (todos progressivos) ============ */
-function jg(id){S.jg=S.jg||{};return S.jg[id]=S.jg[id]||{nv:1,v:0,rec:0}}
-function jgSubir(id,max){const J=jg(id);J.v++;const antes=J.nv;if(J.nv<(max||20))J.nv++;salvar();return J.nv>antes}
-const JG_TAG=nv=>nv<=2?['FÁCIL','cy']:nv<=4?['MÉDIO','gd']:['DIFÍCIL','rd'];
+function jg(id){S.jg=S.jg||{};if(!S.jgV)jgMigra();return S.jg[id]=S.jg[id]||{nv:1,v:0,rec:0}}
+function jgSubir(id,max){const J=jg(id);J.v++;const antes=J.nv;if(J.nv<(max||JG_MAX))J.nv++;salvar();return J.nv>antes}
+const JG_MAX=16,NV16=(nv,a)=>a[Math.min(Math.max(nv,1),a.length)-1];
+const JG_TAG=nv=>nv<=4?['FÁCIL','cy']:nv<=8?['MÉDIO','gd']:nv<=12?['DIFÍCIL','rd']:['EXTREMO','ex'];
+/* níveis antigos (2 a 12) viram a nova escala de 16: o topo antigo vira o começo do Difícil */
+function jgMigra(){if(S.jgV>=2)return;S.jgV=2;const OLD={balanca:6,bandeiras:5,bolas:5,caca:7,conta:5,desliza:6,digitos:12,emojis:8,erros:5,hanoi:6,labirinto:6,luzes:6,magico:5,mapa:6,matnum:7,matriz:12,memoria:7,nim:5,nono:5,quem:6,robo:10,schulte:6,senha:5,seqnum:8,soma:6,stroop:6,travessia:7};
+  const IG={digitos:[3,3,4,4,5,5,6,6,7,7,8,9,10,11,12,13],matriz:[3,3,4,4,5,5,6,6,7,8,9,10,11,12,13,14]};
+  Object.keys(OLD).forEach(k=>{const J=S.jg&&S.jg[k];if(!J)return;const M=OLD[k],o=Math.min(J.nv,M);if(IG[k]){const i=IG[k].findIndex(x=>x>=o+2);J.nv=Math.min(12,i<0?12:i+1);return}J.nv=1+Math.round((o-1)*8/(M-1))});salvar()}
 function jgCab(el,ico,nome,nv,xp,pil){const t=JG_TAG(nv);cabecalho(el,ico,nome+' · Nível '+nv,t[0],t[1],'até +'+xpA(xp)+' XP · '+(pil||'MENTE'))}
-const jgXP=nv=>Math.min(45,12+nv*4);
+const jgXP=nv=>Math.min(45,12+nv*2);
 function jgFim(fim,ok,nv,q){fim(ok,(q==null?1:q)*jgXP(nv)/30)}
 function jgWin(J,txt,sobe){let m=J.querySelector('.ar-msg');if(!m){J.insertAdjacentHTML('beforeend','<p class="ar-msg"></p>');m=J.querySelector('.ar-msg')}m.innerHTML='<b class="cy">'+txt+'</b>'+(sobe?' Próxima vez: <b class="gd">nível acima</b>.':'')}
 
 /* ---------- 1. Torre de Hanói ---------- */
 function cardHanoi(el,fim){
-  const nv=jg('hanoi').nv,n=Math.min(8,nv+2),opt=2**n-1,T=[[...Array(n)].map((_,i)=>n-i),[],[]];let sel=null,mov=0,acabou=false;
+  const nv=jg('hanoi').nv,n=NV16(nv,[3,3,3,4,4,4,5,5,5,6,6,6,7,7,8,8]),opt=2**n-1,fl=NV16(nv,[0,2,1.5,0,2,1.5,0,1.6,1.3,0,1.5,1.2,0,1.25,0,1.2]),lim=fl?Math.ceil(opt*fl):0,T=[[...Array(n)].map((_,i)=>n-i),[],[]];let sel=null,mov=0,acabou=false;
   jgCab(el,'🗼','Torre de Hanói',nv,jgXP(nv));const J=el.querySelector('.jogo');
   const draw=()=>{J.innerHTML='<p class="ar-inst">Leve os '+n+' discos para a última torre. Toque numa torre para pegar o disco de cima e em outra para soltar. Um disco nunca fica sobre um menor.</p>'+
     '<div class="hn">'+T.map((t,i)=>'<button class="hn-t'+(sel===i?' sel':'')+'" data-t="'+i+'"><i class="hn-p"></i>'+t.map(d=>'<b style="width:'+(28+d*(64/n))+'%;background:hsl('+(d*40)+',70%,55%)"></b>').reverse().join('')+'</button>').join('')+'</div>'+
-    '<p class="ar-msg">Movimentos: '+mov+' · mínimo possível: '+opt+'</p>';
+    '<p class="ar-msg">Movimentos: '+mov+(lim?' de no máximo <b class="gd">'+lim+'</b>':'')+' · mínimo possível: '+opt+'</p>';
     J.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{if(acabou)return;const i=+b.dataset.t;
       if(sel===null){if(T[i].length){sel=i;draw()}return}
       if(sel===i){sel=null;draw();return}
       const d=T[sel][T[sel].length-1],top=T[i][T[i].length-1];
       if(top&&top<d){try{SFX.erro()}catch(e){}sel=null;draw();return}
       T[i].push(T[sel].pop());mov++;sel=null;try{SFX.certo()}catch(e){}draw();
-      if(T[2].length===n){acabou=true;const s=jgSubir('hanoi',6);jgWin(J,'Torre completa em '+mov+' movimentos'+(mov===opt?' (perfeito!)':'')+'.',s);jgFim(fim,true,nv,mov<=opt*1.5?1:.8)}});
+      if(T[2].length===n){acabou=true;const s=jgSubir('hanoi',JG_MAX);jgWin(J,'Torre completa em '+mov+' movimentos'+(mov===opt?' (perfeito!)':'')+'.',s);jgFim(fim,true,nv,mov<=opt*1.5?1:.8);return}
+      if(lim&&mov>=lim){acabou=true;try{SFX.erro()}catch(e){}const m=J.querySelector('.ar-msg');m.innerHTML='❌ Acabaram os '+lim+' movimentos. Dica: com '+n+' discos, o primeiro disco vai para a torre '+(n%2?'da direita':'do meio')+'.';jgFim(fim,false,nv,.3)}});
   };draw();
 }
 /* ---------- 2. Apague as luzes ---------- */
 function cardLuzes(el,fim){
-  const nv=jg('luzes').nv,cfg=[[3,3],[3,5],[4,6],[5,7],[5,10],[5,13]][Math.min(nv,6)-1],N=cfg[0];let L,pres;
+  const nv=jg('luzes').nv,cfg=NV16(nv,[[3,2],[3,3],[3,4],[3,5],[4,4],[4,5],[4,6],[4,7],[5,6],[5,7],[5,8],[5,10],[5,12],[5,14],[6,12],[6,15]]),N=cfg[0];let L,pres;
   const tog=(L,r,c)=>[[0,0],[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const x=r+a,y=c+b;if(x>=0&&y>=0&&x<N&&y<N)L[x*N+y]^=1});
   do{L=Array(N*N).fill(0);pres=embaralhar([...Array(N*N).keys()]).slice(0,cfg[1]);pres.forEach(i=>tog(L,Math.floor(i/N),i%N))}while(!L.some(Boolean));
   let mov=0,acabou=false;jgCab(el,'💡','Apague as Luzes',nv,jgXP(nv));const J=el.querySelector('.jogo');
   const draw=()=>{J.innerHTML='<p class="ar-inst">Tocar numa lâmpada inverte ela e as vizinhas (cima, baixo, lados). Apague todas. Dá para resolver em '+cfg[1]+' toques.</p><div class="lz" style="grid-template-columns:repeat('+N+',1fr)">'+L.map((v,i)=>'<button class="lz-c'+(v?' on':'')+'" data-i="'+i+'"></button>').join('')+'</div><p class="ar-msg">Toques: '+mov+'</p>';
     J.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{if(acabou)return;const i=+b.dataset.i;tog(L,Math.floor(i/N),i%N);mov++;draw();
-      if(!L.some(Boolean)){acabou=true;try{SFX.certo()}catch(e){}const s=jgSubir('luzes',6);jgWin(J,'Tudo apagado em '+mov+' toques!',s);jgFim(fim,true,nv,mov<=cfg[1]+2?1:.8)}})};draw();
+      if(!L.some(Boolean)){acabou=true;try{SFX.certo()}catch(e){}const s=jgSubir('luzes',JG_MAX);jgWin(J,'Tudo apagado em '+mov+' toques!',s);jgFim(fim,true,nv,mov<=cfg[1]+2?1:.8)}})};draw();
 }
 /* ---------- 3. Quebra-cabeça deslizante ---------- */
 function cardDesliza(el,fim){
-  const nv=jg('desliza').nv,cfg=[[3,25],[3,70],[4,40],[4,90],[4,160],[4,250]][Math.min(nv,6)-1],N=cfg[0],M=N*N;let P=[...Array(M).keys()].map(i=>(i+1)%M),z=M-1,ant=-1;
+  const nv=jg('desliza').nv,cfg=NV16(nv,[[3,8],[3,15],[3,25],[3,40],[3,70],[3,110],[4,30],[4,45],[4,70],[4,100],[4,140],[4,200],[4,260],[5,60],[5,110],[5,180]]),N=cfg[0],M=N*N;let P=[...Array(M).keys()].map(i=>(i+1)%M),z=M-1,ant=-1;
   const viz=i=>[i-N,i+N,i%N?i-1:-1,(i+1)%N?i+1:-1].filter(x=>x>=0&&x<M);
   const resolvido=()=>P.every((v,i)=>v===(i+1)%M);
   do{for(let k=0;k<cfg[1];k++){const op=viz(z).filter(x=>x!==ant);const x=pick(op);ant=z;[P[z],P[x]]=[P[x],P[z]];z=x}}while(resolvido());
   let mov=0,acabou=false;jgCab(el,'🧩','Deslizante',nv,jgXP(nv));const J=el.querySelector('.jogo');
   const draw=()=>{J.innerHTML='<p class="ar-inst">Coloque os números em ordem, de 1 a '+(M-1)+', deixando o espaço vazio no fim. Toque numa peça ao lado do espaço para deslizá-la.</p><div class="dz" style="grid-template-columns:repeat('+N+',1fr)">'+P.map((v,i)=>'<button class="dz-c'+(v?'':' vazio')+(v&&v===(i+1)?' certo':'')+'" data-i="'+i+'">'+(v||'')+'</button>').join('')+'</div><p class="ar-msg">Movimentos: '+mov+'</p>';
     J.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{if(acabou)return;const i=+b.dataset.i;if(!viz(z).includes(i))return;[P[z],P[i]]=[P[i],P[z]];z=i;mov++;draw();
-      if(resolvido()){acabou=true;try{SFX.certo()}catch(e){}const s=jgSubir('desliza',6);jgWin(J,'Montado em '+mov+' movimentos!',s);jgFim(fim,true,nv)}})};draw();
+      if(resolvido()){acabou=true;try{SFX.certo()}catch(e){}const s=jgSubir('desliza',JG_MAX);jgWin(J,'Montado em '+mov+' movimentos!',s);jgFim(fim,true,nv)}})};draw();
 }
 /* ---------- 4. Labirinto ---------- */
 function cardLabirinto(el,fim){
-  const nv=jg('labirinto').nv,N=Math.min(15,3+nv*2),W=[...Array(N*N)].map(()=>[1,1,1,1]),vis=Array(N*N).fill(0),st=[0];vis[0]=1; // paredes: cima, direita, baixo, esquerda
+  const nv=jg('labirinto').nv,N=NV16(nv,[4,5,5,6,6,7,8,8,9,10,11,11,12,13,14,15]),W=[...Array(N*N)].map(()=>[1,1,1,1]),vis=Array(N*N).fill(0),st=[0];vis[0]=1; // paredes: cima, direita, baixo, esquerda
   const D=[[-N,0,2],[1,1,3],[N,2,0],[-1,3,1]];
   while(st.length){const c=st[st.length-1],op=D.filter(([d,w])=>{const x=c+d;if(x<0||x>=N*N||vis[x])return false;if(w===1&&(c%N)===N-1)return false;if(w===3&&c%N===0)return false;return true});
     if(!op.length){st.pop();continue}const[d,w,o]=pick(op),x=c+d;W[c][w]=0;W[x][o]=0;vis[x]=1;st.push(x)}
   let pos=0,mov=0,acabou=false,t0=Date.now();jgCab(el,'🌀','Labirinto',nv,jgXP(nv));const J=el.querySelector('.jogo');const fimC=N*N-1;
-  const passo=w=>{if(acabou||W[pos][w])return false;pos+=D[w][0];mov++;draw();if(pos===fimC){acabou=true;try{SFX.certo()}catch(e){}const s=jgSubir('labirinto',6);jgWin(J,'Saiu do labirinto em '+Math.round((Date.now()-t0)/1000)+' s!',s);jgFim(fim,true,nv)}return true};
+  const passo=w=>{if(acabou||W[pos][w])return false;pos+=D[w][0];mov++;draw();if(pos===fimC){acabou=true;try{SFX.certo()}catch(e){}const s=jgSubir('labirinto',JG_MAX);jgWin(J,'Saiu do labirinto em '+Math.round((Date.now()-t0)/1000)+' s!',s);jgFim(fim,true,nv)}return true};
   const draw=()=>{J.innerHTML='<p class="ar-inst">Leve o 🔵 até a 🏁 usando as setas.</p><div class="lb" style="grid-template-columns:repeat('+N+',1fr)">'+W.map((w,i)=>'<i style="border-width:'+w.map(x=>x?'2px':'0').join(' ')+'">'+(i===pos?'🔵':i===fimC?'🏁':'')+'</i>').join('')+'</div>'+
     '<div class="lb-ctl"><span></span><button data-w="0">▲</button><span></span><button data-w="3">◀</button><button data-w="2">▼</button><button data-w="1">▶</button></div><p class="ar-msg"></p>';
     J.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const w=+b.dataset.w;if(!passo(w))try{navigator.vibrate&&navigator.vibrate(20)}catch(e){}})};draw();
 }
 /* ---------- 5. Matriz de memória ---------- */
 function cardMatriz(el,fim){
-  const nv=jg('matriz').nv,n=nv+2,N=n<=5?3:n<=8?4:5,alvo=new Set(embaralhar([...Array(N*N).keys()]).slice(0,n)),achou=new Set();let fase='ver',acabou=false;
+  const nv=jg('matriz').nv,n=NV16(nv,[3,3,4,4,5,5,6,6,7,8,9,10,11,12,13,14]),N=n<=5?3:n<=8?4:5,alvo=new Set(embaralhar([...Array(N*N).keys()]).slice(0,n)),achou=new Set();let fase='ver',acabou=false;
   jgCab(el,'🔲','Matriz de Memória',nv,jgXP(nv));const J=el.querySelector('.jogo');
   const draw=msg=>{J.innerHTML='<p class="ar-inst">Memorize os <b class="cy">'+n+' quadrados</b> que acendem e depois toque neles.</p><div class="mz" style="grid-template-columns:repeat('+N+',1fr)">'+[...Array(N*N).keys()].map(i=>'<button class="mz-c'+((fase==='ver'||acabou)&&alvo.has(i)?' on':'')+(achou.has(i)?' ok':'')+'" data-i="'+i+'"></button>').join('')+'</div><p class="ar-msg">'+(msg||(fase==='ver'?'Memorize…':'Encontrados: '+achou.size+'/'+n))+'</p>';
     J.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{if(fase!=='jogar'||acabou)return;const i=+b.dataset.i;if(achou.has(i))return;
-      if(alvo.has(i)){achou.add(i);try{SFX.certo()}catch(e){}if(achou.size===n){acabou=true;const s=jgSubir('matriz',12);draw();jgWin(J,'Memória perfeita!',s);jgFim(fim,true,nv)}else draw()}
+      if(alvo.has(i)){achou.add(i);try{SFX.certo()}catch(e){}if(achou.size===n){acabou=true;const s=jgSubir('matriz',JG_MAX);draw();jgWin(J,'Memória perfeita!',s);jgFim(fim,true,nv)}else draw()}
       else{acabou=true;try{SFX.erro()}catch(e){}b.classList.add('err');draw('Errou. Os certos estão acesos. Você achou '+achou.size+' de '+n+'.');J.querySelector('[data-i="'+i+'"]').classList.add('err');jgFim(fim,achou.size>=n-1,nv,achou.size/n)}})};
   fase='pronto';J.innerHTML='<p class="ar-inst">Memorize os <b class="cy">'+n+' quadrados</b> que vão acender por poucos segundos e depois toque neles.</p><div class="mz" style="grid-template-columns:repeat('+N+',1fr)">'+[...Array(N*N).keys()].map(i=>'<button class="mz-c"></button>').join('')+'</div><button class="btn" data-mzgo style="margin-top:12px">👁️ MOSTRAR OS QUADRADOS</button><p class="ar-msg"></p>';
   J.querySelector('[data-mzgo]').onclick=()=>{fase='ver';draw();setTimeout(()=>{fase='jogar';draw()},1200+n*300)};
@@ -2547,25 +2564,26 @@ const opsHtml=ops=>'<div class="lg-ops">'+ops.map(v=>'<button class="lg-op" data
 
 /* ---------- 1. Equações de Emojis ---------- */
 function cardEmojis(el,fim){
-  const nv=jg('emojis').nv,R=2;let rod=0,acertos=0;
+  const nv=jg('emojis').nv,o=NV16(nv,[1,1,1,2,2,2,3,3,3,4,4,4,5,5,5,5]),R=NV16(nv,[2,3,2,3,2,3,2,3,3,2,3,3,2,3,3,4]);let rod=0,acertos=0;
   jgCab(el,'🍎','Equações de Emojis',nv,jgXP(nv));const J=el.querySelector('.jogo');
   const TEMAS=[['🍎','🍌','🍇'],['🐶','🐱','🐭'],['⭐','🌙','☀️'],['⚽','🏀','🎾'],['🚗','🚲','✈️'],['🍕','🍔','🌮']];
-  const nova=()=>{const [A,B,C]=embaralhar(pick(TEMAS)),mx=nv<=2?6:nv<=4?9:12;let a=rr(1,mx),b=rr(1,mx),c=rr(1,mx);let eqs,perg,resp,expl;
-    if(nv<=1){eqs=[A+' + '+A+' = '+(2*a),A+' + '+B+' = '+(a+b)];perg=B+' = ?';resp=b;expl=A+' = '+a+' (porque '+a+' + '+a+' = '+(2*a)+'). Então '+B+' = '+(a+b)+' − '+a+' = '+b+'.'}
-    else if(nv<=2){eqs=[A+' + '+A+' + '+A+' = '+(3*a),A+' + '+B+' = '+(a+b),B+' + '+C+' = '+(b+c)];perg=C+' = ?';resp=c;expl=A+' = '+a+', '+B+' = '+b+', então '+C+' = '+(b+c)+' − '+b+' = '+c+'.'}
-    else if(nv<=3){if(b<c)[b,c]=[c,b];if(b===c)b++;eqs=[A+' + '+A+' = '+(2*a),A+' × '+B+' = '+(a*b),B+' − '+C+' = '+(b-c)];perg=A+' + '+B+' + '+C+' = ?';resp=a+b+c;expl=A+' = '+a+', '+B+' = '+b+', '+C+' = '+c+'. Soma: '+(a+b+c)+'.'}
-    else{eqs=[A+' + '+A+' + '+A+' = '+(3*a),A+' + '+B+' + '+B+' = '+(a+2*b),B+' × '+C+' = '+(b*c)];perg=A+' + '+B+' × '+C+' = ?';resp=a+b*c;expl=A+' = '+a+', '+B+' = '+b+', '+C+' = '+c+'. Atenção à ordem: a multiplicação vem antes! '+a+' + '+b+' × '+c+' = '+a+' + '+(b*c)+' = '+resp+'.'}
-    const ops=opsNum(resp,nv>=4?6:3);
+  const nova=()=>{const [A,B,C]=embaralhar(pick(TEMAS)),mx=NV16(nv,[4,5,6,6,6,7,7,8,8,9,10,12,9,10,12,14]);let a=rr(1,mx),b=rr(1,mx),c=rr(1,mx);let eqs,perg,resp,expl;
+    if(o<=1){eqs=[A+' + '+A+' = '+(2*a),A+' + '+B+' = '+(a+b)];perg=B+' = ?';resp=b;expl=A+' = '+a+' (porque '+a+' + '+a+' = '+(2*a)+'). Então '+B+' = '+(a+b)+' − '+a+' = '+b+'.'}
+    else if(o<=2){eqs=[A+' + '+A+' + '+A+' = '+(3*a),A+' + '+B+' = '+(a+b),B+' + '+C+' = '+(b+c)];perg=C+' = ?';resp=c;expl=A+' = '+a+', '+B+' = '+b+', então '+C+' = '+(b+c)+' − '+b+' = '+c+'.'}
+    else if(o<=3){if(b<c)[b,c]=[c,b];if(b===c)b++;eqs=[A+' + '+A+' = '+(2*a),A+' × '+B+' = '+(a*b),B+' − '+C+' = '+(b-c)];perg=A+' + '+B+' + '+C+' = ?';resp=a+b+c;expl=A+' = '+a+', '+B+' = '+b+', '+C+' = '+c+'. Soma: '+(a+b+c)+'.'}
+    else if(o<=4){eqs=[A+' + '+A+' + '+A+' = '+(3*a),A+' + '+B+' + '+B+' = '+(a+2*b),B+' × '+C+' = '+(b*c)];perg=A+' + '+B+' × '+C+' = ?';resp=a+b*c;expl=A+' = '+a+', '+B+' = '+b+', '+C+' = '+c+'. Atenção à ordem: a multiplicação vem antes! '+a+' + '+b+' × '+c+' = '+a+' + '+(b*c)+' = '+resp+'.'}
+    else{eqs=[A+' + '+B+' = '+(a+b),B+' + '+C+' = '+(b+c),A+' + '+C+' = '+(a+c)];perg=A+' × '+B+' + '+C+' = ?';resp=a*b+c;expl='Somando as três linhas: 2 × ('+A+' + '+B+' + '+C+') = '+(2*(a+b+c))+', então '+A+' + '+B+' + '+C+' = '+(a+b+c)+'. Daí '+C+' = '+(a+b+c)+' − '+(a+b)+' = '+c+', '+A+' = '+(a+b+c)+' − '+(b+c)+' = '+a+' e '+B+' = '+b+'. '+a+' × '+b+' + '+c+' = '+resp+'.'}
+    const ops=opsNum(resp,o>=4?6:3);
     J.innerHTML='<p class="ar-inst">Descubra o valor de cada símbolo. Rodada '+(rod+1)+' de '+R+'.</p><div class="lg-eq">'+eqs.map(e=>'<div>'+e+'</div>').join('')+'<div class="q">'+perg+'</div></div>'+opsHtml(ops)+'<p class="ar-msg"></p>';
-    ligaOps(J,ops,resp,ok=>{if(ok)acertos++;rod++;if(rod<R){nova();return}const v=acertos===R,s=v?jgSubir('emojis',8):false;J.querySelector('.ar-msg').innerHTML='💡 '+expl;if(v)jgWin(J,'Acertou as '+R+'!',s);else J.querySelector('.ar-msg').innerHTML+='<br>Acertou '+acertos+' de '+R+'.';jgFim(fim,acertos>=1,nv,acertos/R)})};
+    ligaOps(J,ops,resp,ok=>{if(ok)acertos++;rod++;if(rod<R){nova();return}const v=acertos===R,s=v?jgSubir('emojis',JG_MAX):false;J.querySelector('.ar-msg').innerHTML='💡 '+expl;if(v)jgWin(J,'Acertou as '+R+'!',s);else J.querySelector('.ar-msg').innerHTML+='<br>Acertou '+acertos+' de '+R+'.';jgFim(fim,acertos>=1,nv,acertos/R)})};
   nova();
 }
 
 /* ---------- 2. Próximo da Sequência ---------- */
 function cardSeqNum(el,fim){
-  const nv=jg('seqnum').nv,R=3;let rod=0,acertos=0,ultimaExp='';
+  const nv=jg('seqnum').nv,o=NV16(nv,[1,1,1,2,2,2,3,3,3,4,4,4,5,5,5,5]),R=NV16(nv,[2,3,3,2,3,3,2,3,3,3,3,4,3,3,4,4]);let rod=0,acertos=0,ultimaExp='';
   jgCab(el,'🔢','Próximo da Sequência',nv,jgXP(nv));const J=el.querySelector('.jogo');
-  const gerar=()=>{const t=pick(nv<=1?['soma','sub']:nv<=2?['soma','sub','dobro','alt']:nv<=3?['dobro','alt','quad','cresc']:nv<=4?['fib','cresc','quad','mult','alt2']:['fib','mult','alt2','primo','cubo','cresc2']);let a,s=[],exp;
+  const gerar=()=>{const t=pick(o<=1?['soma','sub']:o<=2?['soma','sub','dobro','alt']:o<=3?['dobro','alt','quad','cresc']:o<=4?['fib','cresc','quad','mult','alt2']:['fib','mult','alt2','primo','cubo','cresc2']);let a,s=[],exp;
     if(t==='soma'){const k=rr(2,9);a=rr(1,20);for(let i=0;i<5;i++)s.push(a+i*k);exp='Soma '+k+' a cada passo.'}
     else if(t==='sub'){const k=rr(2,8);a=rr(40,80);for(let i=0;i<5;i++)s.push(a-i*k);exp='Diminui '+k+' a cada passo.'}
     else if(t==='dobro'){a=rr(1,5);for(let i=0;i<5;i++)s.push(a*2**i);exp='Cada número é o dobro do anterior.'}
@@ -2581,19 +2599,19 @@ function cardSeqNum(el,fim){
     return{mostra:s.slice(0,4),resp:s[4],exp}};
   const nova=()=>{const g=gerar(),ops=opsNum(g.resp,Math.max(3,Math.round(g.resp*.15)));ultimaExp=g.exp;
     J.innerHTML='<p class="ar-inst">Qual número vem depois? Rodada '+(rod+1)+' de '+R+'.</p><div class="lg-seq">'+g.mostra.map(v=>'<b>'+v+'</b>').join('<i>,</i>')+'<i>,</i><b class="q">?</b></div>'+opsHtml(ops)+'<p class="ar-msg"></p>';
-    ligaOps(J,ops,g.resp,ok=>{if(ok)acertos++;rod++;if(rod<R){nova();return}const v=acertos===R,s=v?jgSubir('seqnum',8):false;J.querySelector('.ar-msg').innerHTML='💡 Última: '+ultimaExp;if(v)jgWin(J,'Sequências perfeitas!',s);else J.querySelector('.ar-msg').innerHTML+='<br>Acertou '+acertos+' de '+R+'.';jgFim(fim,acertos>=2,nv,acertos/R)})};
+    ligaOps(J,ops,g.resp,ok=>{if(ok)acertos++;rod++;if(rod<R){nova();return}const v=acertos===R,s=v?jgSubir('seqnum',JG_MAX):false;J.querySelector('.ar-msg').innerHTML='💡 Última: '+ultimaExp;if(v)jgWin(J,'Sequências perfeitas!',s);else J.querySelector('.ar-msg').innerHTML+='<br>Acertou '+acertos+' de '+R+'.';jgFim(fim,acertos>=2,nv,acertos/R)})};
   nova();
 }
 
 /* ---------- 3. Robô Programador ---------- */
 function cardRobo(el,fim){
-  const nv=jg('robo').nv,N=nv<=1?4:nv<=3?5:6,nParede=[3,5,7,9,11,13][Math.min(nv,6)-1],folga=nv<=2?3:nv<=4?1:0;
+  const nv=jg('robo').nv,N=NV16(nv,[4,4,4,5,5,5,5,6,6,6,6,7,7,7,8,8]),nParede=NV16(nv,[2,3,4,4,5,6,7,7,8,9,10,11,12,13,15,17]),folga=NV16(nv,[4,3,3,3,2,2,1,1,1,0,0,0,0,0,0,0]),dMin=NV16(nv,[3,4,4,5,5,6,6,7,7,8,8,9,9,10,11,12]);
   jgCab(el,'🤖','Robô Programador',nv,jgXP(nv));const J=el.querySelector('.jogo');
   const D={'↑':[-1,0],'→':[0,1],'↓':[1,0],'←':[0,-1]};let mapa,ini,alvo,dist,tent=0,acabou=false,cmds=[];
   for(let t=0;t<200;t++){const p=new Set(embaralhar([...Array(N*N).keys()]).slice(0,nParede)),livres=[...Array(N*N).keys()].filter(i=>!p.has(i));if(livres.length<2)continue;
     const a=pick(livres),b=pick(livres);if(a===b)continue;const q=[[a,0]],vis=new Set([a]);let d=-1;
     while(q.length){const [c,k]=q.shift();if(c===b){d=k;break}const r=Math.floor(c/N),cc=c%N;for(const v of Object.values(D)){const nr=r+v[0],nc=cc+v[1];if(nr<0||nc<0||nr>=N||nc>=N)continue;const ni=nr*N+nc;if(p.has(ni)||vis.has(ni))continue;vis.add(ni);q.push([ni,k+1])}}
-    if(d>=Math.min(N+1,3+nv)){mapa=p;ini=a;alvo=b;dist=d;break}}
+    if(d>=dMin){mapa=p;ini=a;alvo=b;dist=d;break}}
   if(!mapa){mapa=new Set();ini=0;alvo=N*N-1;dist=2*(N-1)}
   const maxC=dist+folga;
   const draw=(pos,msg)=>{J.innerHTML='<p class="ar-inst">Monte os comandos para o 🤖 chegar ao 🏁 sem bater nas paredes. Máximo: <b class="cy">'+maxC+' comandos</b>.'+(tent?' Tentativa 2 de 2.':'')+'</p>'+
@@ -2605,7 +2623,7 @@ function cardRobo(el,fim){
   const rodar=()=>{if(acabou||J._rodando||!cmds.length)return;J._rodando=1;let pos=ini,k=0;
     const passo=()=>{if(k>=cmds.length){J._rodando=0;falhou(pos===alvo?null:'O robô parou antes do 🏁.');return}const r=Math.floor(pos/N),c=pos%N,v=D[cmds[k++]],nr=r+v[0],nc=c+v[1],ni=nr*N+nc;
       if(nr<0||nc<0||nr>=N||nc>=N||mapa.has(ni)){J._rodando=0;try{SFX.erro()}catch(e){}falhou('Bateu '+(mapa.has(ni)?'na parede':'na borda')+' no comando '+k+'.');return}
-      pos=ni;draw(pos);if(pos===alvo){J._rodando=0;acabou=true;try{SFX.certo()}catch(e){}const s=jgSubir('robo',10);draw(pos);jgWin(J,'Chegou! Programação perfeita'+(cmds.length===dist?' e no caminho mais curto':'')+'.',s);jgFim(fim,true,nv,tent?.7:1);return}setTimeout(passo,280)};
+      pos=ni;draw(pos);if(pos===alvo){J._rodando=0;acabou=true;try{SFX.certo()}catch(e){}const s=jgSubir('robo',JG_MAX);draw(pos);jgWin(J,'Chegou! Programação perfeita'+(cmds.length===dist?' e no caminho mais curto':'')+'.',s);jgFim(fim,true,nv,tent?.7:1);return}setTimeout(passo,280)};
     passo()};
   const falhou=m=>{if(!m)return;if(tent===0){tent=1;draw(ini,'❌ '+m+' Ajuste e tente de novo.')}else{acabou=true;draw(ini,'❌ '+m+' O caminho mais curto tinha '+dist+' comandos.');jgFim(fim,false,nv,.3)}};
   draw(ini);
@@ -2613,7 +2631,7 @@ function cardRobo(el,fim){
 
 /* ---------- 4. Quadrado Mágico ---------- */
 function cardMagico(el,fim){
-  const nv=jg('magico').nv,vazios=[3,4,5,6,7][Math.min(nv,5)-1];
+  const nv=jg('magico').nv,vazios=NV16(nv,[2,3,3,4,4,5,5,5,6,6,6,7,7,8,8,9]),maxErr=nv>=13?2:3;
   jgCab(el,'🔮','Quadrado Mágico',nv,jgXP(nv));const J=el.querySelector('.jogo');
   const base=[2,7,6,9,5,1,4,3,8],rot=a=>[a[6],a[3],a[0],a[7],a[4],a[1],a[8],a[5],a[2]],esp=a=>[a[2],a[1],a[0],a[5],a[4],a[3],a[8],a[7],a[6]];
   let sol=base;for(let i=rr(0,3);i>0;i--)sol=rot(sol);if(Math.random()<.5)sol=esp(sol);
@@ -2627,20 +2645,20 @@ function cardMagico(el,fim){
     J.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{if(acabou||!buracos.has(+b.dataset.c))return;sel=+b.dataset.c;draw()});
     J.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{if(acabou||sel==null)return;const n=+b.dataset.n,j=val.indexOf(n);if(j>=0&&j!==sel){if(!buracos.has(j))return;val[j]=0}val[sel]=val[sel]===n?0:n;const prox=[...buracos].find(i=>!val[i]);sel=prox!=null?prox:sel;draw()});
     J.querySelector('[data-ver]').onclick=()=>{if(acabou||val.includes(0))return;const ruins=LIN.filter(l=>l.reduce((a,i)=>a+val[i],0)!==15);
-      if(!ruins.length){acabou=true;try{SFX.certo()}catch(e){}const s=jgSubir('magico',5);draw();jgWin(J,'Quadrado mágico completo!',s);jgFim(fim,true,nv,erros?.7:1);return}
-      erros++;try{SFX.erro()}catch(e){}if(erros>=3){acabou=true;buracos.forEach(i=>val[i]=sol[i]);draw('A solução está acima. Dica: o 5 sempre fica no centro e os pares ficam nos cantos.');jgFim(fim,false,nv,.3);return}
+      if(!ruins.length){acabou=true;try{SFX.certo()}catch(e){}const s=jgSubir('magico',JG_MAX);draw();jgWin(J,'Quadrado mágico completo!',s);jgFim(fim,true,nv,erros?.7:1);return}
+      erros++;try{SFX.erro()}catch(e){}if(erros>=maxErr){acabou=true;buracos.forEach(i=>val[i]=sol[i]);draw('A solução está acima. Dica: o 5 sempre fica no centro e os pares ficam nos cantos.');jgFim(fim,false,nv,.3);return}
       draw('❌ '+ruins.length+' linha(s) não somam 15. Tentativa '+erros+' de 3.')}};
   sel=[...buracos][0];draw();
 }
 
 /* ---------- 5. Separe as Cores ---------- */
 function cardBolas(el,fim){
-  const nv=jg('bolas').nv,k=[3,4,5,6,7][Math.min(nv,5)-1],CAP=4,T=k+2,COR=['#ef4444','#3b82f6','#22c55e','#f59e0b','#a855f7','#ec4899','#14b8a6'];
+  const nv=jg('bolas').nv,k=NV16(nv,[3,3,3,4,4,4,5,5,5,6,6,6,7,7,7,7]),mixF=NV16(nv,[12,25,45,15,30,45,20,35,45,25,40,45,30,45,45,45]),CAP=4,T=k+(nv>=15?1:2),COR=['#ef4444','#3b82f6','#22c55e','#f59e0b','#a855f7','#ec4899','#14b8a6'];
   jgCab(el,'🧪','Separe as Cores',nv,jgXP(nv));const J=el.querySelector('.jogo');
   let tb=[...Array(T)].map((_,i)=>i<k?Array(CAP).fill(i):[]);
   const resolvido=x=>x.every(t=>!t.length||(t.length===CAP&&t.every(c=>c===t[0])));
   /* embaralha com movimentos reversos: sempre tem solução */
-  for(let it=0,feitos=0;it<4000&&feitos<k*45;it++){const a=rr(0,T-1),b=rr(0,T-1);if(a===b||!tb[a].length||tb[b].length>=CAP)continue;const c=tb[a][tb[a].length-1],resto=tb[a].slice(0,-1);
+  for(let it=0,feitos=0;it<4000&&feitos<k*mixF;it++){const a=rr(0,T-1),b=rr(0,T-1);if(a===b||!tb[a].length||tb[b].length>=CAP)continue;const c=tb[a][tb[a].length-1],resto=tb[a].slice(0,-1);
     if(resto.length&&resto[resto.length-1]!==c)continue;tb[b].push(tb[a].pop());feitos++}
   if(resolvido(tb)){tb[0].push(tb[1].pop())}
   const inicial=JSON.stringify(tb);let sel=null,mov=0,acabou=false,hist=[];
@@ -2650,7 +2668,7 @@ function cardBolas(el,fim){
     J.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{if(acabou)return;const i=+b.dataset.t;
       if(sel==null){if(tb[i].length)sel=i;draw();return}if(sel===i){sel=null;draw();return}
       const A=tb[sel],B=tb[i],c=A[A.length-1];if(B.length<CAP&&(!B.length||B[B.length-1]===c)){hist.push(JSON.stringify(tb));B.push(A.pop());mov++;try{SFX.nota(c%4)}catch(e){}sel=null;
-        if(resolvido(tb)){acabou=true;draw();const s=jgSubir('bolas',5);jgWin(J,'Cores separadas em '+mov+' movimentos!',s);jgFim(fim,true,nv);return}draw()}
+        if(resolvido(tb)){acabou=true;draw();const s=jgSubir('bolas',JG_MAX);jgWin(J,'Cores separadas em '+mov+' movimentos!',s);jgFim(fim,true,nv);return}draw()}
       else{try{SFX.erro()}catch(e){}sel=tb[i].length?i:null;draw('Não pode: só sobre a mesma cor ou em tubo vazio.')}});
     J.querySelector('[data-u]').onclick=()=>{if(acabou||!hist.length)return;tb=JSON.parse(hist.pop());mov++;sel=null;draw()};
     J.querySelector('[data-r]').onclick=()=>{if(acabou)return;tb=JSON.parse(inicial);hist=[];sel=null;draw()}};
@@ -2672,27 +2690,39 @@ const flagEmoji=iso=>iso.toUpperCase().replace(/./g,c=>String.fromCodePoint(1273
 const geoPool=nv=>GEO_PAISES.filter(p=>p[2]<=(nv<=1?1:nv<=3?2:3));
 /* ---------- Bandeiras do mundo ---------- */
 function cardBandeiras(el,fim){
-  const nv=jg('bandeiras').nv,R=3;let rod=0,ac=0;const usados=new Set();
+  /* [tiers possíveis, nº de opções, distratores: mix=qualquer, cont=mesmo continente, sim=bandeiras parecidas, rodadas] */
+  const nv=jg('bandeiras').nv,CF=NV16(nv,[[[1],3,'mix',3],[[1],4,'mix',3],[[1],4,'cont',3],[[1,2],4,'mix',3],[[2],4,'mix',3],[[1,2],4,'cont',3],[[2],4,'cont',3],[[1,2,3],4,'mix',3],[[3],4,'mix',3],[[2,3],4,'cont',3],[[3],4,'cont',3],[[2,3],6,'cont',4],[[3],6,'cont',4],[[1,2,3],4,'sim',4],[[1,2,3],6,'sim',4],[[2,3],6,'sim',5]]),R=CF[3],nOp=CF[1];
+  let rod=0,ac=0;const usados=new Set();
   jgCab(el,'🏳️','Bandeiras do Mundo',nv,jgXP(nv));const J=el.querySelector('.jogo');
-  const nova=()=>{const pool=geoPool(nv).filter(p=>!usados.has(p[0]));const p=pick(pool);usados.add(p[0]);
-    const viz=embaralhar(GEO_PAISES.filter(x=>x!==p&&(nv>=3?x[3]===p[3]:true))).slice(0,3),ops=embaralhar([p].concat(viz.length===3?viz:embaralhar(GEO_PAISES.filter(x=>x!==p)).slice(0,3)));
-    J.innerHTML='<p class="ar-inst">De qual país é esta bandeira? Rodada '+(rod+1)+' de '+R+'.</p><div class="bd"><img src="https://flagcdn.com/w320/'+p[0]+'.png" alt="bandeira" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{textContent:\''+flagEmoji(p[0])+'\',className:\'bd-emo\'}))"></div><div class="ar-ops">'+ops.map((o,i)=>'<button class="ar-op" data-i="'+i+'">'+o[1]+'</button>').join('')+'</div><p class="ar-msg"></p>';
+  const grupo=c=>BAND_SIM.find(g=>g.includes(c));
+  const nova=()=>{let pool=GEO_PAISES.filter(p=>CF[0].includes(p[2])&&!usados.has(p[0]));
+    if(CF[2]==='sim'){const sp=pool.filter(p=>grupo(p[0]));if(sp.length)pool=sp}
+    if(!pool.length)pool=GEO_PAISES.filter(p=>CF[0].includes(p[2]));
+    const p=pick(pool);usados.add(p[0]);let viz=[];
+    if(CF[2]==='sim'){const g=grupo(p[0])||[];viz=embaralhar(GEO_PAISES.filter(x=>x!==p&&g.includes(x[0])))}
+    if(CF[2]!=='mix')viz=viz.concat(embaralhar(GEO_PAISES.filter(x=>x!==p&&x[3]===p[3]&&!viz.includes(x))));
+    viz=viz.concat(embaralhar(GEO_PAISES.filter(x=>x!==p&&!viz.includes(x)))).slice(0,nOp-1);
+    const ops=embaralhar([p].concat(viz));
+    J.innerHTML='<p class="ar-inst">De qual país é esta bandeira? Rodada '+(rod+1)+' de '+R+'.</p><div class="bd"><img src="https://flagcdn.com/w320/'+p[0]+'.png" alt="bandeira" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{textContent:\''+flagEmoji(p[0])+'\',className:\'bd-emo\'}))"></div><div class="ar-ops'+(nOp>4?' ar-ops6':'')+'">'+ops.map((o,i)=>'<button class="ar-op" data-i="'+i+'">'+o[1]+'</button>').join('')+'</div><p class="ar-msg"></p>';
     J.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{if(J._t)return;J._t=1;const o=ops[+b.dataset.i],ok=o===p;if(ok)ac++;
       J.querySelectorAll('[data-i]').forEach(x=>{const oo=ops[+x.dataset.i];if(oo===p)x.classList.add('ok');else if(x===b)x.classList.add('err')});try{ok?SFX.certo():SFX.erro()}catch(e){}
-      J.querySelector('.ar-msg').innerHTML=(ok?'✓ ':'✗ ')+'<b>'+p[1]+'</b> · '+p[3];
-      setTimeout(()=>{J._t=0;rod++;if(rod<R)nova();else{const s=ac===R?jgSubir('bandeiras',5):false;J.querySelector('.ar-msg').innerHTML+='<br>Acertou '+ac+' de '+R+'.';if(ac===R)jgWin(J,'Todas certas!',s);jgFim(fim,ac>=2,nv,ac/R)}},ok?900:1600)})};
+      J.querySelector('.ar-msg').innerHTML=(ok?'✓ ':'✗ ')+'<b>'+p[1]+'</b> · '+p[3]+(!ok?'<br><span class="mut">Você marcou '+o[1]+'.</span>':'');
+      setTimeout(()=>{J._t=0;rod++;if(rod<R)nova();else{const s=ac===R?jgSubir('bandeiras',JG_MAX):false;J.querySelector('.ar-msg').innerHTML+='<br>Acertou '+ac+' de '+R+'.';if(ac===R)jgWin(J,'Todas certas!',s);jgFim(fim,ac>=R-1,nv,ac/R)}},ok?900:1900)})};
   nova();
 }
+/* grupos de bandeiras parecidas (usados no nível Extremo) */
+const BAND_SIM=[['td','ro','md'],['id','pl','sg','at','pe','lv'],['ie','ci','it','mx','hu','bg','in','ne'],['nl','lu','ru','fr','hr','sk','si','rs','cz','py'],['au','nz','gb'],['co','ec','ve'],['sn','ml','cm','gh','gw','bo','lt'],['no','is','dk','fi','se'],['ar','uy','gt','sv','hn','ni','gr'],['jo','sd','ae','kw','ye','sy','eg','iq'],['tn','tr','dz','pk'],['qa','lv','pe'],['de','be','ug']];
 /* ---------- Mapa-múndi ---------- */
 const MAPA_PEQ=new Set(['sg','mt','lu','cy','st','cv','bs','tt','lb','bz','sv','me','mk','si','ba','md','am','ge','az','qa','kw','rw','gw','jm','fj','jo','al','ee','lv','lt','sk','cz','hr','rs','be','nl','ch','at','dk','ie','pa','cr','ht','do','ni','hn','gt','tn','ae','om','ye','sy','kh','la','np','lk','bd','uz','tz','ug','zw','zm','bw','na','ml','ne','td','so','sd','gh','sn','ci','cm','mz','ke','et','pg','bg','ro','hu','pl','gr','pt','by','ua','ir','iq','af','pk','th','vn','ph','my','kp','kr','is','fi','no','se','uy','py','ec','gy','sr','bo','cu','mg','dz','ly','ma','cd','ao','tr']);
 function cardMapa(el,fim){
   const nv=jg('mapa').nv,R=3;let rod=0,pts=0;const usados=new Set();
   jgCab(el,'🗺️','Mapa-múndi',nv,jgXP(nv));const J=el.querySelector('.jogo');
-  const TINY=['sg','mt','lu','cy','st','cv','bs','tt','lb','il'];
-  const pool=GEO_PAISES.filter(p=>!TINY.includes(p[0])||nv>=6).filter(p=>nv<=2?p[2]<=1:nv<=3?p[2]<=2:true);
+  /* [tier mín, tier máx, tamanho mín no mapa, zoom inicial (× tamanho), largura mín da vista (0 = mundo todo), deslocamento, tentativas, mostra continente] */
+  const CF=NV16(nv,[[1,1,40,2.5,100,.08,3,1],[1,1,25,3,120,.1,3,1],[1,1,12,4,150,.14,3,1],[1,1,0,5,190,.18,2,1],[1,2,20,4,170,.18,3,1],[1,2,12,5,210,.22,2,1],[1,2,6,6,260,.25,2,0],[1,2,6,8,330,.28,2,0],[2,3,15,5,220,.22,3,1],[1,3,10,6,280,.26,2,0],[1,3,6,8,380,.3,2,0],[1,3,6,10,480,.3,2,0],[3,3,0,8,300,.3,2,0],[3,3,0,12,480,.3,2,0],[1,3,0,0,0,0,2,0],[2,3,0,0,0,0,1,0]]),TENT=CF[6];
+  let pool=GEO_PAISES.filter(p=>GEO_MAPA[p[0]]&&p[2]>=CF[0]&&p[2]<=CF[1]&&GEO_MAPA[p[0]][2]>=CF[2]);if(pool.length<6)pool=GEO_PAISES.filter(p=>GEO_MAPA[p[0]]&&p[2]<=CF[1]);
   const WB={x:30.767,y:241.591,w:784.077,h:458.627};
   const nova=()=>{const cand=pool.filter(p=>!usados.has(p[0])),p=pick(cand.length?cand:pool);usados.add(p[0]);let tent=0,acabou=false;
-    J.innerHTML='<p class="ar-inst">Toque no país: <b class="cy" style="font-size:19px">'+p[1]+'</b> <span class="mut">('+(rod+1)+'/'+R+')</span></p>'+
+    J.innerHTML='<p class="ar-inst">Toque no país: <b class="cy" style="font-size:19px">'+p[1]+'</b>'+(CF[7]?' <span class="mut">· '+p[3]+'</span>':'')+' <span class="mut">('+(rod+1)+'/'+R+(TENT>1?' · '+TENT+' tentativas':' · 1 tentativa só')+')</span></p>'+
       '<div class="mapa"><div class="mp-z"><button data-z="in">＋</button><button data-z="out">－</button><button data-z="ini" title="Voltar">⟲</button></div>'+MAPA_SVG+'</div>'+
       '<p class="mut" style="font-size:12px;margin-top:4px">Use dois dedos (ou os botões) para dar zoom e arraste para mover.</p><p class="ar-msg"></p><p class="mut" style="font-size:10.5px">Mapa: Al MacDonald / Fritz Lekschas · CC BY-SA 3.0</p>';
     const box=J.querySelector('.mapa'),svg=box.querySelector('svg');svg.removeAttribute('width');svg.removeAttribute('height');svg.setAttribute('preserveAspectRatio','xMidYMid meet');
@@ -2701,9 +2731,10 @@ function cardMapa(el,fim){
     const aplica=()=>{const r=rect(),asp=r.height/Math.max(1,r.width);vb.w=Math.min(Math.max(vb.w,18),WB.w*1.05);vb.h=vb.w*asp;
       vb.x=Math.min(Math.max(vb.x,WB.x-vb.w*.3),WB.x+WB.w-vb.w*.7);vb.y=Math.min(Math.max(vb.y,WB.y-vb.h*.3),WB.y+WB.h-vb.h*.7);svg.setAttribute('viewBox',vb.x+' '+vb.y+' '+vb.w+' '+vb.h)};
     const centra=(cx,cy,w)=>{const r=rect();vb.w=w;vb.h=w*r.height/Math.max(1,r.width);vb.x=cx-vb.w/2;vb.y=cy-vb.h/2;aplica()};
-    let cx=WB.x+WB.w/2,cy=WB.y+WB.h/2,tam=40;ini={cx,cy,w:WB.w};
-    const preparar=()=>{let b=null;try{if(alvo)b=alvo.getBBox()}catch(e){}if(!b||!b.width){if(--tentaBB>0){requestAnimationFrame(preparar);return}}else{cx=b.x+b.width/2;cy=b.y+b.height/2;tam=Math.max(b.width,b.height)}
-      const W0=nv<=1?Math.max(tam*3,110):nv<=2?Math.max(tam*5,200):nv<=3?Math.max(tam*7,330):nv<=4?Math.max(tam*9,480):WB.w,desl=nv<=1?.12:nv<=2?.22:.3;
+    const GM=GEO_MAPA[p[0]];let cx=GM?GM[0]:WB.x+WB.w/2,cy=GM?GM[1]:WB.y+WB.h/2,tam=GM?Math.max(GM[2],4):40;ini={cx,cy,w:WB.w};
+    const preparar=()=>{const r0=rect();if(!r0.width&&--tentaBB>0){requestAnimationFrame(preparar);return}
+      if(!GM){let b=null;try{if(alvo)b=alvo.getBBox()}catch(e){}if(b&&b.width){cx=b.x+b.width/2;cy=b.y+b.height/2;tam=Math.max(b.width,b.height)}}
+      const W0=CF[4]?Math.max(tam*CF[3],CF[4]):WB.w,desl=CF[5];
       ini=W0>=WB.w?{cx:WB.x+WB.w/2,cy:WB.y+WB.h/2,w:WB.w}:{cx:cx+(Math.random()-.5)*W0*desl,cy:cy+(Math.random()-.5)*W0*desl*.6,w:W0};centra(ini.cx,ini.cy,ini.w)};
     let tentaBB=20;requestAnimationFrame(preparar);
     const zoom=(f,px,py)=>{const nw=Math.min(Math.max(vb.w*f,18),WB.w*1.05),k=nw/vb.w;px=px==null?vb.x+vb.w/2:px;py=py==null?vb.y+vb.h/2:py;vb.x=px-(px-vb.x)*k;vb.y=py-(py-vb.y)*k;vb.w=nw;aplica()};
@@ -2724,21 +2755,24 @@ function cardMapa(el,fim){
     svg.addEventListener('pointerup',solta);svg.addEventListener('pointercancel',e=>{pts0.delete(e.pointerId);dist0=0});
     const msg=J.querySelector('.ar-msg');
     const tocou=id=>{const ok=id===p[0],nome=(GEO_PAISES.find(x=>x[0]===id)||[0,'outro país'])[1];
-      if(ok){acabou=true;pts+=tent?.5:1;pinta(p[0],'#22c55e');try{SFX.certo()}catch(e){}msg.innerHTML='✓ Isso! <b>'+p[1]+'</b> fica em '+p[3]+'.';prox();return}
+      if(ok){acabou=true;pts+=[1,.5,.25][tent]||.25;pinta(p[0],'#22c55e');try{SFX.certo()}catch(e){}msg.innerHTML='✓ Isso! <b>'+p[1]+'</b> fica em '+p[3]+'.';prox();return}
       try{SFX.erro()}catch(e){}pinta(id,'#ef4444');setTimeout(()=>pinta(id,''),900);
-      if(!tent){tent=1;msg.innerHTML='✗ Esse é '+nome+'. Tente de novo! <span class="mut">Dica: '+p[1]+' fica em '+p[3]+'.</span>';return}
+      if(tent<TENT-1){tent++;if(tent>=2){centra(cx,cy,Math.max(tam*3,70));msg.innerHTML='✗ Esse é '+nome+'. Aproximei o mapa: '+p[1]+' está bem perto do centro. Última tentativa!';return}
+        msg.innerHTML='✗ Esse é '+nome+'. Tente de novo! <span class="mut">Dica: '+p[1]+' fica em '+p[3]+'.</span>';return}
       acabou=true;pinta(p[0],'#22c55e');centra(cx,cy,Math.max(tam*4,120));msg.innerHTML='✗ Esse é '+nome+'. '+p[1]+' está em verde.';prox()};
-    const prox=()=>{J._t=1;setTimeout(()=>{J._t=0;rod++;if(rod<R)nova();else{const ok=pts>=2,s=pts>=3?jgSubir('mapa',6):false;J.querySelector('.ar-msg').innerHTML+='<br>Pontos: '+pts+' de '+R+'.';if(pts>=3)jgWin(J,'Geógrafo de primeira!',s);jgFim(fim,ok,nv,pts/R)}},1500)};
+    const prox=()=>{J._t=1;setTimeout(()=>{J._t=0;rod++;if(rod<R)nova();else{const ok=pts>=1.5,sob=pts>=R-.5,s=sob?jgSubir('mapa',JG_MAX):false;J.querySelector('.ar-msg').innerHTML+='<br>Pontos: '+pts+' de '+R+'.';if(sob)jgWin(J,'Geógrafo de primeira!',s);else J.querySelector('.ar-msg').innerHTML+=' <span class="mut">Para subir: '+(R-.5)+' pontos.</span>';jgFim(fim,ok,nv,pts/R)}},1500)};
   };
   nova();
 }
+/* centro e tamanho de cada país no mapa (parte principal, sem ilhas distantes) */
+const GEO_MAPA={"br":[275,569.3,98.3],"ar":[261.6,636.9,90.7],"cl":[251.2,637,110.5],"pe":[224.3,558,48.1],"co":[228,520.7,45.3],"ve":[245.2,515.4,31.5],"uy":[279.5,619.3,13.7],"py":[268.3,594.7,20.4],"bo":[253.6,576.1,35.6],"ec":[215.5,537.1,15.4],"gy":[263.3,520.1,18.9],"sr":[270.6,521.9,10.6],"us":[193.3,419,133.1],"ca":[218.8,333.3,180.9],"mx":[166.7,462.1,65.7],"cu":[217.4,473.4,23.1],"jm":[220.9,482.1,4.8],"pa":[212.2,508.7,15.4],"cr":[201.1,506.3,8],"gt":[188.5,488.6,12.3],"hn":[198.3,493.2,12.7],"ni":[200.5,496.9,10.5],"sv":[191.3,495,4.4],"do":[238.4,481,8],"ht":[231.8,480.5,6.6],"bs":[225.4,463.8,13.4],"tt":[258.6,504.5,3.9],"bz":[193.4,484.1,4.6],"pt":[388.4,428.7,14],"es":[401.1,426.2,28.2],"fr":[412.8,407.8,31.1],"it":[435.3,420.7,30.1],"de":[429.8,392.8,23.2],"gb":[400.6,382,30.1],"ie":[389.1,384.9,11.8],"nl":[418.3,388.8,8.5],"be":[417.2,394.4,7.4],"ch":[424.8,406,9.6],"at":[436.8,403.1,13.5],"se":[440.9,354,49],"no":[439.6,344.8,49.2],"fi":[457.2,342.9,37.3],"dk":[428.4,375.5,10.8],"is":[370.3,346.1,20],"pl":[447.9,388.7,20.2],"cz":[440.2,396.6,13.1],"sk":[449.7,399.9,12.1],"hu":[450.1,404.3,13.5],"ro":[462.4,408,19.6],"bg":[463,417.7,11.9],"gr":[460.2,430.8,19.9],"hr":[442.8,413.3,11.7],"rs":[452.6,413.2,11.9],"si":[439.6,407.4,6.3],"ba":[446.4,414.3,7.8],"al":[452.4,422.8,7.6],"mk":[455.8,421.1,4.3],"me":[449.9,418.2,3.1],"ua":[474.7,399,36.4],"by":[465.6,382.6,18.4],"lt":[456.1,378.7,12.1],"lv":[457.4,372.3,14.8],"ee":[456.6,366.2,12.4],"md":[468,403.9,7.8],"lu":[421.3,397,2.7],"mt":[440.3,439.5,2.3],"cy":[482.6,439.7,6],"ru":[615,336.1,308.4],"tr":[485.4,428.4,43.2],"cn":[635.2,419.2,125],"jp":[723.1,403.6,62.7],"kr":[698.3,417.4,13.9],"kp":[692.6,404.3,18.3],"in":[601.9,472.6,74.2],"pk":[569,447.8,41.1],"bd":[621.1,465.3,14.8],"id":[697.7,533.4,49],"th":[650.3,493.7,41.6],"vn":[661.2,485.2,41.7],"ph":[704.2,494.1,37.9],"my":[687.1,519.8,23.1],"sg":[659.4,527.4,2.2],"mn":[631.7,389.5,68.6],"np":[604.4,452.2,18.5],"lk":[605.2,509.7,9.7],"kh":[660.1,495.5,12.3],"la":[656.4,478.5,24.2],"mm":[636.8,476,51.2],"kz":[550.6,394.4,86.1],"uz":[550.1,417.5,41.3],"af":[560.8,439.9,29.8],"ir":[530.8,445,48.8],"iq":[507.9,443.8,23.9],"sa":[513.2,468.2,51.7],"ae":[534.4,467.2,12],"qa":[528.3,464.9,5.2],"kw":[517.6,454.3,5.2],"om":[540.7,476.7,22.3],"ye":[522.2,490.7,25.5],"jo":[491.4,450.6,10.4],"lb":[487.8,442.3,4.4],"sy":[494.6,440.1,14.7],"ge":[501.7,417.6,13],"am":[507.7,423.9,7.7],"az":[513.8,423,11.2],"eg":[478.6,461.9,27],"za":[464.8,605.5,40.3],"ng":[427.6,508.8,27.3],"ke":[499.6,530,23.8],"ma":[384.6,458.7,39.3],"dz":[411.4,459,48.7],"tn":[429.9,443.3,19.1],"ly":[447.9,463.3,36],"et":[505.8,508.5,35.5],"gh":[403.4,511.7,15.4],"sn":[372.5,495.4,14.7],"ci":[393.3,513.4,16.4],"cm":[437.6,512.8,26.2],"ao":[449.8,559.4,33.6],"mz":[493.8,578.7,39.2],"cv":[352,493.9,7.3],"gw":[370.5,502.5,4.6],"st":[423.9,529.5,4.6],"cd":[460.8,542.3,46.3],"tz":[492.7,546.8,26.5],"ug":[486.4,528.1,13],"rw":[480.4,535.3,4.7],"zm":[474,564.8,28.4],"zw":[477.3,579.6,17.8],"na":[450.7,590.3,31.1],"bw":[465.1,588.7,23.9],"mg":[520.8,579.2,35.9],"sd":[480.1,490.2,37.7],"ml":[397.3,486.9,39.4],"ne":[427.1,485.9,36.7],"td":[451.4,492.3,39.6],"so":[519.4,517.6,34.1],"au":[718.5,614.7,98.9],"nz":[791.8,678,44.5],"pg":[766.6,554.2,29.5]};
 /* ---------- Teste de Stroop ---------- */
 function cardStroop(el,fim){
-  const nv=jg('stroop').nv,N=10,lim=[2600,2200,1900,1600,1350,1150][Math.min(nv,6)-1],inc=[.5,.6,.7,.8,.85,.9][Math.min(nv,6)-1];
-  const C=[['AZUL','#3b82f6'],['VERMELHO','#ef4444'],['VERDE','#22c55e'],['AMARELO','#eab308'],['ROXO','#a855f7']].slice(0,nv>=3?5:4);
+  const nv=jg('stroop').nv,N=10,lim=NV16(nv,[3000,2700,2500,2300,2100,1950,1800,1700,1600,1500,1400,1300,1200,1100,1000,900]),inc=NV16(nv,[.4,.5,.5,.6,.6,.65,.7,.7,.75,.8,.8,.85,.85,.9,.9,.95]);
+  const C=[['AZUL','#3b82f6'],['VERMELHO','#ef4444'],['VERDE','#22c55e'],['AMARELO','#eab308'],['ROXO','#a855f7'],['LARANJA','#f97316']].slice(0,nv>=13?6:nv>=5?5:4);
   jgCab(el,'🎨','Teste de Stroop',nv,jgXP(nv));const J=el.querySelector('.jogo');let i=0,ac=0,tm,cor,acabou=false;
   J.innerHTML='<p class="ar-inst">Toque na <b class="cy">COR DA TINTA</b> da palavra, não no que está escrito. Ex.: <b style="color:#ef4444">AZUL</b> → vermelho. '+N+' palavras, '+(lim/1000).toFixed(1)+' s cada.</p><button class="btn" data-go>COMEÇAR</button>';
-  const prox=()=>{if(i>=N){acabou=true;const ok=ac>=8,s=ac>=9?jgSubir('stroop',6):false;J.innerHTML='<div class="sp-w" style="font-size:22px">'+ac+'/'+N+' certas</div><p class="ar-msg"></p>';if(ok)jgWin(J,'Foco afiado!',s);else J.querySelector('.ar-msg').textContent='Precisa de 8 acertos. O cérebro tende a ler a palavra: é isso que o teste treina.';jgFim(fim,ok,nv,ac/N);return}
+  const prox=()=>{if(i>=N){acabou=true;const ok=ac>=8,s=ac>=9?jgSubir('stroop',JG_MAX):false;J.innerHTML='<div class="sp-w" style="font-size:22px">'+ac+'/'+N+' certas</div><p class="ar-msg"></p>';if(ok)jgWin(J,'Foco afiado!',s);else J.querySelector('.ar-msg').textContent='Precisa de 8 acertos. O cérebro tende a ler a palavra: é isso que o teste treina.';jgFim(fim,ok,nv,ac/N);return}
     const w=pick(C);cor=Math.random()<inc?pick(C.filter(c=>c!==w)):w;
     J.innerHTML='<div class="sp-prog">'+(i+1)+'/'+N+'</div><div class="sp-w" style="color:'+cor[1]+'">'+w[0]+'</div><div class="sp-bar"><i style="animation-duration:'+lim+'ms"></i></div><div class="sp-ops">'+embaralhar(C.slice()).map(c=>'<button data-c="'+c[0]+'">'+c[0]+'</button>').join('')+'</div>';
     J.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{clearTimeout(tm);const ok=b.dataset.c===cor[0];if(ok)ac++;try{ok?SFX.certo():SFX.erro()}catch(e){}i++;prox()});
@@ -2747,14 +2781,14 @@ function cardStroop(el,fim){
 }
 /* ---------- Memória de dígitos ---------- */
 function cardDigitos(el,fim){
-  const nv=jg('digitos').nv,L=nv+2;let seq='',dig='',tent=0,acabou=false;
+  const nv=jg('digitos').nv,L=NV16(nv,[3,3,4,4,5,5,6,6,7,7,8,9,10,11,12,13]);let seq='',dig='',tent=0,acabou=false;
   jgCab(el,'🔢','Memória de Dígitos',nv,jgXP(nv));const J=el.querySelector('.jogo');
   const inicio=()=>{J.innerHTML='<p class="ar-inst">Os números vão aparecer <b class="cy">um de cada vez</b>. Depois, digite a sequência inteira. Tamanho: <b>'+L+' dígitos</b>.'+(tent?' Última tentativa!':'')+'</p><button class="btn" data-go>MOSTRAR NÚMEROS</button>';J.querySelector('[data-go]').onclick=mostrar};
   const mostrar=()=>{seq='';for(let k=0;k<L;k++){let d;do{d=rr(0,9)}while(seq&&+seq[seq.length-1]===d);seq+=d}let k=0;
-    const passo=()=>{if(k>=L){teclado();return}J.innerHTML='<div class="dg-n">'+seq[k]+'</div><p class="mut" style="text-align:center">'+(k+1)+' de '+L+'</p>';k++;setTimeout(()=>{J.innerHTML='<div class="dg-n"> </div>';setTimeout(passo,180)},nv>=6?650:850)};passo()};
+    const passo=()=>{if(k>=L){teclado();return}J.innerHTML='<div class="dg-n">'+seq[k]+'</div><p class="mut" style="text-align:center">'+(k+1)+' de '+L+'</p>';k++;setTimeout(()=>{J.innerHTML='<div class="dg-n"> </div>';setTimeout(passo,180)},L>=8?650:850)};passo()};
   const teclado=()=>{dig='';const draw=()=>{J.innerHTML='<p class="ar-inst">Digite a sequência:</p><div class="dg-v">'+(dig||'<span class="mut">_</span>')+'</div><div class="pin-k">'+[1,2,3,4,5,6,7,8,9,'⌫',0,'OK'].map(k=>'<button data-k="'+k+'">'+k+'</button>').join('')+'</div>';
       J.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(k==='⌫')dig=dig.slice(0,-1);else if(k==='OK'){conferir();return}else if(dig.length<L)dig+=k;draw()})};draw()};
-  const conferir=()=>{if(dig===seq){try{SFX.certo()}catch(e){}const s=jgSubir('digitos',12);J.innerHTML='<div class="dg-v">'+seq+'</div><p class="ar-msg"></p>';jgWin(J,'Memória perfeita: '+L+' dígitos!',s);jgFim(fim,true,nv,tent?.7:1);return}
+  const conferir=()=>{if(dig===seq){try{SFX.certo()}catch(e){}const s=jgSubir('digitos',JG_MAX);J.innerHTML='<div class="dg-v">'+seq+'</div><p class="ar-msg"></p>';jgWin(J,'Memória perfeita: '+L+' dígitos!',s);jgFim(fim,true,nv,tent?.7:1);return}
     try{SFX.erro()}catch(e){}if(!tent){tent=1;J.innerHTML='<p class="ar-msg">✗ Era <b class="cy">'+seq+'</b>. Vamos de novo com outra sequência.</p><button class="btn" data-go style="margin-top:10px">TENTAR DE NOVO</button>';J.querySelector('[data-go]').onclick=mostrar}
     else{J.innerHTML='<p class="ar-msg">✗ Era <b class="cy">'+seq+'</b>. Dica: agrupe os números de 2 em 2 ou de 3 em 3, como num telefone.</p>';jgFim(fim,false,nv,.3)}};
   inicio();
@@ -2762,7 +2796,7 @@ function cardDigitos(el,fim){
 /* ---------- Caça-palavras ---------- */
 const CACA_TEMAS={'Frutas':['MANGA','UVA','PERA','LIMAO','BANANA','KIWI','MELAO','CAJU','GOIABA','AMORA','COCO','FIGO','CEREJA','ABACAXI'],'Animais':['GATO','CAO','LEAO','URSO','TIGRE','ZEBRA','LOBO','PATO','SAPO','COBRA','RATO','FOCA','CAVALO','GIRAFA'],'Cores':['AZUL','VERDE','ROXO','ROSA','PRETO','BRANCO','CINZA','LARANJA','MARROM','BEGE','DOURADO'],'Países':['BRASIL','PERU','CHILE','CHINA','JAPAO','INDIA','CUBA','EGITO','ITALIA','FRANCA','MEXICO','CANADA'],'Corpo':['MAO','PE','OLHO','BOCA','NARIZ','PERNA','BRACO','DEDO','JOELHO','OMBRO','CABECA','UNHA'],'Esportes':['FUTEBOL','VOLEI','JUDO','TENIS','NATACAO','KARATE','SURFE','BOXE','REMO','GOLFE','CORRIDA'],'Profissões':['MEDICO','JUIZ','PADEIRO','PILOTO','ATOR','CHEF','PINTOR','DENTISTA','POLICIAL','ENGENHEIRO'],'Natureza':['RIO','MAR','LAGO','SOL','LUA','CHUVA','NUVEM','PEDRA','FLOR','ARVORE','VENTO','MONTE']};
 function cardCaca(el,fim){
-  const nv=jg('caca').nv,N=nv<=1?7:nv<=3?8:nv<=5?9:10,qtd=nv<=1?4:nv<=3?5:6,dirs=[[0,1],[1,0]].concat(nv>=3?[[1,1]]:[],nv>=5?[[0,-1],[-1,0],[-1,-1],[1,-1]]:[]);
+  const nv=jg('caca').nv,N=NV16(nv,[7,7,7,8,8,8,9,9,9,10,10,10,11,11,12,12]),qtd=NV16(nv,[3,4,4,4,5,5,5,6,6,6,7,7,7,8,8,9]),dirs=[[0,1],[1,0]].concat(nv>=5?[[1,1]]:[],nv>=9?[[0,-1],[-1,0],[-1,-1],[1,-1]]:[]);
   jgCab(el,'🔍','Caça-palavras',nv,jgXP(nv));const J=el.querySelector('.jogo');
   const tema=pick(Object.keys(CACA_TEMAS));let G,pals,pos;
   for(let t=0;t<40;t++){G=[...Array(N*N)].map(()=>'');pals=[];pos={};let ok=true;
@@ -2777,7 +2811,7 @@ function cardCaca(el,fim){
   const draw=msg=>{J.innerHTML='<p class="ar-inst">Tema: <b class="cy">'+tema+'</b>. Toque na <b>primeira</b> e na <b>última</b> letra de cada palavra.</p><div class="cp" style="grid-template-columns:repeat('+N+',1fr)">'+G.map((l,i)=>'<button class="cp-c'+(marc.has(i)?' ok':'')+(ini===i?' sel':'')+'" data-i="'+i+'">'+l+'</button>').join('')+'</div><div class="cp-l">'+pals.map(w=>'<span class="'+(achou.has(w)?'ok':'')+'">'+w+'</span>').join('')+'</div><p class="ar-msg">'+(msg||'')+'</p>';
     J.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{if(acabou)return;const i=+b.dataset.i;if(ini==null){ini=i;draw();return}if(ini===i){ini=null;draw();return}
       const cs=cel(ini,i);ini=null;const txt=cs?cs.map(x=>G[x]).join(''):'',w=pals.find(w=>!achou.has(w)&&(w===txt||w===[...txt].reverse().join('')));
-      if(w){achou.add(w);cs.forEach(x=>marc.add(x));try{SFX.certo()}catch(e){}if(achou.size===pals.length){acabou=true;draw();const s=jgSubir('caca',7);jgWin(J,'Achou todas!',s);jgFim(fim,true,nv,erros>4?.7:1);return}draw()}
+      if(w){achou.add(w);cs.forEach(x=>marc.add(x));try{SFX.certo()}catch(e){}if(achou.size===pals.length){acabou=true;draw();const s=jgSubir('caca',JG_MAX);jgWin(J,'Achou todas!',s);jgFim(fim,true,nv,erros>4?.7:1);return}draw()}
       else{erros++;try{SFX.erro()}catch(e){}draw('Essa não é uma das palavras.')}})};
   draw();
 }
@@ -3048,36 +3082,37 @@ function cardDuelo(el,fim){
 /* ============ MAIS 5 JOGOS DE LÓGICA ============ */
 /* ---------- 1. Balança ---------- */
 function cardBalanca(el,fim){
-  const nv=jg('balanca').nv,R=2;let rod=0,ac=0;jgCab(el,'⚖️','Qual Pesa Mais?',nv,jgXP(nv));const J=el.querySelector('.jogo');
-  const nova=()=>{const n=nv<=1?3:nv<=3?4:5,itens=embaralhar(['🔴','🔵','🟢','🟡','🟣','🟠']).slice(0,n),ord=embaralhar(itens.slice());/* ord[0] = mais pesado */
-    let fatos=[];for(let i=0;i<n-1;i++)fatos.push([ord[i],ord[i+1]]);if(nv>=3){const a=rr(0,n-3);fatos.push([ord[a],ord[a+2]])}fatos=embaralhar(fatos);
-    const txt=f=>nv>=4&&Math.random()<.5?f[1]+' é mais leve que '+f[0]:f[0]+' é mais pesado que '+f[1];
-    const tipo=nv<=1?0:nv<=3?pick([0,1]):pick([0,1,2]),perg=['Qual é o MAIS PESADO?','Qual é o MAIS LEVE?','Qual é o SEGUNDO mais pesado?'][tipo],certo=[ord[0],ord[n-1],ord[1]][tipo];
+  const nv=jg('balanca').nv,CF=NV16(nv,[[3,[0],0,0,2],[3,[0,1],0,0,2],[4,[0],0,0,2],[4,[0,1],0,0,3],[4,[0,1],1,0,3],[4,[0,1,2],1,0,3],[5,[0,1],1,0,3],[5,[0,1,2],1,1,3],[6,[0,1],1,0,3],[6,[0,1,2],1,1,3],[6,[0,1,2,3],1,1,3],[6,[2,3],1,1,4],[7,[0,1,2,3],1,1,3],[7,[2,3],1,1,4],[8,[0,1,2,3],1,1,4],[8,[2,3],1,1,5]]),R=CF[4];let rod=0,ac=0;jgCab(el,'⚖️','Qual Pesa Mais?',nv,jgXP(nv));const J=el.querySelector('.jogo');
+  const nova=()=>{const n=CF[0],itens=embaralhar(['🔴','🔵','🟢','🟡','🟣','🟠','⚫','⚪']).slice(0,n),ord=embaralhar(itens.slice());/* ord[0] = mais pesado */
+    let fatos=[];for(let i=0;i<n-1;i++)fatos.push([ord[i],ord[i+1]]);if(CF[2]){const a=rr(0,n-3);fatos.push([ord[a],ord[a+2]])}fatos=embaralhar(fatos);
+    const txt=f=>CF[3]&&Math.random()<.5?f[1]+' é mais leve que '+f[0]:f[0]+' é mais pesado que '+f[1];
+    const tipo=pick(CF[1]),perg=['Qual é o MAIS PESADO?','Qual é o MAIS LEVE?','Qual é o SEGUNDO mais pesado?','Qual é o SEGUNDO mais leve?'][tipo],certo=[ord[0],ord[n-1],ord[1],ord[n-2]][tipo];
     J.innerHTML='<p class="ar-inst">Rodada '+(rod+1)+' de '+R+'. Leia as pesagens:</p><div class="bl-f">'+fatos.map(f=>'<div>⚖️ '+txt(f)+'</div>').join('')+'</div><div class="mv-q">'+perg+'</div><div class="bl-o">'+itens.map(i=>'<button data-i="'+i+'">'+i+'</button>').join('')+'</div><p class="ar-msg"></p>';
     J.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{if(J._t)return;J._t=1;const ok=b.dataset.i===certo;if(ok)ac++;b.classList.add(ok?'ok':'err');try{ok?SFX.certo():SFX.erro()}catch(e){}
-      J.querySelector('.ar-msg').innerHTML='Do mais pesado ao mais leve: '+ord.join(' > ');setTimeout(()=>{J._t=0;rod++;if(rod<R)nova();else{const v=ac===R,s=v?jgSubir('balanca',6):false;if(v)jgWin(J,'Raciocínio certeiro!',s);else J.querySelector('.ar-msg').innerHTML+='<br>Acertou '+ac+' de '+R+'.';jgFim(fim,ac>=1,nv,ac/R)}},ok?1100:2200)})};
+      J.querySelector('.ar-msg').innerHTML='Do mais pesado ao mais leve: '+ord.join(' > ');setTimeout(()=>{J._t=0;rod++;if(rod<R)nova();else{const v=ac===R,s=v?jgSubir('balanca',JG_MAX):false;if(v)jgWin(J,'Raciocínio certeiro!',s);else J.querySelector('.ar-msg').innerHTML+='<br>Acertou '+ac+' de '+R+'.';jgFim(fim,ac>=1,nv,ac/R)}},ok?1100:2200)})};
   nova();
 }
 /* ---------- 2. Quem é Quem (lógica de grade) ---------- */
 function permsDe(a){if(a.length<=1)return[a.slice()];const r=[];a.forEach((x,i)=>permsDe(a.slice(0,i).concat(a.slice(i+1))).forEach(p=>r.push([x].concat(p))));return r}
 function cardQuem(el,fim){
-  const nv=jg('quem').nv,N=nv<=2?3:4,nA=nv===1||nv===3?1:2;jgCab(el,'🕵️','Quem é Quem?',nv,jgXP(nv));const J=el.querySelector('.jogo');
+  const nv=jg('quem').nv,N=NV16(nv,[3,3,3,3,3,4,4,4,4,4,4,4,4,4,4,4]),nA=NV16(nv,[1,1,2,2,2,1,1,2,2,2,2,2,3,3,3,3]),maxTem=nv>=13?1:nv>=9?0:nv>=5?1:2;jgCab(el,'🕵️','Quem é Quem?',nv,jgXP(nv));const J=el.querySelector('.jogo');
   const P=['Ana','Beto','Caio','Duda'].slice(0,N),ATR=embaralhar([['pet',['🐶 cão','🐱 gato','🐟 peixe','🐦 pássaro']],['cor',['💙 azul','❤️ vermelho','💚 verde','💛 amarelo']],['bebida',['☕ café','🍵 chá','🧃 suco','🥛 leite']]]).slice(0,nA).map(a=>[a[0],a[1].slice(0,N)]);
   const perms=permsDe([...Array(N).keys()]),sol=ATR.map(()=>pick(perms));/* sol[a][pessoa]=índice do valor */
   const todas=[];const rec=(a,acc)=>{if(a===nA){todas.push(acc);return}perms.forEach(p=>rec(a+1,acc.concat([p])))};rec(0,[]);
   const vale=(c,s)=>c.t==='tem'?s[c.a][c.p]===c.v:c.t==='nao'?s[c.a][c.p]!==c.v:c.t==='liga'?s[c.a].indexOf(c.v)===s[c.b].indexOf(c.w):s[c.a].indexOf(c.v)!==s[c.b].indexOf(c.w);
   const gera=()=>{const p=rr(0,N-1),a=rr(0,nA-1),r=Math.random();
-    if(nA===2&&r<.35){const q=rr(0,N-1),v=sol[0][q],w=sol[1][q];return Math.random()<.6?{t:'liga',a:0,b:1,v,w}:{t:'nliga',a:0,b:1,v,w:sol[1][(q+1)%N]}}
+    if(nA>=2&&r<.45){const [x,y]=embaralhar([...Array(nA).keys()]).slice(0,2),q=rr(0,N-1),v=sol[x][q],w=sol[y][q];return Math.random()<.6?{t:'liga',a:x,b:y,v,w}:{t:'nliga',a:x,b:y,v,w:sol[y][(q+rr(1,N-1))%N]}}
     if(r<.75)return{t:'nao',p,a,v:(sol[a][p]+rr(1,N-1))%N};return{t:'tem',p,a,v:sol[a][p]}};
   let pistas=[],cand=todas;
-  for(let t=0;t<400&&cand.length>1;t++){const c=gera();if(c.t==='tem'&&pistas.filter(x=>x.t==='tem').length>=1)continue;const novo=cand.filter(s=>vale(c,s));if(novo.length<cand.length&&novo.length>=1){pistas.push(c);cand=novo}}
+  for(let t=0;t<400&&cand.length>1;t++){const c=gera();if(c.t==='tem'&&pistas.filter(x=>x.t==='tem').length>=maxTem)continue;const novo=cand.filter(s=>vale(c,s));if(novo.length<cand.length&&novo.length>=1){pistas.push(c);cand=novo}}
+  for(let t=0;t<300&&cand.length>1;t++){const p=rr(0,N-1),a=rr(0,nA-1),c={t:'tem',p,a,v:sol[a][p]},novo=cand.filter(s=>vale(c,s));if(novo.length<cand.length){pistas.push(c);cand=novo}}pistas=embaralhar(pistas);
   const nomeV=(a,v)=>ATR[a][1][v],txtP=c=>c.t==='tem'?'<b>'+P[c.p]+'</b> tem '+nomeV(c.a,c.v)+'.':c.t==='nao'?'<b>'+P[c.p]+'</b> NÃO tem '+nomeV(c.a,c.v)+'.':c.t==='liga'?'Quem tem '+nomeV(c.a,c.v)+' também tem '+nomeV(c.b,c.w)+'.':'Quem tem '+nomeV(c.a,c.v)+' NÃO tem '+nomeV(c.b,c.w)+'.';
   const resp=ATR.map(()=>Array(N).fill(-1));let tent=0,acabou=false;
-  const draw=msg=>{J.innerHTML='<p class="ar-inst">Use as pistas para descobrir o '+ATR.map(a=>a[0]).join(' e a ')+' de cada pessoa. Toque nas casas para trocar a opção.</p><div class="qq-p">'+pistas.map(c=>'<div>🔎 '+txtP(c)+'</div>').join('')+'</div>'+
+  const draw=msg=>{J.innerHTML='<p class="ar-inst">Use as pistas para descobrir '+ATR.map(a=>({pet:'o pet',cor:'a cor',bebida:'a bebida'})[a[0]]).join(', ').replace(/, ([^,]*)$/,' e $1')+' de cada pessoa. Toque nas casas para trocar a opção.</p><div class="qq-p">'+pistas.map(c=>'<div>🔎 '+txtP(c)+'</div>').join('')+'</div>'+
     '<div class="qq-t">'+P.map((n,p)=>'<div class="qq-r"><b>'+n+'</b>'+ATR.map((A,a)=>'<button data-c="'+a+'-'+p+'">'+(resp[a][p]>=0?A[1][resp[a][p]]:'?')+'</button>').join('')+'</div>').join('')+'</div><button class="btn" data-ver style="margin-top:10px">VERIFICAR</button><p class="ar-msg">'+(msg||'')+'</p>';
     J.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{if(acabou)return;const [a,p]=b.dataset.c.split('-').map(Number);resp[a][p]=(resp[a][p]+1)%N;draw()});
     J.querySelector('[data-ver]').onclick=()=>{if(acabou)return;if(resp.some(r=>r.includes(-1))){draw('Preencha todas as casas.');return}
-      const certo=resp.every((r,a)=>r.every((v,p)=>v===sol[a][p]));if(certo){acabou=true;try{SFX.certo()}catch(e){}draw();const s=jgSubir('quem',6);jgWin(J,'Detetive de primeira!',s);jgFim(fim,true,nv,tent?.7:1);return}
+      const certo=resp.every((r,a)=>r.every((v,p)=>v===sol[a][p]));if(certo){acabou=true;try{SFX.certo()}catch(e){}draw();const s=jgSubir('quem',JG_MAX);jgWin(J,'Detetive de primeira!',s);jgFim(fim,true,nv,tent?.7:1);return}
       tent++;try{SFX.erro()}catch(e){}const errs=resp.reduce((t,r,a)=>t+r.filter((v,p)=>v!==sol[a][p]).length,0);
       if(tent>=2){acabou=true;ATR.forEach((A,a)=>P.forEach((_,p)=>resp[a][p]=sol[a][p]));draw('A resposta certa está acima. Dica: comece pelas pistas com "NÃO" e vá eliminando.');jgFim(fim,false,nv,.3);return}
       draw('❌ '+errs+' casa(s) errada(s). Última tentativa!')}};
@@ -3085,12 +3120,12 @@ function cardQuem(el,fim){
 }
 /* ---------- 3. Nim dos Palitos ---------- */
 function cardNim(el,fim){
-  const nv=jg('nim').nv,max=nv>=4?4:3,mod=max+1,esperto=[.35,.55,.7,.8,.9,1][Math.min(nv,6)-1];jgCab(el,'🥢','Palitos (Nim)',nv,jgXP(nv));const J=el.querySelector('.jogo');
-  let n;do{n=rr(10,nv>=4?21:17)}while(n%mod===0);let vez='voce',acabou=false,log=[];
+  const nv=jg('nim').nv,max=NV16(nv,[2,3,3,3,3,3,4,4,4,4,4,4,5,5,5,5]),mod=max+1,esperto=NV16(nv,[.3,.3,.45,.55,.6,.65,.7,.75,.8,.85,.9,.93,.95,1,1,1]);jgCab(el,'🥢','Palitos (Nim)',nv,jgXP(nv));const J=el.querySelector('.jogo');
+  let n;do{n=rr(nv<=2?7:10,nv>=13?30:nv>=7?21:17)}while(n%mod===0);let vez='voce',acabou=false,log=[];
   const draw=msg=>{J.innerHTML='<p class="ar-inst">Cada um, na sua vez, tira de 1 a '+max+' palitos. <b class="cy">Quem tirar o último palito vence.</b> Você começa.</p><div class="nm">'+'<i></i>'.repeat(n)+'</div><div class="nm-n">'+n+' palito'+(n!==1?'s':'')+'</div>'+
     (acabou?'':'<div class="nm-b">'+[...Array(max).keys()].map(k=>'<button data-k="'+(k+1)+'"'+(vez!=='voce'||k+1>n?' disabled':'')+'>Tirar '+(k+1)+'</button>').join('')+'</div>')+'<p class="ar-msg">'+(msg||log.slice(-2).join(' · '))+'</p>';
     J.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{if(acabou||vez!=='voce')return;const k=+b.dataset.k;n-=k;log.push('Você tirou '+k);try{SFX.nota(0)}catch(e){}
-      if(n<=0){acabou=true;try{SFX.certo()}catch(e){}draw('🏆 Você tirou o último palito e venceu!');const s=jgSubir('nim',5);jgWin(J,'Estrategista!',s);jgFim(fim,true,nv);return}
+      if(n<=0){acabou=true;try{SFX.certo()}catch(e){}draw('🏆 Você tirou o último palito e venceu!');const s=jgSubir('nim',JG_MAX);jgWin(J,'Estrategista!',s);jgFim(fim,true,nv);return}
       vez='pc';draw();setTimeout(()=>{let t=n%mod;if(!t||Math.random()>esperto)t=rr(1,Math.min(max,n));n-=t;log.push('O app tirou '+t);try{SFX.nota(2)}catch(e){}
         if(n<=0){acabou=true;try{SFX.erro()}catch(e){}draw('O app tirou o último palito. 💡 Segredo: deixe sempre um múltiplo de '+mod+' palitos para o adversário.');jgFim(fim,false,nv,.3);return}vez='voce';draw()},800)})};
   draw();
@@ -3099,12 +3134,13 @@ function cardNim(el,fim){
 function cardTravessia(el,fim){
   const nv=jg('travessia').nv;
   /* fases: [n de galinhas/raposas, capacidade do barco, limite de viagens (0 = sem limite)] — mínimos verificados por busca: 2/2=5, 3/2=11, 4/3=9, 5/3=11 */
-  const FASES={2:[2,2,0],3:[3,2,0],4:[3,2,13],5:[4,3,0],6:[5,3,0],7:[5,3,13]};
-  const modo=nv<=1?'fazendeiro':'raposas',F=FASES[Math.min(nv,7)]||[3,2,0],N=F[0],CAP=modo==='fazendeiro'?1:F[1],LIM=modo==='fazendeiro'?0:F[2];
+  /* mínimos: fazendeiro=7, 5/4=7, 6/4=9, 7/4=11 */
+  const F=NV16(nv,[[0,1,0],[2,2,0],[0,1,7],[2,2,5],[3,2,0],[3,2,15],[3,2,13],[3,2,11],[4,3,0],[4,3,11],[4,3,9],[5,3,0],[5,3,11],[6,4,0],[6,4,9],[7,4,11]]);
+  const modo=F[0]?'raposas':'fazendeiro',N=F[0],CAP=F[1],LIM=F[2];
   jgCab(el,'⛵','Travessia do Rio',nv,jgXP(nv));const J=el.querySelector('.jogo');
   const IT=modo==='fazendeiro'?[['🐺','lobo'],['🐐','cabra'],['🥬','couve']]:[].concat(Array(N).fill(['🐔','galinha']),Array(N).fill(['🦊','raposa']));
   let lado=IT.map(()=>0),barco=0,sel=new Set(),mov=0,falhas=0,acabou=false;
-  const regra=modo==='fazendeiro'?'O 🧑‍🌾 leva no máximo 1 item por vez. Se ficarem sozinhos, o lobo come a cabra e a cabra come a couve.':
+  const regra=modo==='fazendeiro'?'O 🧑‍🌾 leva no máximo 1 item por vez. Se ficarem sozinhos, o lobo come a cabra e a cabra come a couve.'+(LIM?' <b>Desafio: no máximo '+LIM+' viagens!</b>':''):
     N+' galinhas e '+N+' raposas. O barco leva de 1 a '+CAP+' animais (alguém precisa remar). Em nenhuma margem'+(CAP>2?' (nem no barco)':'')+' as galinhas podem ficar em menor número que as raposas (se houver galinhas ali).'+(LIM?' <b>Desafio: no máximo '+LIM+' viagens!</b>':'');
   const conta=f=>{const g=IT.filter((x,i)=>f(i)&&x[1]==='galinha').length,r=IT.filter((x,i)=>f(i)&&x[1]==='raposa').length;return g>0&&r>g};
   const perigo=()=>{if(modo==='fazendeiro'){for(const m of [0,1]){if(m===barco)continue;const aqui=i=>lado[i]===m;if(aqui(0)&&aqui(1))return'O lobo comeu a cabra!';if(aqui(1)&&aqui(2))return'A cabra comeu a couve!'}return null}
@@ -3120,13 +3156,79 @@ function cardTravessia(el,fim){
       if(!p&&LIM&&mov>=LIM&&!lado.every(x=>x===1))p='Acabaram as '+LIM+' viagens!';
       if(p){falhas++;try{SFX.erro()}catch(e){}if(falhas>=3){acabou=true;draw('❌ '+p+' Fim das tentativas. '+(modo==='fazendeiro'?'Dica: leve a cabra primeiro e traga ela de volta no meio do caminho.':'Dica: às vezes é preciso trazer animais de volta.'));jgFim(fim,false,nv,.3);return}
         lado=IT.map(()=>0);barco=0;mov=0;sel.clear();draw('❌ '+p+' Recomeçando ('+falhas+'/3 erros).');return}
-      if(lado.every(x=>x===1)){acabou=true;try{SFX.certo()}catch(e){}draw();const s=jgSubir('travessia',7);jgWin(J,'Todos atravessaram em '+mov+' viagens!',s);jgFim(fim,true,nv,falhas?.7:1);return}draw()}};
+      if(lado.every(x=>x===1)){acabou=true;try{SFX.certo()}catch(e){}draw();const s=jgSubir('travessia',JG_MAX);jgWin(J,'Todos atravessaram em '+mov+' viagens!',s);jgFim(fim,true,nv,falhas?.7:1);return}draw()}};
   draw();
+}
+/* ---------- Jarras d'Água (resolvidas por busca: sempre têm solução e o mínimo é exato) ---------- */
+function jarrasBusca(cap,ini,alvo,torneira){
+  const k=s=>s.join(','),D=new Map([[k(ini),null]]),q=[ini];
+  while(q.length){const s=q.shift();if(s.includes(alvo)){const cam=[];let c=k(s);while(D.get(c)){const [ant,m]=D.get(c);cam.unshift(m);c=ant}return cam}
+    const viz=[];s.forEach((v,i)=>{if(torneira){if(v<cap[i])viz.push([s.map((x,j)=>j===i?cap[i]:x),['enche',i]]);if(v>0)viz.push([s.map((x,j)=>j===i?0:x),['esvazia',i]])}
+      s.forEach((w,j)=>{if(i===j||!v||w===cap[j])return;const t=Math.min(v,cap[j]-w);viz.push([s.map((x,l)=>l===i?v-t:l===j?w+t:x),['passa',i,j]])})});
+    viz.forEach(([n,m])=>{const kn=k(n);if(!D.has(kn)){D.set(kn,[k(s),m]);q.push(n)}})}
+  return null}
+function cardJarras(el,fim){
+  /* [nº de jarras, tem torneira, passos mínimos (de, até), capacidade máxima] */
+  const nv=jg('jarras').nv,CF=NV16(nv,[[2,1,2,2,5],[2,1,2,3,5],[2,1,3,4,6],[2,1,4,4,7],[2,1,4,5,7],[2,1,5,6,8],[2,1,6,6,9],[2,1,6,7,9],[2,1,7,8,11],[3,1,4,6,9],[2,1,8,10,13],[3,1,6,7,10],[3,0,6,8,10],[3,0,8,10,12],[3,1,8,10,12],[3,0,10,16,14]]);
+  const [NJ,TOR]=CF;let cap,ini,alvo,sol=null;
+  for(let t=0;t<900&&!sol;t++){const fx=t>600?3:t>300?1:0;const cs=new Set();while(cs.size<NJ)cs.add(rr(2,CF[4]));cap=[...cs].sort((a,b)=>a-b);
+    ini=TOR?cap.map(()=>0):cap.map((c,i)=>i===NJ-1?c:0);alvo=rr(1,cap[NJ-1]-1);if(cap.includes(alvo))continue;
+    const c=jarrasBusca(cap,ini,alvo,TOR);if(c&&c.length>=CF[2]-fx&&c.length<=CF[3]+fx)sol=c}
+  if(!sol){cap=[3,5];ini=[0,0];alvo=4;sol=jarrasBusca(cap,ini,alvo,1)}
+  const MIN=sol.length,folga=nv<=4?0:nv<=8?6:nv<=12?3:2,LIM=folga?MIN+folga:0;
+  let v=ini.slice(),sel=null,mov=0,acabou=false,hist=[];
+  jgCab(el,'🫙',"Jarras d'Água",nv,jgXP(nv));const J=el.querySelector('.jogo');
+  const nomeJ=i=>'jarra de '+cap[i]+' L',txtM=m=>m[0]==='enche'?'Encher a '+nomeJ(m[1]):m[0]==='esvazia'?'Esvaziar a '+nomeJ(m[1]):'Passar da '+nomeJ(m[1])+' para a '+nomeJ(m[2]);
+  const regra=TOR?'Toque em 🚰 para encher uma jarra até a borda e em 🫗 para jogar a água fora. Para passar água, toque numa jarra e depois em outra: a água passa até a outra encher ou a primeira esvaziar.':
+    'Não tem torneira! A '+nomeJ(NJ-1)+' começa cheia. Toque numa jarra e depois em outra para passar água: ela passa até a outra encher ou a primeira esvaziar.';
+  const draw=msg=>{const H=150,mx=cap[NJ-1];
+    J.innerHTML='<p class="ar-inst">Deixe <b class="cy" style="font-size:18px">exatamente '+alvo+' litro'+(alvo>1?'s':'')+'</b> em uma das jarras. '+regra+'</p>'+
+      '<div class="jr">'+cap.map((c,i)=>'<div class="jr-c"><button class="jr-j'+(sel===i?' sel':'')+(v[i]===alvo?' ok':'')+'" data-j="'+i+'" style="height:'+Math.round(30+H*c/mx)+'px"><i style="height:'+(100*v[i]/c)+'%"></i><b>'+v[i]+'</b></button><small>'+c+' L</small>'+
+        (TOR?'<div class="jr-b"><button data-e="'+i+'" title="Encher">🚰</button><button data-v="'+i+'" title="Esvaziar">🫗</button></div>':'')+'</div>').join('')+'</div>'+
+      '<div class="row" style="margin-top:10px"><button class="btn ghost" data-u>↶ DESFAZER</button><button class="btn ghost" data-r>↺ RECOMEÇAR</button></div>'+
+      '<p class="ar-msg">'+(msg||'Passos: '+mov+(LIM?' de no máximo '+LIM:'')+' · mínimo possível: '+MIN)+'</p>';
+    const faz=nv2=>{hist.push(v.slice());v=nv2;mov++;sel=null;try{SFX.nota(mov%4)}catch(e){}
+      if(v.includes(alvo)){acabou=true;try{SFX.certo()}catch(e){}draw();const s=jgSubir('jarras',JG_MAX);jgWin(J,'Conseguiu '+alvo+' L em '+mov+' passos'+(mov===MIN?' (perfeito!)':' (mínimo: '+MIN+')')+'.',s);jgFim(fim,true,nv,mov<=MIN?1:.8);return}
+      if(LIM&&mov>=LIM){acabou=true;try{SFX.erro()}catch(e){}draw('❌ Acabaram os '+LIM+' passos. Uma solução: '+sol.map((m,k)=>(k+1)+') '+txtM(m)).join(' · ')+'.');jgFim(fim,false,nv,.3);return}draw()};
+    J.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{if(acabou)return;const i=+b.dataset.j;
+      if(sel==null){if(v[i]){sel=i;draw()}else draw('Essa jarra está vazia.');return}if(sel===i){sel=null;draw();return}
+      const a=sel,t=Math.min(v[a],cap[i]-v[i]);if(!t){sel=null;draw('A '+nomeJ(i)+' já está cheia.');return}faz(v.map((x,l)=>l===a?x-t:l===i?x+t:x))});
+    J.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{if(acabou)return;const i=+b.dataset.e;if(v[i]===cap[i])return;faz(v.map((x,l)=>l===i?cap[i]:x))});
+    J.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{if(acabou)return;const i=+b.dataset.v;if(!v[i])return;faz(v.map((x,l)=>l===i?0:x))});
+    J.querySelector('[data-u]').onclick=()=>{if(acabou||!hist.length)return;v=hist.pop();mov--;sel=null;draw()};
+    J.querySelector('[data-r]').onclick=()=>{if(acabou)return;v=ini.slice();hist=[];mov=0;sel=null;draw()}};
+  draw();
+}
+/* ---------- Conte as Figuras (respostas por fórmula exata) ---------- */
+function figConta(f){const [t,a,b]=f,C2=x=>x*(x-1)/2;
+  if(t==='q'){let tot=0,det=[];for(let k=1;k<=Math.min(a,b);k++){const c=(a-k+1)*(b-k+1);tot+=c;det.push(c+' de '+k+'×'+k)}return[tot,'Quadrados: '+det.join(' + ')+' = '+tot+'.',a*b]}
+  if(t==='r'){const x=C2(b+1),y=C2(a+1),tot=x*y;return[tot,'Todo retângulo é formado por 2 linhas verticais ('+(b+1)+' linhas → '+x+' pares) e 2 horizontais ('+(a+1)+' linhas → '+y+' pares): '+x+' × '+y+' = '+tot+'.',a*b]}
+  if(t==='f'){const p=C2(a+1),tot=p*b;return[tot,'Todo triângulo usa o topo, 2 das '+(a+1)+' linhas que descem dele ('+p+' pares) e 1 das '+b+' linhas de base: '+p+' × '+b+' = '+tot+'.',a*b]}
+  let up=0,dn=0;for(let k=1;k<=a;k++)up+=(a-k+1)*(a-k+2)/2;for(let k=1;2*k<=a;k++)dn+=(a-2*k+1)*(a-2*k+2)/2;return[up+dn,'Para cima: '+up+'. De ponta-cabeça: '+dn+'. Total: '+(up+dn)+'.',a*a]}
+function figSvg(f){const [t,a,b]=f,L=[];const ln=(x1,y1,x2,y2)=>L.push('<line x1="'+x1.toFixed(1)+'" y1="'+y1.toFixed(1)+'" x2="'+x2.toFixed(1)+'" y2="'+y2.toFixed(1)+'"/>');
+  if(t==='q'||t==='r'){const c=180/Math.max(a,b),W=c*b,H=c*a,x0=100-W/2,y0=100-H/2;for(let i=0;i<=a;i++)ln(x0,y0+i*c,x0+W,y0+i*c);for(let j=0;j<=b;j++)ln(x0+j*c,y0,x0+j*c,y0+H)}
+  else if(t==='f'){const A=[100,12],y1=188;for(let i=0;i<=a;i++)ln(A[0],A[1],12+176*i/a,y1);for(let j=1;j<=b;j++){const y=A[1]+(y1-A[1])*j/b,d=88*j/b;ln(100-d,y,100+d,y)}}
+  else{const A=[100,22],B=[16,167.5],C=[184,167.5],P=(p,q,s)=>[p[0]+(q[0]-p[0])*s,p[1]+(q[1]-p[1])*s];ln(...A,...B);ln(...B,...C);ln(...C,...A);
+    for(let i=1;i<a;i++){const s=i/a;ln(...P(A,B,s),...P(A,C,s));ln(...P(C,B,s),...P(C,A,s));ln(...P(B,A,s),...P(B,C,s))}}
+  return'<svg viewBox="0 0 200 200" class="fg-svg"><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round">'+L.join('')+'</g></svg>'}
+function cardFiguras(el,fim){
+  const nv=jg('figuras').nv,R=2,POOL=NV16(nv,[[['q',1,3],['q',2,2],['f',2,1]],[['q',2,3],['f',3,1],['t',2]],[['q',3,3],['f',2,2],['r',1,3]],[['r',2,2],['f',4,1],['q',3,4]],[['q',4,4],['f',3,2],['r',1,4]],[['r',2,3],['t',3],['q',3,5]],[['f',4,2],['q',4,5],['r',1,5]],[['f',3,3],['r',2,4],['t',3]],[['r',3,3],['q',5,5],['f',5,2]],[['t',4],['f',5,2],['r',2,5]],[['f',4,3],['q',5,6],['r',2,5]],[['r',3,4],['t',4],['f',5,3]],[['q',6,6],['t',5],['r',3,4]],[['r',4,4],['f',6,3],['t',5]],[['r',3,5],['t',6],['f',6,4]],[['r',4,5],['t',6],['q',7,7]]]);
+  let rod=0,ac=0;const fila=embaralhar(POOL.slice());while(fila.length<R)fila.push(pick(POOL));
+  jgCab(el,'🔺','Conte as Figuras',nv,jgXP(nv));const J=el.querySelector('.jogo');
+  const PERG={q:'Quantos <b class="cy">quadrados</b> existem no desenho? Conte os de todos os tamanhos.',r:'Quantos <b class="cy">retângulos</b> existem no desenho? Conte os de todos os tamanhos (quadrados também são retângulos).',f:'Quantos <b class="cy">triângulos</b> existem no desenho? Conte os de todos os tamanhos.',t:'Quantos <b class="cy">triângulos</b> existem no desenho? Conte os de todos os tamanhos, inclusive os de ponta-cabeça.'};
+  const nova=()=>{const f=fila[rod],[resp,expl,ing]=figConta(f);const ops=new Set([resp]);if(ing!==resp)ops.add(ing);
+    for(const d of embaralhar([1,-1,2,-2,3,-3,4,5,-4,6]))if(ops.size<4&&resp+d>0)ops.add(resp+d);const L=embaralhar([...ops]);
+    J.innerHTML='<p class="ar-inst">'+PERG[f[0]]+' Rodada '+(rod+1)+' de '+R+'.</p><div class="fg">'+figSvg(f)+'</div><div class="ar-ops ar-ops6">'+L.map(n=>'<button class="ar-op" data-n="'+n+'">'+n+'</button>').join('')+'</div><p class="ar-msg"></p>';
+    J.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{if(J._t)return;J._t=1;const ok=+b.dataset.n===resp;if(ok)ac++;
+      J.querySelectorAll('[data-n]').forEach(x=>{if(+x.dataset.n===resp)x.classList.add('ok');else if(x===b)x.classList.add('err')});try{ok?SFX.certo():SFX.erro()}catch(e){}
+      J.querySelector('.ar-msg').innerHTML=(ok?'✓ ':'✗ ')+'💡 '+expl+'<br><button class="btn" data-ok style="margin-top:8px">'+(rod+1<R?'PRÓXIMA ▸':'CONTINUAR')+'</button>';
+      J.querySelector('[data-ok]').onclick=()=>{J._t=0;rod++;if(rod<R)nova();else{J.querySelector('[data-ok]').remove();const v=ac===R,s=v?jgSubir('figuras',JG_MAX):false;if(v)jgWin(J,'Olho de águia!',s);else J.querySelector('.ar-msg').innerHTML+='<br>Acertou '+ac+' de '+R+'.';jgFim(fim,ac>=1,nv,ac/R)}}})};
+  nova();
 }
 /* ---------- 5. Matriz Numérica ---------- */
 function cardMatrizNum(el,fim){
-  const nv=jg('matnum').nv,R=2;let rod=0,ac=0;jgCab(el,'🧩','Matriz Numérica',nv,jgXP(nv));const J=el.querySelector('.jogo');
-  const gerar=()=>{const t=pick(nv<=1?['soma','pa']:nv<=2?['soma','pa','col']:nv<=3?['soma','pa','col','prod','dobro']:['prod','dobro','sub','quad','pa2']);let M,exp;
+  const nv=jg('matnum').nv,o=NV16(nv,[1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4]),R=NV16(nv,[2,2,3,3,2,2,3,3,2,3,3,3,2,3,3,4]);let rod=0,ac=0;jgCab(el,'🧩','Matriz Numérica',nv,jgXP(nv));const J=el.querySelector('.jogo');
+  const gerar=()=>{const t=pick(o<=1?['soma','pa']:o<=2?['soma','pa','col']:o<=3?['soma','pa','col','prod','dobro']:['prod','dobro','sub','quad','pa2']);let M,exp;
     if(t==='soma'){M=[0,1,2].map(()=>{const a=rr(1,12),b=rr(1,12);return[a,b,a+b]});exp='Em cada linha, o 3º número é a soma dos dois primeiros.'}
     else if(t==='pa'){const d=rr(2,7);M=[0,1,2].map(()=>{const a=rr(1,20);return[a,a+d,a+2*d]});exp='Em cada linha, soma-se '+d+' de um número para o outro.'}
     else if(t==='col'){const d=rr(2,6);const top=[rr(1,9),rr(1,9),rr(1,9)];M=[0,1,2].map(r=>top.map(x=>x+r*d));exp='Em cada coluna, soma-se '+d+' de cima para baixo.'}
@@ -3135,16 +3237,16 @@ function cardMatrizNum(el,fim){
     else if(t==='sub'){M=[0,1,2].map(()=>{const a=rr(10,30),b=rr(1,9);return[a,b,a-b]});exp='Em cada linha, o 3º número é o 1º menos o 2º.'}
     else if(t==='quad'){M=[0,1,2].map(()=>{const a=rr(2,9);return[a,a*a,a*a*a]});exp='Em cada linha: o número, o seu quadrado e o seu cubo.'}
     else{const d1=rr(2,4),d2=rr(5,8);M=[0,1,2].map(r=>{const a=rr(1,9),d=r===1?d2:d1;return[a,a+d,a+2*d]});M=[0,1,2].map(r=>{const a=rr(1,9),d=d1+r;return[a,a+d,a+2*d]});exp='Linha 1 soma '+d1+', linha 2 soma '+(d1+1)+', linha 3 soma '+(d1+2)+' a cada passo.'}
-    const pos=nv<=1?8:rr(0,8),resp=M[Math.floor(pos/3)][pos%3];return{M,pos,resp,exp}};
+    const pos=nv<=2?8:rr(0,8),resp=M[Math.floor(pos/3)][pos%3];return{M,pos,resp,exp}};
   const nova=()=>{const g=gerar(),ops=opsNum(g.resp,Math.max(3,Math.round(Math.abs(g.resp)*.2)));
     J.innerHTML='<p class="ar-inst">Descubra a regra e o número que falta. Rodada '+(rod+1)+' de '+R+'.</p><div class="mn">'+g.M.flat().map((v,i)=>'<b'+(i===g.pos?' class="q"':'')+'>'+(i===g.pos?'?':v)+'</b>').join('')+'</div>'+opsHtml(ops)+'<p class="ar-msg"></p>';
-    ligaOps(J,ops,g.resp,ok=>{if(ok)ac++;J.querySelector('.ar-msg').innerHTML='💡 '+g.exp;setTimeout(()=>{rod++;if(rod<R)nova();else{const v=ac===R,s=v?jgSubir('matnum',7):false;if(v)jgWin(J,'Padrão encontrado!',s);else J.querySelector('.ar-msg').innerHTML+='<br>Acertou '+ac+' de '+R+'.';jgFim(fim,ac>=1,nv,ac/R)}},1600)})};
+    ligaOps(J,ops,g.resp,ok=>{if(ok)ac++;J.querySelector('.ar-msg').innerHTML='💡 '+g.exp;setTimeout(()=>{rod++;if(rod<R)nova();else{const v=ac===R,s=v?jgSubir('matnum',JG_MAX):false;if(v)jgWin(J,'Padrão encontrado!',s);else J.querySelector('.ar-msg').innerHTML+='<br>Acertou '+ac+' de '+R+'.';jgFim(fim,ac>=1,nv,ac/R)}},1600)})};
   nova();
 }
 
 /* ---------- 6. Tabela de Schulte ---------- */
 function cardSchulte(el,fim){
-  const nv=jg('schulte').nv,N=nv<=1?3:nv<=3?4:5,M=N*N,meta=Math.round(M*(nv<=2?1.6:nv<=4?1.3:1.05)),nums=embaralhar([...Array(M)].map((_,i)=>i+1));let prox=1,t0=0,err=0,acabou=false,tm;
+  const nv=jg('schulte').nv,N=NV16(nv,[3,3,3,4,4,4,4,5,5,5,5,5,6,6,6,6]),M=N*N,meta=Math.round(M*NV16(nv,[2,1.6,1.3,1.8,1.5,1.3,1.15,1.6,1.4,1.25,1.1,1,1.4,1.25,1.1,.95])),nums=embaralhar([...Array(M)].map((_,i)=>i+1));let prox=1,t0=0,err=0,acabou=false,tm;
   jgCab(el,'🔢','Tabela de Schulte',nv,jgXP(nv));const J=el.querySelector('.jogo');
   J.innerHTML='<p class="ar-inst">Toque nos números de <b class="cy">1 a '+M+'</b>, em ordem, o mais rápido possível. Meta: '+meta+' s.</p><div class="sh" style="grid-template-columns:repeat('+N+',1fr)">'+nums.map(v=>'<button class="sh-c" data-v="'+v+'">'+v+'</button>').join('')+'</div><p class="ar-msg">Próximo: 1</p>';
   const msg=J.querySelector('.ar-msg');
@@ -3152,12 +3254,12 @@ function cardSchulte(el,fim){
     if(v!==prox){err++;try{SFX.erro()}catch(e){}return}
     if(prox===1){t0=Date.now();tm=setInterval(()=>{if(!acabou)msg.textContent='Próximo: '+prox+' · '+((Date.now()-t0)/1000).toFixed(1)+' s'},100)}
     b.classList.add('ok');prox++;try{SFX.certo()}catch(e){}
-    if(prox>M){acabou=true;clearInterval(tm);const s=(Date.now()-t0)/1000,bom=s<=meta;const sub=bom?jgSubir('schulte',6):false;msg.innerHTML='<b class="cy">'+s.toFixed(1)+' s</b> · '+err+' erro(s). '+(bom?'Meta batida!'+(sub?' Próxima vez: <b class="gd">nível acima</b>.':''):'Meta: '+meta+' s. Tente de novo na próxima.');jgFim(fim,true,nv,bom?1:.7)}});
+    if(prox>M){acabou=true;clearInterval(tm);const s=(Date.now()-t0)/1000,bom=s<=meta;const sub=bom?jgSubir('schulte',JG_MAX):false;msg.innerHTML='<b class="cy">'+s.toFixed(1)+' s</b> · '+err+' erro(s). '+(bom?'Meta batida!'+(sub?' Próxima vez: <b class="gd">nível acima</b>.':''):'Meta: '+meta+' s. Tente de novo na próxima.');jgFim(fim,true,nv,bom?1:.7)}});
 }
 /* ---------- 7. Senha secreta (Mastermind) ---------- */
 function cardSenha(el,fim){
-  const nv=jg('senha').nv,cfg=[[3,4,0,8],[4,5,0,8],[4,6,1,9],[5,6,1,10],[5,7,1,10]][Math.min(nv,5)-1],[P,C,rep,T]=cfg;
-  const COR=['#ef4444','#f59e0b','#22c55e','#3b82f6','#a855f7','#ec4899','#14b8a6'];
+  const nv=jg('senha').nv,cfg=NV16(nv,[[3,4,0,10],[3,4,0,8],[3,5,0,8],[4,5,0,10],[4,5,0,8],[4,6,0,9],[4,6,1,10],[4,6,1,9],[5,6,0,10],[5,6,1,10],[5,7,1,10],[5,7,1,9],[5,8,1,10],[6,7,1,10],[6,8,1,10],[6,8,1,9]]),[P,C,rep,T]=cfg;
+  const COR=['#ef4444','#f59e0b','#22c55e','#3b82f6','#a855f7','#ec4899','#14b8a6','#78350f'];
   let cod=[];if(rep)cod=[...Array(P)].map(()=>rr(0,C-1));else cod=embaralhar([...Array(C).keys()]).slice(0,P);
   const hist=[];let cur=[],acabou=false;jgCab(el,'🔐','Senha Secreta',nv,jgXP(nv));const J=el.querySelector('.jogo');
   const aval=g=>{let a=0;const rc=[],rg=[];g.forEach((x,i)=>{if(x===cod[i])a++;else{rc.push(cod[i]);rg.push(x)}});let b=0;rg.forEach(x=>{const k=rc.indexOf(x);if(k>=0){b++;rc.splice(k,1)}});return[a,b]};
@@ -3171,12 +3273,12 @@ function cardSenha(el,fim){
     J.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{if(cur.length>=P)return;const c=+b.dataset.c;if(!rep&&cur.includes(c)){toast('Nesta senha as cores não se repetem');return}cur.push(c);draw()});
     J.querySelector('#snDel').onclick=()=>{cur.pop();draw()};
     J.querySelector('#snOk').onclick=()=>{if(cur.length<P)return;const r=aval(cur);hist.push([cur,r]);cur=[];
-      if(r[0]===P){acabou=true;try{SFX.certo()}catch(e){}const s=jgSubir('senha',5);draw();jgWin(J,'Senha descoberta em '+hist.length+' tentativa(s)!',s);jgFim(fim,true,nv,hist.length<=T*.6?1.2:1);return}
+      if(r[0]===P){acabou=true;try{SFX.certo()}catch(e){}const s=jgSubir('senha',JG_MAX);draw();jgWin(J,'Senha descoberta em '+hist.length+' tentativa(s)!',s);jgFim(fim,true,nv,hist.length<=T*.6?1.2:1);return}
       try{SFX.erro()}catch(e){}if(hist.length>=T){acabou=true;draw('Acabaram as tentativas. A senha era esta.');jgFim(fim,false,nv,.4);return}draw()}};draw();
 }
 /* ---------- 8. Nonograma ---------- */
 function cardNonograma(el,fim){
-  const nv=jg('nono').nv,N=Math.min(8,nv+3);let A;do{A=[...Array(N*N)].map(()=>Math.random()<.58?1:0)}while(A.filter(Boolean).length<N*1.5);
+  const nv=jg('nono').nv,N=NV16(nv,[4,4,4,5,5,5,6,6,6,7,7,7,8,8,9,10]);let A;do{A=[...Array(N*N)].map(()=>Math.random()<.58?1:0)}while(A.filter(Boolean).length<N*1.5);
   const pistas=v=>{const r=[];let k=0;v.forEach(x=>{if(x)k++;else if(k){r.push(k);k=0}});if(k)r.push(k);return r.length?r:[0]};
   const lin=(G,i)=>G.slice(i*N,i*N+N),col=(G,j)=>[...Array(N)].map((_,i)=>G[i*N+j]);
   const PL=[...Array(N)].map((_,i)=>pistas(lin(A,i))),PC=[...Array(N)].map((_,j)=>pistas(col(A,j)));
@@ -3188,28 +3290,28 @@ function cardNonograma(el,fim){
     '<div class="row" style="margin-top:8px"><button class="btn '+(modoX?'':'ghost')+'" id="nnX" style="min-height:40px">'+(modoX?'✕ MARCANDO VAZIO':'■ PINTANDO')+'</button></div>';
     J.querySelector('#nnX').onclick=()=>{modoX=!modoX;draw()};
     J.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{if(acabou)return;const i=+b.dataset.i,alvo=modoX?2:1;G[i]=G[i]===alvo?0:alvo;draw();
-      if([...Array(N)].every((_,k)=>okL(k)&&okC(k))){acabou=true;try{SFX.certo()}catch(e){}const s=jgSubir('nono',5);J.insertAdjacentHTML('beforeend','<p class="ar-msg"></p>');jgWin(J,'Imagem revelada!',s);jgFim(fim,true,nv)}})};draw();
+      if([...Array(N)].every((_,k)=>okL(k)&&okC(k))){acabou=true;try{SFX.certo()}catch(e){}const s=jgSubir('nono',JG_MAX);J.insertAdjacentHTML('beforeend','<p class="ar-msg"></p>');jgWin(J,'Imagem revelada!',s);jgFim(fim,true,nv)}})};draw();
 }
 /* ---------- 9. Soma alvo ---------- */
 function cardSoma(el,fim){
-  const nv=jg('soma').nv,N=nv<=2?3:nv<=4?4:5,mx=[9,9,15,20,25,30][Math.min(nv,6)-1],k=[2,3,3,4,4,5][Math.min(nv,6)-1],R=3;let rod=0,acabou=false,nums,alvo,sel;
+  const nv=jg('soma').nv,N=NV16(nv,[3,3,3,3,4,4,4,4,4,5,5,5,5,5,6,6]),mx=NV16(nv,[6,9,9,12,9,12,15,18,20,20,25,25,25,30,30,35]),k=NV16(nv,[2,2,3,3,3,3,3,4,4,4,4,5,5,5,5,6]),R=3;let rod=0,acabou=false,nums,alvo,sel;
   jgCab(el,'➕','Soma Alvo',nv,jgXP(nv));const J=el.querySelector('.jogo');
   const nova=()=>{nums=[...Array(N*N)].map(()=>rr(1,mx));alvo=embaralhar([...Array(N*N).keys()]).slice(0,k).reduce((a,i)=>a+nums[i],0);sel=new Set()};
   const soma=()=>[...sel].reduce((a,i)=>a+nums[i],0);
   const draw=()=>{const s=soma();J.innerHTML='<p class="ar-inst">Toque em números que somem exatamente o alvo. Rodada '+(rod+1)+' de '+R+'.</p><div class="sa-alvo">🎯 '+alvo+'</div><div class="sa" style="grid-template-columns:repeat('+N+',1fr)">'+nums.map((v,i)=>'<button class="sa-c'+(sel.has(i)?' on':'')+'" data-i="'+i+'">'+v+'</button>').join('')+'</div><p class="ar-msg">Soma: <b class="'+(s>alvo?'rd':'cy')+'">'+s+'</b>'+(s>alvo?' · passou do alvo!':'')+'</p>';
     J.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{if(acabou)return;const i=+b.dataset.i;sel.has(i)?sel.delete(i):sel.add(i);
-      if(soma()===alvo){try{SFX.certo()}catch(e){}rod++;if(rod>=R){acabou=true;draw();const sb=jgSubir('soma',6);jgWin(J,'As 3 somas certas!',sb);jgFim(fim,true,nv);return}nova()}else if(soma()>alvo){try{SFX.erro()}catch(e){}}draw()})};
+      if(soma()===alvo){try{SFX.certo()}catch(e){}rod++;if(rod>=R){acabou=true;draw();const sb=jgSubir('soma',JG_MAX);jgWin(J,'As 3 somas certas!',sb);jgFim(fim,true,nv);return}nova()}else if(soma()>alvo){try{SFX.erro()}catch(e){}}draw()})};
   nova();draw();
 }
 /* ---------- 10. Conta exata ---------- */
 function cardConta(el,fim){
-  const nv=jg('conta').nv,cfg=[[3,'+-'],[3,'+-×'],[4,'+-×'],[4,'+-×÷'],[5,'+-×÷']][Math.min(nv,5)-1];
+  const nv=jg('conta').nv,cfg=[[3,'+-'],[3,'+-×'],[4,'+-×'],[4,'+-×÷'],[5,'+-×÷']][NV16(nv,[1,1,2,2,2,3,3,3,4,4,4,5,5,5,5,5])-1],vMax=nv<=4?9:nv<=12?12:15,aMin=nv>=13?40:10;
   let ini,alvo;
-  for(let t=0;t<500;t++){ini=[...Array(cfg[0])].map(()=>rr(1,nv<=2?9:12));let pool=ini.slice(),ok=true;
+  for(let t=0;t<500;t++){ini=[...Array(cfg[0])].map(()=>rr(1,vMax));let pool=ini.slice(),ok=true;
     while(pool.length>1){pool=embaralhar(pool);const a=pool.pop(),b=pool.pop(),op=pick([...cfg[1]]);let r;
       if(op==='+')r=a+b;else if(op==='-')r=Math.abs(a-b);else if(op==='×')r=a*b;else{if(b&&a%b===0)r=a/b;else if(a&&b%a===0)r=b/a;else{ok=false;break}}
       if(!r||r>200){ok=false;break}pool.push(r)}
-    if(ok&&pool[0]>=10&&!ini.includes(pool[0])){alvo=pool[0];break}}
+    if(ok&&pool[0]>=aMin&&!ini.includes(pool[0])){alvo=pool[0];break}}
   if(alvo==null){ini=[2,3,4].slice(0,cfg[0]);alvo=ini.reduce((a,b)=>a+b,0)*2;ini=[2,3,4];alvo=(2+3)*4}
   let vals=ini.map((v,i)=>({v,id:i})),selA=null,op=null,hist=[],acabou=false,prox=ini.length;
   jgCab(el,'🧮','Conta Exata',nv,jgXP(nv));const J=el.querySelector('.jogo');
@@ -3225,7 +3327,7 @@ function cardConta(el,fim){
       if(op==='+')r=A+B;else if(op==='-')r=A-B;else if(op==='×')r=A*B;else{if(B===0||A%B){try{SFX.erro()}catch(e){}draw('Essa divisão não dá resultado inteiro.');return}r=A/B}
       if(r<0){try{SFX.erro()}catch(e){}draw('O resultado não pode ficar negativo.');return}
       hist.push(vals);vals=vals.filter(x=>x.id!==selA&&x.id!==id).concat({v:r,id:prox++});const nid=prox-1;selA=null;op=null;
-      if(r===alvo){acabou=true;try{SFX.certo()}catch(e){}draw();const s=jgSubir('conta',5);jgWin(J,'Chegou ao '+alvo+'!',s);jgFim(fim,true,nv);return}
+      if(r===alvo){acabou=true;try{SFX.certo()}catch(e){}draw();const s=jgSubir('conta',JG_MAX);jgWin(J,'Chegou ao '+alvo+'!',s);jgFim(fim,true,nv);return}
       if(vals.length===1){try{SFX.erro()}catch(e){}draw('Chegou a '+r+', não ao alvo. Desfaça ou recomece.');return}selA=nid;draw()});
     J.querySelector('#ceU').onclick=()=>{if(hist.length){vals=hist.pop();selA=null;op=null;draw()}};
     J.querySelector('#ceR').onclick=()=>{vals=ini.map((v,i)=>({v,id:i}));hist=[];selA=null;op=null;draw()};
@@ -3241,15 +3343,15 @@ const ERROS_TEMAS=[
  [['🕐','🕜','🕑','🕝','🕒','🕞'],['😀','😃','😄','😁','🙂','😊'],['◐','◑','◒','◓','◔','◕'],['▲','△','▶','▷','▼','▽']]
 ];
 function cardErros(el,fim){
-  const nv=jg('erros').nv,L=[[5,5,3],[6,5,4],[6,6,5],[6,7,6],[7,7,7]][Math.min(nv,5)-1],[C,Rw,ND]=L,N=C*Rw;
-  const set=pick(ERROS_TEMAS[Math.min(nv,5)-1]),a=[...Array(N)].map(()=>pick(set)),b=a.slice(),dif=embaralhar([...Array(N).keys()]).slice(0,ND);
-  dif.forEach(i=>{if(nv>=3&&Math.random()<.25)b[i]='';else{let x;do{x=pick(set)}while(x===a[i]);b[i]=x}});
+  const nv=jg('erros').nv,L=NV16(nv,[[4,4,2],[5,4,3],[5,5,3],[5,5,4],[6,5,4],[6,5,5],[6,6,5],[6,6,6],[6,7,6],[6,7,7],[7,7,7],[7,7,8],[7,8,8],[7,8,9],[8,8,9],[8,8,10]]),[C,Rw,ND]=L,N=C*Rw;
+  const set=pick(ERROS_TEMAS[NV16(nv,[1,1,1,2,2,2,3,3,3,4,4,4,5,5,5,5])-1]),a=[...Array(N)].map(()=>pick(set)),b=a.slice(),dif=embaralhar([...Array(N).keys()]).slice(0,ND);
+  dif.forEach(i=>{if(nv>=7&&Math.random()<.25)b[i]='';else{let x;do{x=pick(set)}while(x===a[i]);b[i]=x}});
   const achou=new Set();let erros=0,acabou=false;jgCab(el,'🔍','Jogo dos Erros',nv,jgXP(nv));
   const grid=(arr,click)=>'<div class="eg" style="grid-template-columns:repeat('+C+',1fr);max-width:min('+(C*44)+'px,calc((var(--arH,600px) - 215px)*'+(C/Rw/2).toFixed(3)+'))">'+arr.map((e,i)=>'<button class="ec'+(achou.has(i)?' ok':'')+'" '+(click?'data-i="'+i+'"':'disabled')+'>'+e+'</button>').join('')+'</div>';
   const draw=()=>{
-    el.querySelector('.jogo').innerHTML='<p class="ar-inst">Há <b class="cy">'+ND+' diferenças</b>'+(nv>=3?' (algumas peças podem ter sumido)':'')+'. Toque nelas na imagem de baixo.</p>'+grid(a,false)+'<div style="height:8px"></div>'+grid(b,true)+'<p class="ar-msg">Achadas: '+achou.size+'/'+ND+' · Erros: '+erros+'</p>';
+    el.querySelector('.jogo').innerHTML='<p class="ar-inst">Há <b class="cy">'+ND+' diferenças</b>'+(nv>=7?' (algumas peças podem ter sumido)':'')+'. Toque nelas na imagem de baixo.</p>'+grid(a,false)+'<div style="height:8px"></div>'+grid(b,true)+'<p class="ar-msg">Achadas: '+achou.size+'/'+ND+' · Erros: '+erros+'</p>';
     el.querySelectorAll('.ec[data-i]').forEach(x=>x.onclick=()=>{if(acabou)return;const i=+x.dataset.i;
-      if(dif.includes(i)){if(!achou.has(i)){achou.add(i);try{SFX.certo()}catch(e){}}if(achou.size===ND){acabou=true;draw();const s=erros<=2?jgSubir('erros',5):false;el.querySelector('.ar-msg').innerHTML='<b class="cy">Todas achadas!</b>'+(s?' Próxima vez: <b class="gd">nível acima</b>.':erros>2?' Com até 2 erros você sobe de nível.':'');jgFim(fim,true,nv,erros===0?1.2:1);return}}
+      if(dif.includes(i)){if(!achou.has(i)){achou.add(i);try{SFX.certo()}catch(e){}}if(achou.size===ND){acabou=true;draw();const s=erros<=2?jgSubir('erros',JG_MAX):false;el.querySelector('.ar-msg').innerHTML='<b class="cy">Todas achadas!</b>'+(s?' Próxima vez: <b class="gd">nível acima</b>.':erros>2?' Com até 2 erros você sobe de nível.':'');jgFim(fim,true,nv,erros===0?1.2:1);return}}
       else{erros++;try{SFX.erro()}catch(e){}}draw()});
   };draw();
 }
@@ -5845,11 +5947,11 @@ function cardSimon(el,fim){
       trava=true;setTimeout(rodada,750)}}));
 }
 /* ---------- Reflexo e agilidade (FÍSICO) · 20 níveis, sobem devagar ---------- */
-const RF_MAX=20,rfTag=nv=>nv<=5?['FÁCIL','cy']:nv<=12?['MÉDIO','gd']:['DIFÍCIL','rd'];
+const RF_MAX=24,rfTag=nv=>nv<=6?['FÁCIL','cy']:nv<=12?['MÉDIO','gd']:nv<=18?['DIFÍCIL','rd']:['EXTREMO','ex'];
 function rfCab(el,ico,nome,nv){const t=rfTag(nv);cabecalho(el,ico,nome+' · Nível '+nv,t[0],t[1],'até +'+xpA(jgXP(Math.ceil(nv/3)))+' XP · FÍSICO')}
 function rfFim(fim,id,passou,nv,J){const s=passou?jgSubir(id,RF_MAX):false;const m=J.querySelector('.ar-msg');if(m)m.insertAdjacentHTML('beforeend',passou?(s?'<br><b class="gd">Nível '+(nv+1)+' liberado para a próxima vez.</b>':'<br><b class="gd">Nível máximo!</b>'):'<br><span class="mut">Bata a meta para subir de nível.</span>');jgFim(fim,true,Math.ceil(nv/3),passou?1:.6)}
 function cardAlvos(el,fim){
-  const nv=jg('alvos').nv,vida=Math.round(1700-(nv-1)*65),tam=Math.round(78-(nv-1)*1.9),meta=Math.round(8+nv*0.9);
+  const nv=jg('alvos').nv,vida=Math.round(1700-(nv-1)*54),tam=Math.round(78-(nv-1)*1.6),meta=Math.round(8+nv*0.75);
   const J=el.querySelector('.jogo');let pts=0,err=0,t=20,on=false,tm,mv;rfCab(el,'🎯','Toque Rápido',nv);
   J.innerHTML='<p class="ar-inst">Toque nos alvos antes que eles fujam. Meta: <b class="cy">'+meta+' acertos</b> em 20 s.</p><div class="rf-area" id="rfA"><button class="rf-alvo" id="rfT" style="display:none;width:'+tam+'px;height:'+tam+'px;font-size:'+Math.round(tam*.55)+'px">🎯</button><div class="rf-cent" id="rfC"><button class="btn" id="rfGo">▶ COMEÇAR</button></div></div><p class="ar-msg">Acertos: 0/'+meta+' · Tempo: 20s</p>';
   const A=J.querySelector('#rfA'),T=J.querySelector('#rfT'),msg=J.querySelector('.ar-msg');
@@ -5864,7 +5966,7 @@ function cardAlvos(el,fim){
       const passou=pts>=meta&&err<=Math.max(3,pts/2);msg.innerHTML='<b class="cy">'+pts+' alvos</b> · '+err+' toques fora. '+(passou?'Meta batida!':'Meta: '+meta+(err>Math.max(3,pts/2)?' com menos toques fora.':'.'));rfFim(fim,'alvos',passou,nv,J)}},1000)};
 }
 function cardReacao(el,fim){
-  const nv=jg('reacao').nv,lim=Math.round(720-(nv-1)*25),J=el.querySelector('.jogo'),tempos=[];let est='pronto',t0=0,to,r=0;rfCab(el,'⚡','Tempo de Reação',nv);
+  const nv=jg('reacao').nv,lim=Math.round(720-(nv-1)*20),J=el.querySelector('.jogo'),tempos=[];let est='pronto',t0=0,to,r=0;rfCab(el,'⚡','Tempo de Reação',nv);
   J.innerHTML='<p class="ar-inst">5 rodadas. Quando ficar <b class="cy">VERDE</b>, toque o mais rápido possível. Meta: média abaixo de <b class="cy">'+lim+' ms</b>. Tocar antes do verde queima a rodada.</p><button class="rf-reac" id="rfR">TOQUE PARA COMEÇAR</button><p class="ar-msg"></p>';
   const B=J.querySelector('#rfR'),msg=J.querySelector('.ar-msg');
   const espera=()=>{est='espera';B.className='rf-reac esp';B.textContent='Espere o verde…';to=setTimeout(()=>{est='vai';B.className='rf-reac vai';B.textContent='TOQUE!';t0=performance.now()},rr(1200,3500))};
@@ -5877,7 +5979,7 @@ function cardReacao(el,fim){
       est='pronto';B.className='rf-reac';B.textContent=ms+' ms · toque para a rodada '+(r+1)}});
 }
 function cardVaiNao(el,fim){
-  const nv=jg('vainao').nv,dur=Math.round(1150-(nv-1)*40),pctR=Math.min(.45,.2+nv*.012),meta=nv<=10?75:80;
+  const nv=jg('vainao').nv,dur=Math.round(1150-(nv-1)*33),pctR=Math.min(.45,.2+nv*.01),meta=nv<=12?75:80;
   const J=el.querySelector('.jogo');let k=0,ok=0,err=0,estim=null,tocou=false;const N=20;rfCab(el,'🚦','Vai / Não Vai',nv);
   J.innerHTML='<p class="ar-inst">Toque só no <b class="cy">círculo VERDE</b>. No <b class="rd">VERMELHO</b>, não toque! Meta: '+meta+'% de acerto.</p><button class="vn-alvo" id="vnA"></button><button class="btn" id="vnGo">▶ COMEÇAR</button><p class="ar-msg"></p>';
   const A=J.querySelector('#vnA'),msg=J.querySelector('.ar-msg');
@@ -6061,7 +6163,7 @@ const FOCO_GRUPOS={
   palavras:['🔤 Palavras e foco',['dicas','caca','stroop','digitos']],
   vida:['🩺 Saúde, socorro e dinheiro',['mito','dinmito','socorro']],
   reflexao:['💭 Reflexão e gratidão',['pensar','gratidao']],
-  jogos:['🎲 Jogos de raciocínio',['hanoi','luzes','desliza','labirinto','matriz','schulte','senha','nono','soma','conta','emojis','seqnum','robo','magico','bolas','balanca','quem','nim','travessia','matnum','xadrez','sudoku4','sudoku9','erros','memoria']],
+  jogos:['🎲 Jogos de raciocínio',['hanoi','luzes','desliza','labirinto','matriz','schulte','senha','nono','soma','conta','emojis','seqnum','robo','magico','bolas','balanca','quem','nim','travessia','matnum','jarras','figuras','xadrez','sudoku4','sudoku9','erros','memoria']],
   reflexos:['⚡ Reflexos',['alvos','reacao','simon','vainao','fisico']],
   leituras:['📖 Leituras e livros',['leitura','livro','biblia','cientista']],
   financas:['💰 Finanças',['financas','calculo']]
@@ -6071,7 +6173,7 @@ function focoTipos(){const t=new Set();if(FOCO.mat.size)t.add('saber');if(FOCO.i
 const arenaVistos={};   // distribuição: quanto mais um tipo apareceu na sessão, menor a chance de vir de novo
 const ARENA_CATS={
   perguntas:{w:3,t:{saber:4,cientista:1,financas:1,mito:1,dinmito:1,socorro:1,duelo:6}},
-  logica:{w:2.4,t:{logica:3,calculo:1,conta:1,soma:1,sudoku4:1,sudoku9:.5,senha:1,nono:1,emojis:1,seqnum:1,robo:1,magico:1,bolas:1,balanca:1,quem:1,nim:1,travessia:1,matnum:1}},
+  logica:{w:2.4,t:{logica:3,calculo:1,conta:1,soma:1,sudoku4:1,sudoku9:.5,senha:1,nono:1,emojis:1,seqnum:1,robo:1,magico:1,bolas:1,balanca:1,quem:1,nim:1,travessia:1,matnum:1,jarras:1,figuras:1}},
   jogos:{w:2.2,t:{memoria:1,erros:1,hanoi:1,luzes:1,desliza:1,labirinto:1,matriz:1,schulte:1,xadrez:1,bandeiras:1.3,mapa:1.3,stroop:1,digitos:1,caca:1,dicas:1.3}},
   reflexo:{w:1.3,t:{alvos:1,reacao:1,simon:1,vainao:1,fisico:1}},
   idiomas:{w:1.3,t:{idioma:1}},
@@ -6149,6 +6251,8 @@ const ARENA_TIPOS={
   quem:{nome:'Quem é Quem?',ico:'🕵️',dif:'medio',xp:30,pilar:1,run:cardQuem},
   nim:{nome:'Palitos (Nim)',ico:'🥢',dif:'medio',xp:25,pilar:1,run:cardNim},
   travessia:{nome:'Travessia do Rio',ico:'⛵',dif:'medio',xp:30,pilar:1,run:cardTravessia},
+  jarras:{nome:"Jarras d'Água",ico:'🫙',dif:'medio',xp:30,pilar:1,run:cardJarras},
+  figuras:{nome:'Conte as Figuras',ico:'🔺',dif:'medio',xp:30,pilar:1,run:cardFiguras},
   matnum:{nome:'Matriz Numérica',ico:'🧩',dif:'medio',xp:25,pilar:1,run:cardMatrizNum},
   bandeiras:{nome:'Bandeiras do Mundo',ico:'🏳️',dif:'facil',xp:25,pilar:1,run:cardBandeiras},
   mapa:{nome:'Mapa-múndi',ico:'🗺️',dif:'medio',xp:30,pilar:1,run:cardMapa},
