@@ -2342,21 +2342,32 @@ const arenaChave=()=>hoje(new Date(Date.now()-ARENA_VIRADA*36e5));
 function arenaMigrar4h(){if(!S||S.arenaMig4)return;S.arenaMig4=1;S.arena=S.arena||{};
   (S.log||[]).forEach(l=>{const m=/^🎮 Arena: .*\(\+(\d+) XP\)$/.exec(l.t||'');if(!m)return;const dt=new Date(l.d);if(dt.getHours()>=ARENA_VIRADA)return;
     const de=hoje(dt),para=hoje(new Date(l.d-ARENA_VIRADA*36e5)),q=+m[1];if(S.arena[de]){S.arena[de].xp=Math.max(0,S.arena[de].xp-q);S.arena[de].avisado=0}S.arena[para]=S.arena[para]||{xp:0,feitos:0};S.arena[para].xp+=q});salvar()}
-/* Limite que cresce: bateu o limite ontem → 600 hoje; bateu 7 dias seguidos → 700 por 7 dias */
-function arenaCapDe(k){if(S.arenaB7&&k>S.arenaB7.de&&k<=S.arenaB7.ate)return 700;const y=(S.arena||{})[diaAntes(k,1)];return y&&y.xp>=(y.cap||ARENA_CAP)?600:ARENA_CAP}
-function arenaBateu(k){const x=(S.arena||{})[k];return !!(x&&x.xp>=(x.cap||ARENA_CAP))}
-function arenaDia(){arenaMigrar4h();const k=arenaChave();S.arena=S.arena||{};S.arena[k]=S.arena[k]||{xp:0,feitos:0};if(!S.arena[k].cap)S.arena[k].cap=arenaCapDe(k);return S.arena[k]}
+/* Limite que cresce (definido com Gabriel, dez/2026):
+   bateu o limite 1 dia → 600 no dia seguinte · 3 dias seguidos → 700 no dia seguinte
+   7 dias seguidos → 1 semana com limite SEMANAL de 4.000 · 30 dias seguidos → 4 semanas com limite semanal de 5.000 */
+const diasEntre=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5);
+function arenaBonusEm(k){if(S.arenaB7&&!S.arenaB){S.arenaB={de:diaAntes(S.arenaB7.de,-1),ate:S.arenaB7.ate,cap:4000}}delete S.arenaB7;const B=S.arenaB;return B&&k>=B.de&&k<=B.ate?B:null}
+function arenaBateu(k){const x=(S.arena||{})[k];return !!(x&&(x.sem?x.xp>=ARENA_CAP:x.xp>=(x.cap||ARENA_CAP)))}
+function arenaSeq(k){let n=0;while(n<400&&arenaBateu(diaAntes(k,n)))n++;return n}
+function arenaCapDe(k){const n=arenaSeq(diaAntes(k,1));return n>=3?700:n>=1?600:ARENA_CAP}
+function arenaDia(){arenaMigrar4h();const k=arenaChave();S.arena=S.arena||{};S.arena[k]=S.arena[k]||{xp:0,feitos:0};const x=S.arena[k];
+  if(!x.cap&&!x.sem){if(arenaBonusEm(k))x.sem=1;else x.cap=arenaCapDe(k)}return x}
+function arenaSemana(k){const B=arenaBonusEm(k);if(!B)return null;const ini=diaAntes(B.de,-7*Math.floor(diasEntre(B.de,k)/7)),fim=diaAntes(ini,-6);
+  let usado=0;for(let i=0;i<=diasEntre(ini,k);i++){const x=(S.arena||{})[diaAntes(ini,-i)];usado+=(x&&x.xp)||0}
+  return{cap:B.cap,usado,ini,fim:fim>B.ate?B.ate:fim,ate:B.ate}}
+function arenaLivre(){const d=arenaDia();if(d.sem){const w=arenaSemana(arenaChave());return w?Math.max(0,w.cap-w.usado):Math.max(0,ARENA_CAP-d.xp)}return Math.max(0,d.cap-d.xp)}
 const arenaCap=()=>arenaDia().cap;
 function arenaGanhar(xp,pilar,nome){
   const d=arenaDia();d.feitos++;
-  const livre=Math.max(0,d.cap-d.xp),q=Math.min(xp,livre);
+  const livre=arenaLivre(),q=Math.min(xp,livre);
   if(q>0){const nvA=nivel();d.xp+=q;S.xp[pilar]+=q;S.xpAr=S.xpAr||[0,0,0,0,0];S.xpAr[pilar]+=q;registrar('🎮 Arena: '+nome+' (+'+q+' XP)');salvar();renderHeader();arenaTopo();
     const nv=nivel();if(nv>nvA){registrar('⬆️ Subiu para o nível '+nv+' (Rank '+rank(nv)+')');salvar();sistema('LEVEL UP','Você alcançou o <b class="cy">Nível '+nv+'</b>.'+(nvA<NV_CLASSE&&nv>=NV_CLASSE?'<br><br>⚔️ <b class="gd">Rank D: Classes liberadas!</b> Faça o Ritual em Perfil → Identidade.':''))}
     else{try{SFX.sucesso()}catch(e){}toast('+'+q+' XP · '+PIL[pilar])}
-    if(d.xp>=d.cap&&!d.bateu){d.bateu=1;const k=arenaChave();let seq=0;for(let i=0;i<7;i++)if(arenaBateu(diaAntes(k,i)))seq++;else break;
-      if(seq>=7&&!(S.arenaB7&&S.arenaB7.ate>k)){S.arenaB7={de:k,ate:diaAntes(k,-7)};salvar();setTimeout(()=>sistema('ARENA · 7 DIAS NO LIMITE','<span style="font-size:44px">🔥</span><br>Você bateu o limite da Arena <b>7 dias seguidos</b>.<br><br>Pelos próximos 7 dias, seu limite será de <b class="gd">700 XP</b>.'),900)}
-      else{salvar();setTimeout(()=>sistema('LIMITE DA ARENA BATIDO','<span style="font-size:44px">⚡</span><br>Você completou <b>'+d.cap+' XP</b> hoje.<br><br>Amanhã seu limite sobe para <b class="gd">'+(S.arenaB7&&diaAntes(k,-1)<=S.arenaB7.ate?700:600)+' XP</b>.'+(seq<7?'<br><span class="mut">Bata o limite 7 dias seguidos ('+seq+'/7) para ganhar 700 XP de limite por uma semana.</span>':'')),900)}}}
-  else{salvar();arenaTopo();if(!d.avisado){d.avisado=1;salvar();toast('Limite diário de XP da Arena atingido. Continue treinando à vontade!')}}
+    if(!d.bateu&&arenaBateu(arenaChave())){d.bateu=1;const k=arenaChave(),am=diaAntes(k,-1),seq=arenaSeq(k),B=S.arenaB&&S.arenaB.ate>=am?S.arenaB:null;
+      if(seq>=30&&!(B&&B.cap>=5000)){S.arenaB={de:am,ate:diaAntes(am,-27),cap:5000};salvar();setTimeout(()=>sistema('ARENA · 30 DIAS NO LIMITE','<span style="font-size:44px">👑</span><br>Você bateu o limite da Arena <b>30 dias seguidos</b>!<br><br>Nas próximas <b>4 semanas</b>, seu limite será <b class="gd">semanal: 5.000 XP por semana</b>. Distribua como quiser.'),900)}
+      else if(seq>=7&&!B){S.arenaB={de:am,ate:diaAntes(am,-6),cap:4000};salvar();setTimeout(()=>sistema('ARENA · 7 DIAS NO LIMITE','<span style="font-size:44px">🔥</span><br>Você bateu o limite da Arena <b>7 dias seguidos</b>.<br><br>Na próxima semana, seu limite será <b class="gd">semanal: 4.000 XP</b>. Distribua como quiser.<br><span class="mut">Chegue a 30 dias seguidos ('+seq+'/30) para ganhar 4 semanas de 5.000 XP por semana.</span>'),900)}
+      else if(!d.sem){salvar();const prox=seq>=3?700:600;setTimeout(()=>sistema('LIMITE DA ARENA BATIDO','<span style="font-size:44px">⚡</span><br>Você completou <b>'+d.cap+' XP</b> hoje ('+seq+' dia'+(seq>1?'s':'')+' seguido'+(seq>1?'s':'')+').<br><br>'+(B?'Amanhã continua o seu limite semanal.':'Amanhã seu limite será de <b class="gd">'+prox+' XP</b>.')+'<br><span class="mut">'+(seq<3?'3 dias seguidos: 700 XP por dia. ':'')+(seq<7?'7 dias seguidos: 4.000 XP por semana. ':'')+'30 dias seguidos: 4 semanas de 5.000 XP.</span>'),900)}}}
+  else{salvar();arenaTopo();if(!d.avisado){d.avisado=1;salvar();toast('Limite de XP da Arena atingido. Continue treinando à vontade!')}}
   return q;
 }
 const rr=(a,b)=>a+Math.floor(Math.random()*(b-a+1)), pick=a=>a[Math.floor(Math.random()*a.length)], embaralhar=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -6535,7 +6546,7 @@ function arenaTravar(el){
   arenaPreso=el;if(el){el.classList.add('preso');f.scrollTop=el.offsetTop}
   f.style.overflowY=el?'hidden':'';if(pg)pg.style.overflowX=el?'hidden':'';
 }
-function arenaTopo(){const d=arenaDia(),el=$('#arTopo');if(!el)return;el.innerHTML='<span>🎮 ARENA</span><button id="arMat" class="h" style="font-size:11px;color:var(--gold);letter-spacing:.1em">🎯 FOCO'+(focoAtivo()?' ('+focoAtivo()+')':'')+'</button><span class="'+(d.xp>=d.cap?'gd':'cy')+'">'+(d.cap>ARENA_CAP?'🔥':'')+d.xp+'/'+d.cap+' XP</span>';
+function arenaTopo(){const d=arenaDia(),el=$('#arTopo');if(!el)return;el.innerHTML='<span>🎮 ARENA</span><button id="arMat" class="h" style="font-size:11px;color:var(--gold);letter-spacing:.1em">🎯 FOCO'+(focoAtivo()?' ('+focoAtivo()+')':'')+'</button>'+(d.sem&&arenaSemana(arenaChave())?(w=>'<span class="'+(w.usado>=w.cap?'gd':'cy')+'">'+(w.cap>=5000?'👑':'🔥')+w.usado+'/'+w.cap+' XP · SEMANA</span>')(arenaSemana(arenaChave())):'<span class="'+(d.xp>=d.cap?'gd':'cy')+'">'+(d.cap>ARENA_CAP?'🔥':'')+d.xp+'/'+d.cap+' XP</span>')+'';
   $('#arMat').onclick=focoTela}
 function arenaMedir(){const f=$('#arFeed');if(f&&f.clientHeight>100)document.documentElement.style.setProperty('--arH',f.clientHeight+'px')}
 addEventListener('resize',arenaMedir);
