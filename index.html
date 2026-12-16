@@ -3070,6 +3070,75 @@ const SOCORRO=[
 function arProx(J,ultima,go){if(ultima){go();return}
   const m=J.querySelector('.ar-msg');if(!m){go();return}m.insertAdjacentHTML('beforeend','<br><button class="btn" data-nx style="margin-top:10px">PRÓXIMA ▸</button>');
   m.querySelector('[data-nx]').onclick=()=>{go();const c=J.closest('.ar-card');if(c)try{c.scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}}}
+/* ---------- Ações reais (Espírito, Recursos, Comunidade) ----------
+   [id, pilar, ícone, ação, dica, s=simples|m=média, dias até poder aparecer de novo, segundos de cronômetro (opcional)] */
+const ACOES=[
+ /* RECURSOS */
+ ['guardar10',3,'🐷','Guarde agora R$ 10 numa caixinha ou investimento do seu banco.','O valor é pequeno de propósito: o que conta é criar o hábito de guardar.','s',3],
+ ['contaAdiantada',3,'🧾','Adiante o pagamento de uma conta do próximo mês (ou deixe agendada).','Agendar também vale. Pagar antes evita multa, juros e esquecimento.','m',15],
+ ['ideiaNegocio',3,'💡','Tire 5 minutos para anotar uma ideia de negócio ou de renda extra.','Escreva três coisas: qual problema resolve, quem pagaria e quanto custaria começar.','s',4],
+ ['gastoEvitavel',3,'🔍','Abra o extrato do cartão ou do banco e encontre um gasto que você poderia ter evitado.','Não é para se culpar: é para enxergar para onde o dinheiro está indo.','s',5],
+ ['assinatura',3,'✂️','Revise suas assinaturas (streaming, apps, academia sem uso) e cancele uma que você não usa.','Pequenas cobranças mensais somam muito no fim do ano.','m',30],
+ ['comparar',3,'⚖️','Antes da próxima compra, compare o preço em pelo menos 3 lugares.','Em compras maiores, a diferença costuma pagar o tempo da pesquisa.','s',7],
+ ['listaMercado',3,'📝','Faça a lista do mercado antes de sair e compre só o que estiver nela.','Ir ao mercado sem lista é um dos caminhos mais comuns para gastar além do planejado.','s',7],
+ ['metaFin',3,'🎯','Escreva uma meta financeira com valor e prazo (ex.: R$ 1.000 até junho).','Uma meta com número e data fica muito mais fácil de acompanhar. Dá para cadastrar em Metas.','s',20],
+ ['vender',3,'🏷️','Separe um objeto parado em casa e anuncie para vender.','Fotos com boa luz e um preço justo vendem mais rápido.','m',14],
+ ['dividas',3,'📋','Anote todas as suas dívidas: valor, juros e prazo. (Se não tem dívidas, anote seus gastos fixos do mês.)','Enxergar o quadro completo é o primeiro passo para organizar.','m',30],
+ ['aprenderInv',3,'📚','Pesquise por 10 minutos como funciona um investimento que você ainda não conhece (ex.: Tesouro Selic ou CDB).','Entender antes de investir protege você de promessas boas demais para ser verdade.','s',7],
+ ['diaSemGasto',3,'🚫','Hoje é dia sem gastos supérfluos: só o essencial.','Repare em quantas vezes surgiu a vontade de comprar algo por impulso.','m',7],
+ ['marmita',3,'🍱','Leve comida de casa em vez de comprar fora hoje (ou deixe a de amanhã pronta).','Uma refeição por semana feita em casa já gera economia no fim do mês.','s',4],
+ ['anotarGastos',3,'✏️','Anote todos os gastos de hoje, até o cafezinho.','Quem anota os gastos costuma gastar menos, porque passa a prestar atenção.','s',3],
+ ['descontoVista',3,'💬','Na próxima compra, pergunte se há desconto para pagamento à vista ou no Pix.','Perguntar não custa nada, e muitas lojas têm desconto que não anunciam.','s',7],
+ /* ESPÍRITO */
+ ['pausa1',2,'🧘','Tire 1 minuto agora para meditar, orar ou agradecer em silêncio.','Feche os olhos e respire devagar. Se a mente fugir, volte para a respiração.','s',1,60],
+ ['tresCoisas',2,'🌟','Pense em 3 coisas boas que aconteceram hoje e no porquê de cada uma.','Lembrar o motivo ajuda a perceber o que você pode repetir.','s',2],
+ ['semTela',2,'📵','Fique 15 minutos sem tela: caminhe, olhe o céu ou só respire.','O tédio de alguns minutos descansa a mente.','m',3],
+ ['natureza',2,'🌳','Vá a um lugar com árvores, plantas ou céu aberto e fique ali 10 minutos com calma.','Pode ser uma praça perto de casa. O que importa é desacelerar.','m',5],
+ ['soltarPeso',2,'🕊️','Pense em alguém que te magoou e escolha soltar um pouco desse peso hoje.','Perdoar não é concordar com o que aconteceu, nem precisa falar com a pessoa. É não deixar isso mandar em você.','m',14],
+ ['fraseFuturo',2,'✉️','Escreva uma frase para você mesmo ler daqui a 1 ano.','Pode ser um conselho, um desejo ou uma lembrança de hoje.','s',14],
+ ['refeicaoAtenta',2,'🍽️','Faça uma refeição hoje sem celular, prestando atenção no sabor.','Comer com atenção também ajuda a perceber quando você já está satisfeito.','s',4],
+ ['valoresDia',2,'🧭','Antes de dormir, lembre de um momento do dia em que você agiu de acordo com seus valores.','Reconhecer isso fortalece quem você quer ser.','s',3],
+ ['tresValores',2,'💎','Escreva os 3 valores mais importantes da sua vida.','Exemplos: família, honestidade, liberdade, fé, aprendizado. Escolha os seus.','s',30],
+ ['paginaInspira',2,'📖','Leia uma página de um livro que te inspira (sagrado, filosofia ou biografia).','Uma página por dia, em um ano, são mais de 300 páginas.','s',3],
+ ['devagar',2,'🐢','Faça a próxima tarefa devagar e com atenção total, como se fosse a única do dia.','Atenção plena também se treina nas coisas simples, como lavar a louça.','s',3],
+ ['ceu',2,'☁️','Olhe para o céu por 1 minuto, de verdade.','Repare nas cores, nas nuvens e na distância. É um jeito rápido de mudar o foco.','s',2,60],
+ ['desabafo',2,'📔','Escreva em 3 linhas o que está pesando em você hoje.','Colocar em palavras costuma aliviar. Dá para escrever no Diário do EVO.','s',3],
+ ['cuidarDeSi',2,'🫖','Faça hoje algo gentil por você mesmo: um banho demorado, um chá, uma pausa sem culpa.','Cuidar de si também é responsabilidade.','s',5],
+ ['semRedes',2,'🔕','Fique 3 horas seguidas sem abrir redes sociais hoje.','Avise quem precisa e deixe o celular longe para facilitar.','m',5],
+ /* COMUNIDADE */
+ ['ligarAmigo',4,'📞','Ligue para um amigo agora só para dar um oi ou agradecer por algo.','Uma ligação de 2 minutos aproxima mais do que dezenas de curtidas.','s',4],
+ ['mensagemPendente',4,'💬','Responda aquela mensagem que você vem deixando para depois por "falta de tempo".','Uma resposta curta é melhor do que nenhuma.','s',3],
+ ['elogio',4,'👏','Faça um elogio sincero e específico a alguém hoje.','Diga o que a pessoa fez e por que isso foi bom. Elogio específico marca mais.','s',2],
+ ['agradecerParceria',4,'🤝','Mande uma mensagem agradecendo alguém pela amizade ou pela parceria.','Diga um momento concreto em que essa pessoa fez diferença.','s',5],
+ ['bomDia',4,'☀️','Deseje bom dia a alguém na rua, no elevador ou no trabalho, olhando nos olhos.','Um cumprimento pode mudar o dia de alguém, e o seu também.','s',1],
+ ['lanchesCarro',4,'🍪','Compre bolachas ou lanches e deixe no carro ou na mochila para doar a quem pede no farol ou na rua.','Itens fechados e que não estragam rápido são os mais práticos para levar.','m',10],
+ ['racao',4,'🐾','Coloque um saquinho de ração na mochila ou no carro para dar a algum animal de rua.','Deixe um pouco de água também, se puder. Um copinho descartável ajuda.','m',14],
+ ['doarAlimento',4,'🥫','Doe um alimento ou item de higiene (ponto de coleta, igreja, ONG ou alguém que precisa).','Itens de higiene, como sabonete e pasta de dente, costumam faltar nas doações.','m',15],
+ ['doarRoupa',4,'👕','Separe uma roupa ou objeto em bom estado que você não usa e doe.','Se não usou no último ano, provavelmente vai ser mais útil para outra pessoa.','m',20],
+ ['ajudaConcreta',4,'🙋','Ofereça uma ajuda concreta a um familiar ou amigo hoje: uma carona, uma tarefa, um favor.','"Posso te ajudar com isso?" funciona melhor do que "se precisar, me chama".','m',5],
+ ['ouvir',4,'👂','Pergunte a alguém "como você está, de verdade?" e escute sem interromper.','Escutar com atenção é um dos maiores presentes que dá para oferecer.','s',3],
+ ['aniversario',4,'🎂','Veja quem faz aniversário esta semana e mande uma mensagem caprichada.','Lembrar de alguém de um jeito pessoal vale mais do que um "parabéns" automático.','s',7],
+ ['voluntariado',4,'🫶','Pesquise um trabalho voluntário perto de você e anote como participar.','Muitas instituições aceitam ajuda de poucas horas por mês.','m',30],
+ ['reconectar',4,'🔁','Mande mensagem para alguém com quem você não fala há mais de 6 meses.','Não precisa de motivo: "lembrei de você" já basta.','s',10],
+ ['agradecerNome',4,'🙏','Agradeça pelo nome alguém que te atende (porteiro, caixa, motorista, garçom).','Usar o nome da pessoa mostra que você a enxerga.','s',2],
+ ['ajudaRua',4,'🚪','Ajude alguém na rua: carregar uma sacola, dar uma informação ou segurar a porta.','Pequenas gentilezas tornam a cidade mais humana.','s',2],
+ ['sangue',4,'🩸','Veja se você pode doar sangue e procure o hemocentro mais perto.','O Ministério da Saúde informa que uma única doação pode ajudar a salvar até 4 vidas.','m',60]
+];
+function acaoLivres(p){S.acoes=S.acoes||{};const A=S.acoes,h=hoje(),res=(A.res&&A.res.d===h)?A.res.ids:[];
+  return ACOES.filter(a=>a[1]===p&&!res.includes(a[0])&&!(A[a[0]]&&(Date.now()-A[a[0]])/864e5<a[6]))}
+function cardAcao(p){return(el,fim)=>{const L=acaoLivres(p),h=hoje();S.acoes=S.acoes||{};
+  if(!S.acoes.res||S.acoes.res.d!==h)S.acoes.res={d:h,ids:[]};
+  const J=el.querySelector('.jogo');if(!L.length){J.innerHTML='<p class="ar-inst">Você já fez todas as ações disponíveis por agora. Volte amanhã!</p>';return}
+  const a=pick(L),[id,,ico,txt,dica,dif,,seg]=a,mult=dif==='m'?2:1;S.acoes.res.ids.push(id);salvar();
+  cabecalho(el,ico,['','','Ação do Espírito','Ação de Recursos','Ação da Comunidade'][p],dif==='m'?'MÉDIA':'SIMPLES',dif==='m'?'gd':'cy','até +'+xpA(ARENA_TIPOS.acaoCom.xp*mult)+' XP · '+PIL[p]);
+  J.innerHTML='<p class="ar-inst">Uma ação real para a sua vida. Faça e marque com sinceridade.</p><div class="card" style="font-size:20px;font-weight:700;line-height:1.35;text-align:center">'+txt+'</div>'+
+    '<p class="mut" style="font-size:14.5px;line-height:1.45;margin:10px 2px">💡 '+dica+'</p>'+
+    '<div class="row"><button class="btn ghost" data-nao>AGORA NÃO</button><button class="btn" data-sim>'+(seg?'⏱ COMEÇAR '+seg+' s':'✓ FIZ')+'</button></div><p class="ar-msg"></p>';
+  const msg=J.querySelector('.ar-msg'),bs=J.querySelector('[data-sim]'),bn=J.querySelector('[data-nao]');let feito=false;
+  const ok=()=>{if(feito)return;feito=true;S.acoes[id]=Date.now();salvar();bn.remove();bs.remove();try{SFX.sucesso()}catch(e){}msg.innerHTML='<b class="cy">Muito bem!</b> Atitudes pequenas, repetidas, mudam a vida.';fim(true,mult,p)};
+  bn.onclick=()=>{if(feito)return;feito=true;S.acoes[id]=Date.now()-(a[6]-1)*864e5;salvar();bn.remove();bs.remove();msg.innerHTML='Tudo bem. Ela volta outro dia. Deslize para o próximo.'};
+  bs.onclick=()=>{if(feito)return;if(!seg){ok();return}let t=seg;bs.disabled=true;bn.remove();const tm=setInterval(()=>{if(!bs.isConnected){clearInterval(tm);return}t--;bs.textContent='⏱ '+t+' s';if(t<=0){clearInterval(tm);bs.disabled=false;bs.textContent='✓ FIZ';bs.onclick=ok}},1000)};
+}}
 function cardSocorro(el,fim){
   S.socVistos=S.socVistos||[];let livres=SOCORRO.map((_,i)=>i).filter(i=>!S.socVistos.includes(i));if(livres.length<2){S.socVistos=[];livres=SOCORRO.map((_,i)=>i)}
   const qs=embaralhar(livres).slice(0,2);S.socVistos=S.socVistos.concat(qs);salvar();
@@ -6279,6 +6348,7 @@ const FOCO_GRUPOS={
   jogos:['🎲 Jogos de raciocínio',['hanoi','luzes','desliza','labirinto','matriz','schulte','senha','nono','soma','conta','emojis','seqnum','robo','magico','bolas','balanca','quem','nim','travessia','matnum','jarras','figuras','verdade','xadrez','sudoku4','sudoku9','erros','memoria']],
   reflexos:['⚡ Reflexos',['alvos','reacao','simon','vainao','fisico']],
   leituras:['📖 Leituras e livros',['trecho','leitura','livro','biblia','cientista']],
+  acoes:['🌱 Ações reais (Espírito, Recursos, Comunidade)',['acaoEsp','acaoRec','acaoCom']],
   financas:['💰 Finanças',['financas','calculo']]
 };
 function focoAtivo(){return FOCO.mat.size+FOCO.idi.size+FOCO.grp.size}
@@ -6290,6 +6360,7 @@ const ARENA_CATS={
   jogos:{w:2.2,t:{memoria:1,erros:1,hanoi:1,luzes:1,desliza:1,labirinto:1,matriz:1,schulte:1,xadrez:1,bandeiras:1.3,mapa:1.3,stroop:1,digitos:1,caca:1,dicas:1.3}},
   reflexo:{w:1.3,t:{alvos:1,reacao:1,simon:1,vainao:1,fisico:1}},
   idiomas:{w:1.3,t:{idioma:1}},
+  acoes:{w:1.4,t:{acaoEsp:1,acaoRec:1,acaoCom:1}},
   calma:{w:1.6,t:{livro:2,trecho:2,leitura:1,biblia:1,respira:1,pensar:1,gratidao:1}}
 };
 const ARENA_LONGOS=['idioma','sudoku9','xadrez','leitura','caca','duelo'];
@@ -6390,6 +6461,9 @@ const ARENA_TIPOS={
   vainao:{nome:'Vai / Não Vai',ico:'🚦',dif:'medio',xp:15,pilar:0,run:cardVaiNao},
   calculo:{nome:'Cálculo Relâmpago',ico:'⚡',dif:'medio',xp:30,pilar:1,run:cardCalculo},
   leitura:{nome:'Leitura de 2 min',ico:'📖',dif:'facil',xp:15,pilar:1,run:cardLeitura},
+  acaoEsp:{nome:'Ação do Espírito',ico:'🧘',dif:'facil',xp:15,pilar:2,run:cardAcao(2),disp:()=>acaoLivres(2).length>0},
+  acaoRec:{nome:'Ação de Recursos',ico:'🐷',dif:'facil',xp:15,pilar:3,run:cardAcao(3),disp:()=>acaoLivres(3).length>0},
+  acaoCom:{nome:'Ação da Comunidade',ico:'🤝',dif:'facil',xp:15,pilar:4,run:cardAcao(4),disp:()=>acaoLivres(4).length>0},
   fisico:{nome:'Desafio Físico',ico:'💪',dif:'facil',xp:10,pilar:0,run:cardFisico},
   respira:{nome:'Respiração Guiada',ico:'🌬️',dif:'facil',xp:10,pilar:2,run:cardRespira},
   financas:{nome:'Quiz de Finanças',ico:'💰',dif:'facil',xp:10,pilar:3,run:cardFin}
