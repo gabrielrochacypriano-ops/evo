@@ -846,7 +846,7 @@ const ART_URL='https://claude.ai/artifact/TLPnHJNnw5yDeS6ZmCHmSr';
 const ALF='abcdefghijkmnpqrstuvwxyz23456789';
 const HOSTED=!!document.querySelector('link[rel=manifest]');
 const RESPOSTAS=[['SEMPRE',6],['QUASE SEMPRE',5],['ÀS VEZES',4],['RARAMENTE',3],['QUASE NUNCA',2],['NUNCA',1]];
-const NOTA_MAX_INICIAL=85, NOTA_MIN=10, NOTA_TETO=99, K_EVOL=6000;   // status sobe devagar (4× mais lento que antes)
+const NOTA_MAX_INICIAL=85, NOTA_MIN=10, NOTA_TETO=99, K_EVOL=5450;   // status sobe devagar (4× mais lento que antes)
 /* média 1..6 -> nota 10..85 (ninguém começa perfeito) */
 const notaDeMedia=m=>Math.round(NOTA_MIN+(m-1)/5*(NOTA_MAX_INICIAL-NOTA_MIN));
 const MODOS={
