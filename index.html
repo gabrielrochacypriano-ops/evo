@@ -3002,14 +3002,14 @@ function cardMito(el,fim,din){
   const itens=esc3().map(i=>({k:'mv',q:B[i]}));
   if(din){const c=rr(4,9),a=rr(20,60),d=rr(5,15);const e=pick([{p:'Quanto custa por ano um café de R$ '+c+' todo dia?',v:c*365,ex:'R$ '+c+' × 365 dias = R$ '+(c*365).toLocaleString('pt-BR')+'.'},{p:'Uma assinatura de R$ '+a+' por mês custa quanto em um ano?',v:a*12,ex:'R$ '+a+' × 12 = R$ '+(a*12).toLocaleString('pt-BR')+'.'},{p:'Guardando R$ '+d+' por dia, quanto você junta em um ano (sem juros)?',v:d*365,ex:'R$ '+d+' × 365 = R$ '+(d*365).toLocaleString('pt-BR')+'.'}]);itens[2]={k:'est',q:e}}
   let i=0,ac=0;
-  const prox=()=>{if(i>=itens.length){const ok=ac>=2;J.insertAdjacentHTML('beforeend','<p class="ar-msg"><b class="cy">'+ac+'/'+itens.length+' certas.</b></p>');fim(ok,ac/itens.length,din?3:0);return}const it=itens[i];
+  const prox=()=>{if(i>=itens.length){J._t=1;const ok=ac>=2;J.insertAdjacentHTML('beforeend','<p class="ar-msg"><b class="cy">'+ac+'/'+itens.length+' certas.</b></p>');fim(ok,ac/itens.length,din?3:0);return}const it=itens[i];
     if(it.k==='mv'){J.innerHTML='<p class="ar-inst">'+(i+1)+'/'+itens.length+' · Mito ou verdade?</p><div class="mv-q">“'+it.q[0]+'”</div><div class="mv-b"><button data-v="0">❌ MITO</button><button data-v="1">✅ VERDADE</button></div><p class="ar-msg"></p>';
       J.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{if(J._t)return;J._t=1;const ok=+b.dataset.v===it.q[1];if(ok)ac++;b.classList.add(ok?'ok':'err');try{ok?SFX.certo():SFX.erro()}catch(e){}
-        J.querySelector('.ar-msg').innerHTML='<b class="'+(ok?'cy':'rd')+'">'+(it.q[1]?'VERDADE':'MITO')+'.</b> '+it.q[2]+'<br><button class="btn" data-nx style="margin-top:10px">CONTINUAR</button>';J.querySelector('[data-nx]').onclick=()=>{J._t=0;i++;prox()}})}
+        J.querySelector('.ar-msg').innerHTML='<b class="'+(ok?'cy':'rd')+'">'+(it.q[1]?'VERDADE':'MITO')+'.</b> '+it.q[2]+'';arProx(J,i+1>=itens.length,()=>{J._t=0;i++;prox()})})}
     else{const ops=[it.q.v,Math.round(it.q.v*.5),Math.round(it.q.v*1.5),Math.round(it.q.v/10)*1].map(v=>Math.round(v));const ops2=embaralhar([...new Set(ops)]);
       J.innerHTML='<p class="ar-inst">'+(i+1)+'/'+itens.length+' · Estimativa</p><div class="mv-q">'+it.q.p+'</div><div class="ar-ops">'+ops2.map(v=>'<button class="ar-op" data-e="'+v+'">R$ '+v.toLocaleString('pt-BR')+'</button>').join('')+'</div><p class="ar-msg"></p>';
       J.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{if(J._t)return;J._t=1;const ok=+b.dataset.e===it.q.v;if(ok)ac++;J.querySelectorAll('[data-e]').forEach(x=>{if(+x.dataset.e===it.q.v)x.classList.add('ok');else if(x===b)x.classList.add('err')});try{ok?SFX.certo():SFX.erro()}catch(e){}
-        J.querySelector('.ar-msg').innerHTML='💡 '+it.q.ex+' Pequenos gastos repetidos viram valores grandes.<br><button class="btn" data-nx style="margin-top:10px">CONTINUAR</button>';J.querySelector('[data-nx]').onclick=()=>{J._t=0;i++;prox()}})}};
+        J.querySelector('.ar-msg').innerHTML='💡 '+it.q.ex+' Pequenos gastos repetidos viram valores grandes.';arProx(J,i+1>=itens.length,()=>{J._t=0;i++;prox()})})}};
   prox();
 }
 /* ---------- Primeiros socorros ---------- */
@@ -3040,15 +3040,19 @@ const SOCORRO=[
 ['Um corte pequeno deve ser limpo com:','Água corrente e sabão',['Álcool puro direto no machucado','Terra','Óleo de cozinha'],'Depois, cubra com curativo limpo.'],
 ['Pessoa em crise de asma com bombinha. Como ajudar?','Ajudar a usar a bombinha e mantê-la sentada e calma',['Deitar de barriga para cima','Dar água gelada rapidamente','Fazê-la correr para respirar melhor'],'Se não melhorar, chame o 192.'],
 ['Insolação (calor extremo, pele quente, tontura): primeira atitude?','Levar para a sombra, refrescar o corpo e chamar ajuda se piorar',['Colocar cobertor','Dar café','Deixar no sol para suar']]];
+/* entre perguntas: botão PRÓXIMA que volta a tela para o topo do cartão; na última, termina direto (sem botão) */
+function arProx(J,ultima,go){if(ultima){go();return}
+  const m=J.querySelector('.ar-msg');if(!m){go();return}m.insertAdjacentHTML('beforeend','<br><button class="btn" data-nx style="margin-top:10px">PRÓXIMA ▸</button>');
+  m.querySelector('[data-nx]').onclick=()=>{go();const c=J.closest('.ar-card');if(c)try{c.scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}}}
 function cardSocorro(el,fim){
   S.socVistos=S.socVistos||[];let livres=SOCORRO.map((_,i)=>i).filter(i=>!S.socVistos.includes(i));if(livres.length<2){S.socVistos=[];livres=SOCORRO.map((_,i)=>i)}
   const qs=embaralhar(livres).slice(0,2);S.socVistos=S.socVistos.concat(qs);salvar();
   cabecalho(el,'⛑️','Primeiros Socorros','SALVA VIDAS','rd','até +'+xpA(25)+' XP · COMUNIDADE');const J=el.querySelector('.jogo');let i=0,ac=0;
-  const prox=()=>{if(i>=qs.length){J.insertAdjacentHTML('beforeend','<p class="mut" style="font-size:12px;margin-top:8px">Isto é orientação básica. Um curso de primeiros socorros ensina na prática.</p>');fim(ac>=1,ac/qs.length,4);return}
+  const prox=()=>{if(i>=qs.length){J._t=1;J.insertAdjacentHTML('beforeend','<p class="mut" style="font-size:12px;margin-top:8px">Isto é orientação básica. Um curso de primeiros socorros ensina na prática.</p>');fim(ac>=1,ac/qs.length,4);return}
     const q=SOCORRO[qs[i]],ops=embaralhar([q[1]].concat(q[2]));
     J.innerHTML='<p class="ar-inst">'+(i+1)+'/'+qs.length+'</p><div class="mv-q">'+q[0]+'</div><div class="ar-ops">'+ops.map((o,k)=>'<button class="ar-op" data-k="'+k+'" style="font-size:14.5px">'+o+'</button>').join('')+'</div><p class="ar-msg"></p>';
     J.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{if(J._t)return;J._t=1;const ok=ops[+b.dataset.k]===q[1];if(ok)ac++;J.querySelectorAll('[data-k]').forEach(x=>{if(ops[+x.dataset.k]===q[1])x.classList.add('ok');else if(x===b)x.classList.add('err')});try{ok?SFX.certo():SFX.erro()}catch(e){}
-      J.querySelector('.ar-msg').innerHTML=(q[3]?'💡 '+q[3]:'')+'<br><button class="btn" data-nx style="margin-top:10px">CONTINUAR</button>';J.querySelector('[data-nx]').onclick=()=>{J._t=0;i++;prox()}})};
+      J.querySelector('.ar-msg').innerHTML=(q[3]?'💡 '+q[3]:'')+'';arProx(J,i+1>=qs.length,()=>{J._t=0;i++;prox()})})};
   prox();
 }
 /* ---------- Pergunta para pensar (vai para o Diário) ---------- */
@@ -3227,8 +3231,8 @@ function cardFiguras(el,fim){
     J.innerHTML='<p class="ar-inst">'+PERG[f[0]]+' Rodada '+(rod+1)+' de '+R+'.</p><div class="fg">'+figSvg(f)+'</div><div class="ar-ops ar-ops6">'+L.map(n=>'<button class="ar-op" data-n="'+n+'">'+n+'</button>').join('')+'</div><p class="ar-msg"></p>';
     J.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{if(J._t)return;J._t=1;const ok=+b.dataset.n===resp;if(ok)ac++;
       J.querySelectorAll('[data-n]').forEach(x=>{if(+x.dataset.n===resp)x.classList.add('ok');else if(x===b)x.classList.add('err')});try{ok?SFX.certo():SFX.erro()}catch(e){}
-      J.querySelector('.ar-msg').innerHTML=(ok?'✓ ':'✗ ')+'💡 '+expl+'<br><button class="btn" data-ok style="margin-top:8px">'+(rod+1<R?'PRÓXIMA ▸':'CONTINUAR')+'</button>';
-      J.querySelector('[data-ok]').onclick=()=>{J._t=0;rod++;if(rod<R)nova();else{J.querySelector('[data-ok]').remove();const v=ac===R,s=v?jgSubir('figuras',JG_MAX):false;if(v)jgWin(J,'Olho de águia!',s);else J.querySelector('.ar-msg').innerHTML+='<br>Acertou '+ac+' de '+R+'.';jgFim(fim,ac>=1,nv,ac/R)}}})};
+      J.querySelector('.ar-msg').innerHTML=(ok?'✓ ':'✗ ')+'💡 '+expl+'';
+      arProx(J,rod+1>=R,()=>{J._t=0;rod++;if(rod<R)nova();else{J._t=1;const v=ac===R,s=v?jgSubir('figuras',JG_MAX):false;if(v)jgWin(J,'Olho de águia!',s);else J.querySelector('.ar-msg').innerHTML+='<br>Acertou '+ac+' de '+R+'.';jgFim(fim,ac>=1,nv,ac/R)}})})};
   nova();
 }
 /* ---------- Verdade ou Mentira (sinceros e mentirosos; resposta única garantida por busca) ---------- */
