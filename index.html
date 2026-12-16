@@ -2341,13 +2341,20 @@ const arenaChave=()=>hoje(new Date(Date.now()-ARENA_VIRADA*36e5));
 function arenaMigrar4h(){if(!S||S.arenaMig4)return;S.arenaMig4=1;S.arena=S.arena||{};
   (S.log||[]).forEach(l=>{const m=/^🎮 Arena: .*\(\+(\d+) XP\)$/.exec(l.t||'');if(!m)return;const dt=new Date(l.d);if(dt.getHours()>=ARENA_VIRADA)return;
     const de=hoje(dt),para=hoje(new Date(l.d-ARENA_VIRADA*36e5)),q=+m[1];if(S.arena[de]){S.arena[de].xp=Math.max(0,S.arena[de].xp-q);S.arena[de].avisado=0}S.arena[para]=S.arena[para]||{xp:0,feitos:0};S.arena[para].xp+=q});salvar()}
-function arenaDia(){arenaMigrar4h();const k=arenaChave();S.arena=S.arena||{};S.arena[k]=S.arena[k]||{xp:0,feitos:0};return S.arena[k]}
+/* Limite que cresce: bateu o limite ontem → 600 hoje; bateu 7 dias seguidos → 700 por 7 dias */
+function arenaCapDe(k){if(S.arenaB7&&k>S.arenaB7.de&&k<=S.arenaB7.ate)return 700;const y=(S.arena||{})[diaAntes(k,1)];return y&&y.xp>=(y.cap||ARENA_CAP)?600:ARENA_CAP}
+function arenaBateu(k){const x=(S.arena||{})[k];return !!(x&&x.xp>=(x.cap||ARENA_CAP))}
+function arenaDia(){arenaMigrar4h();const k=arenaChave();S.arena=S.arena||{};S.arena[k]=S.arena[k]||{xp:0,feitos:0};if(!S.arena[k].cap)S.arena[k].cap=arenaCapDe(k);return S.arena[k]}
+const arenaCap=()=>arenaDia().cap;
 function arenaGanhar(xp,pilar,nome){
   const d=arenaDia();d.feitos++;
-  const livre=Math.max(0,ARENA_CAP-d.xp),q=Math.min(xp,livre);
+  const livre=Math.max(0,d.cap-d.xp),q=Math.min(xp,livre);
   if(q>0){const nvA=nivel();d.xp+=q;S.xp[pilar]+=q;S.xpAr=S.xpAr||[0,0,0,0,0];S.xpAr[pilar]+=q;registrar('🎮 Arena: '+nome+' (+'+q+' XP)');salvar();renderHeader();arenaTopo();
     const nv=nivel();if(nv>nvA){registrar('⬆️ Subiu para o nível '+nv+' (Rank '+rank(nv)+')');salvar();sistema('LEVEL UP','Você alcançou o <b class="cy">Nível '+nv+'</b>.'+(nvA<NV_CLASSE&&nv>=NV_CLASSE?'<br><br>⚔️ <b class="gd">Rank D: Classes liberadas!</b> Faça o Ritual em Perfil → Identidade.':''))}
-    else{try{SFX.sucesso()}catch(e){}toast('+'+q+' XP · '+PIL[pilar])}}
+    else{try{SFX.sucesso()}catch(e){}toast('+'+q+' XP · '+PIL[pilar])}
+    if(d.xp>=d.cap&&!d.bateu){d.bateu=1;const k=arenaChave();let seq=0;for(let i=0;i<7;i++)if(arenaBateu(diaAntes(k,i)))seq++;else break;
+      if(seq>=7&&!(S.arenaB7&&S.arenaB7.ate>k)){S.arenaB7={de:k,ate:diaAntes(k,-7)};salvar();setTimeout(()=>sistema('ARENA · 7 DIAS NO LIMITE','<span style="font-size:44px">🔥</span><br>Você bateu o limite da Arena <b>7 dias seguidos</b>.<br><br>Pelos próximos 7 dias, seu limite será de <b class="gd">700 XP</b>.'),900)}
+      else{salvar();setTimeout(()=>sistema('LIMITE DA ARENA BATIDO','<span style="font-size:44px">⚡</span><br>Você completou <b>'+d.cap+' XP</b> hoje.<br><br>Amanhã seu limite sobe para <b class="gd">'+(S.arenaB7&&diaAntes(k,-1)<=S.arenaB7.ate?700:600)+' XP</b>.'+(seq<7?'<br><span class="mut">Bata o limite 7 dias seguidos ('+seq+'/7) para ganhar 700 XP de limite por uma semana.</span>':'')),900)}}}
   else{salvar();arenaTopo();if(!d.avisado){d.avisado=1;salvar();toast('Limite diário de XP da Arena atingido. Continue treinando à vontade!')}}
   return q;
 }
@@ -6525,7 +6532,7 @@ function arenaTravar(el){
   arenaPreso=el;if(el){el.classList.add('preso');f.scrollTop=el.offsetTop}
   f.style.overflowY=el?'hidden':'';if(pg)pg.style.overflowX=el?'hidden':'';
 }
-function arenaTopo(){const d=arenaDia(),el=$('#arTopo');if(!el)return;el.innerHTML='<span>🎮 ARENA</span><button id="arMat" class="h" style="font-size:11px;color:var(--gold);letter-spacing:.1em">🎯 FOCO'+(focoAtivo()?' ('+focoAtivo()+')':'')+'</button><span class="'+(d.xp>=ARENA_CAP?'gd':'cy')+'">'+d.xp+'/'+ARENA_CAP+' XP</span>';
+function arenaTopo(){const d=arenaDia(),el=$('#arTopo');if(!el)return;el.innerHTML='<span>🎮 ARENA</span><button id="arMat" class="h" style="font-size:11px;color:var(--gold);letter-spacing:.1em">🎯 FOCO'+(focoAtivo()?' ('+focoAtivo()+')':'')+'</button><span class="'+(d.xp>=d.cap?'gd':'cy')+'">'+(d.cap>ARENA_CAP?'🔥':'')+d.xp+'/'+d.cap+' XP</span>';
   $('#arMat').onclick=focoTela}
 function arenaMedir(){const f=$('#arFeed');if(f&&f.clientHeight>100)document.documentElement.style.setProperty('--arH',f.clientHeight+'px')}
 addEventListener('resize',arenaMedir);
