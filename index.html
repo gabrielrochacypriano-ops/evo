@@ -564,12 +564,15 @@ body.duo-on{overflow:hidden}
 .cm-g{display:grid;gap:2px;justify-content:center}
 .cm-c{padding:0;border-radius:5px;border:1px solid var(--line);background:#b8c9c6;font-family:Orbitron,sans-serif;font-weight:800;touch-action:manipulation}
 .cm-c.ab{background:rgba(255,255,255,.75)}.cm-c.bomba{background:#f8b4b4}
-.es-b{position:relative;width:100%;max-width:340px;aspect-ratio:1;margin:6px auto 0;background:#d9e2e0;border:3px solid #8fa3a0;border-radius:12px;touch-action:none;
+.es-w{display:flex;justify-content:center;padding-right:46px}
+.es-b{position:relative;width:100%;max-width:320px;aspect-ratio:1;margin:6px 0 0;background:#d9e2e0;border:3px solid #8fa3a0;border-radius:12px;touch-action:none;
   background-image:linear-gradient(rgba(0,0,0,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.06) 1px,transparent 1px);background-size:16.666% 16.666%}
-.es-sai{position:absolute;right:-6px;top:33.33%;height:16.66%;width:8px;background:#e63946;border-radius:3px}
-.es-v{position:absolute;border-radius:9px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18),0 2px 4px rgba(0,0,0,.2);touch-action:none;cursor:grab}
-.es-v.arr{z-index:3;box-shadow:0 6px 14px rgba(0,0,0,.3)}
-.es-a{background:#e63946;display:flex;align-items:center;justify-content:center;font-size:24px}
+.es-porta{position:absolute;right:-4px;top:33.33%;height:16.66%;width:6px;background:#d9e2e0}
+.es-seta{position:absolute;left:calc(100% + 6px);top:33.33%;height:16.66%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#2a9d4a;font-size:26px;font-weight:900;line-height:1}.es-seta small{font-size:9px;letter-spacing:.06em}
+.es-v{position:absolute;touch-action:none;cursor:grab;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}.es-v svg{display:block;pointer-events:none}
+.es-v.arr{z-index:3;filter:drop-shadow(0 6px 8px rgba(0,0,0,.35))}
+.es-a{filter:drop-shadow(0 0 6px rgba(230,57,70,.6))}
+.ar-dest{font-size:11.5px;font-weight:800;letter-spacing:.04em;color:#b7791f;background:rgba(245,197,66,.15);border:1px solid rgba(245,197,66,.45);border-radius:8px;padding:4px 8px;margin:-2px 0 8px;display:inline-block}
 </style>
 </head>
 <body class="scan">
@@ -3518,6 +3521,19 @@ function cardMinado(el,fim){
 }
 
 /* ---------- 🚗 Saia do Estacionamento ---------- */
+function carroSVG(len,h,cor,red){const W=100*len,s=[];
+  const rodas=[[0.15,0.62],[len-.62,len-.15]].flat().map(x=>x*100);
+  rodas.forEach(x=>{s.push('<rect x="'+(x-2)+'" y="4" width="32" height="14" rx="5" fill="#222"/><rect x="'+(x-2)+'" y="82" width="32" height="14" rx="5" fill="#222"/>')});
+  if(len===2){s.push('<rect x="6" y="11" width="188" height="78" rx="24" fill="'+cor+'" stroke="rgba(0,0,0,.35)" stroke-width="3"/>',
+    '<path d="M122 20 L146 26 Q152 50 146 74 L122 80 Z" fill="#1d2b36" opacity=".85"/>','<path d="M58 22 L44 28 Q40 50 44 72 L58 78 Z" fill="#1d2b36" opacity=".7"/>',
+    '<rect x="62" y="22" width="56" height="56" rx="10" fill="rgba(255,255,255,.18)"/>',
+    '<rect x="184" y="18" width="8" height="16" rx="3" fill="#fff6c2"/><rect x="184" y="66" width="8" height="16" rx="3" fill="#fff6c2"/>',
+    '<rect x="8" y="18" width="6" height="14" rx="2" fill="#c1121f"/><rect x="8" y="68" width="6" height="14" rx="2" fill="#c1121f"/>')}
+  else{s.push('<rect x="6" y="9" width="196" height="82" rx="8" fill="#eef1f0" stroke="rgba(0,0,0,.35)" stroke-width="3"/><rect x="6" y="40" width="196" height="20" fill="'+cor+'" opacity=".55"/>',
+    '<rect x="208" y="13" width="86" height="74" rx="18" fill="'+cor+'" stroke="rgba(0,0,0,.35)" stroke-width="3"/><path d="M252 20 L274 26 Q280 50 274 74 L252 80 Z" fill="#1d2b36" opacity=".85"/>',
+    '<rect x="286" y="20" width="7" height="14" rx="3" fill="#fff6c2"/><rect x="286" y="66" width="7" height="14" rx="3" fill="#fff6c2"/>')}
+  const g=s.join('');
+  return h?'<svg viewBox="0 0 '+W+' 100" preserveAspectRatio="none" width="100%" height="100%">'+g+'</svg>':'<svg viewBox="0 0 100 '+W+'" preserveAspectRatio="none" width="100%" height="100%"><g transform="translate(100,0) rotate(90)">'+g+'</g></svg>'}
 function cardEstac(el,fim){
   const nv=jgNvCard('estac'),banco=EST_FASES[Math.min(EST_FASES.length,nv)-1];S.estV=S.estV||[];
   let livres=banco.filter(f=>!S.estV.includes(f));if(!livres.length){S.estV=S.estV.filter(f=>!banco.includes(f));livres=banco}
@@ -3528,13 +3544,13 @@ function cardEstac(el,fim){
   const CORES=['#f4a261','#2a9d8f','#e9c46a','#8ab17d','#7b9acc','#c77dff','#a7c957','#90a4ae','#4cc9f0','#b5838d','#6d9773','#84a59d','#cdb4db'];
   jgCab(el,'🚗','Saia do Estacionamento',nv,jgXP(nv));const J=el.querySelector('.jogo');let mov=0,acabou=false,hist=[];
   const ini=JSON.stringify(V);
-  J.innerHTML='<p class="ar-inst">Arraste os carros (cada um só anda na sua direção) e tire o <b class="rd">carro vermelho</b> pela saída da direita. Mínimo possível: <b class="cy">'+MIN+' movimento'+(MIN>1?'s':'')+'</b>'+(LIM?' · limite: <b class="gd">'+LIM+'</b>':'')+'.</p>'+
-    '<div class="es-b"><div class="es-sai"></div></div><div class="row" style="margin-top:10px"><button class="btn ghost" data-u>↶ DESFAZER</button><button class="btn ghost" data-r>↺ RECOMEÇAR</button></div><p class="ar-msg"></p>';
+  J.innerHTML='<p class="ar-inst">Arraste os carros (cada um só anda na sua direção) e tire o <b class="rd">carro vermelho</b> pela <b class="cy">SAÍDA ➜</b>, na direita. Mínimo possível: <b class="cy">'+MIN+' movimento'+(MIN>1?'s':'')+'</b>'+(LIM?' · limite: <b class="gd">'+LIM+'</b>':'')+'.</p>'+
+    '<div class="es-w"><div class="es-b"><div class="es-porta"></div><div class="es-seta">➜<small>SAÍDA</small></div></div></div><div class="row" style="margin-top:10px"><button class="btn ghost" data-u>↶ DESFAZER</button><button class="btn ghost" data-r>↺ RECOMEÇAR</button></div><p class="ar-msg"></p>';
   const B=J.querySelector('.es-b'),msg=J.querySelector('.ar-msg');
   const desenha=()=>{B.querySelectorAll('.es-v').forEach(x=>x.remove());const cs=B.clientWidth/6;let k=0;
     Object.values(V).forEach(v=>{const d=document.createElement('div');d.className='es-v'+(v.id==='A'?' es-a':'');d.dataset.id=v.id;
-      d.style.cssText='left:'+(v.c*cs+3)+'px;top:'+(v.r*cs+3)+'px;width:'+((v.h?v.len:1)*cs-6)+'px;height:'+((v.h?1:v.len)*cs-6)+'px;'+(v.id==='A'?'':'background:'+CORES[k++%CORES.length]);
-      if(v.id==='A')d.textContent='🚗';B.appendChild(d)});
+      d.style.cssText='left:'+(v.c*cs+3)+'px;top:'+(v.r*cs+3)+'px;width:'+((v.h?v.len:1)*cs-6)+'px;height:'+((v.h?1:v.len)*cs-6)+'px';
+      d.innerHTML=carroSVG(v.len,v.h,v.id==='A'?'#e63946':CORES[k++%CORES.length],v.id==='A');B.appendChild(d)});
     msg.innerHTML='Movimentos: <b>'+mov+'</b>'+(LIM?' de '+LIM:'')}
   const ocup=ign=>{const g=[...Array(6)].map(()=>Array(6).fill(0));Object.values(V).forEach(v=>{if(v===ign)return;for(let k=0;k<v.len;k++)g[v.h?v.r:v.r+k][v.h?v.c+k:v.c]=1});return g};
   let drag=null;
@@ -6822,6 +6838,22 @@ const ARENA_LONGOS=['idioma','sudoku9','xadrez','leitura','caca','duelo'];
 const arTipoOk=k=>!!ARENA_TIPOS[k]&&(S.arPref||{})[k]!=='off'&&(!ARENA_TIPOS[k].disp||ARENA_TIPOS[k].disp());
 const arPeso=k=>(S.arPref||{})[k]==='menos'?.25:1;
 let arenaCatVistos={};
+/* ===== Destaque da semana: um grupo de jogos de raciocínio aparece bem mais durante a semana.
+   A ordem é sorteada e só repete depois que todos os grupos passaram. ===== */
+const ROT_GRUPOS=[['xadrez','♞ Xadrez',['xadrez']],['memoria','🧠 Memória',['memoria','matriz','schulte','digitos','simon']],
+  ['numeros','🔢 Sudoku e números',['sudoku4','sudoku9','magico','soma','conta','matnum','seqnum','calculo']],
+  ['encaixe','🧩 Quebra-cabeças de mover peças',['hanoi','desliza','labirinto','estac','canos']],
+  ['deducao','🕵️ Dedução',['senha','quem','verdade','balanca','bolas','nono','minado']],
+  ['mecanica','⚙️ Mecânica e estratégia',['engr','jarras','travessia','robo','nim','luzes']],
+  ['palavras','🔤 Palavras',['dicas','caca','stroop']],['visual','👁️ Atenção visual',['erros','figuras','emojis','bandeiras','mapa']],
+  ['charadas','💡 Charadas de lógica',['logica']]];
+const ROT_FORCA=4;   // quantas vezes mais chance os jogos do destaque têm
+function rotAtual(){const k=chavePer('semana');S.rot=S.rot||{};const R=S.rot;
+  if(R.sem!==k){if(!R.fila||!R.fila.length){R.fila=embaralhar(ROT_GRUPOS.map(g=>g[0]).filter(x=>x!==R.g))}R.g=R.fila.shift();R.sem=k;R.visto=0;try{salvar()}catch(e){}}
+  return ROT_GRUPOS.find(g=>g[0]===R.g)||ROT_GRUPOS[0]}
+const rotTem=k=>{try{return rotAtual()[2].includes(k)}catch(e){return false}};
+function rotAviso(){const g=rotAtual();if(S.rot.visto)return;S.rot.visto=1;salvar();
+  setTimeout(()=>sistema('🔥 DESTAQUE DA SEMANA','<span style="font-size:40px">'+g[1].split(' ')[0]+'</span><br>Nesta semana caem mais desafios de <b class="gd">'+g[1].split(' ').slice(1).join(' ')+'</b>.<br><br>Treinar o mesmo tipo por alguns dias seguidos ajuda a ficar bom nele. Na semana que vem, o destaque muda.'),700)}
 function arenaProxTipo(){
   const ult=arenaUlt,ft=focoTipos();
   if(ft.length&&Math.random()<.8){   // foco: reveza por igual entre os itens escolhidos (matérias, idiomas, grupos)
@@ -6834,11 +6866,11 @@ function arenaProxTipo(){
   const catDe=k=>Object.keys(ARENA_CATS).find(c=>ARENA_CATS[c].t[k]!=null),ultCat=ult[0]?catDe(ult[0]):null,longoAntes=ARENA_LONGOS.includes(ult[0]);
   let mc=null,mv=-1;
   Object.entries(ARENA_CATS).forEach(([c,C])=>{if(c===ultCat)return;const tipos=Object.keys(C.t).filter(k=>arTipoOk(k)&&!(longoAntes&&ARENA_LONGOS.includes(k)));if(!tipos.length)return;
-    const v=C.w/(1+(arenaCatVistos[c]||0)/C.w)*(0.6+Math.random()*.8);if(v>mv){mv=v;mc=c}});
+    const v=C.w*(tipos.some(rotTem)?1.7:1)/(1+(arenaCatVistos[c]||0)/C.w)*(0.6+Math.random()*.8);if(v>mv){mv=v;mc=c}});
   mc=mc||Object.keys(ARENA_CATS)[0];const C=ARENA_CATS[mc];
   let melhor=null,mt=-1;
   Object.entries(C.t).forEach(([k,w])=>{if(!arTipoOk(k)||(longoAntes&&ARENA_LONGOS.includes(k))||(k!=='saber'&&ult.includes(k)&&Object.keys(C.t).length>2))return;
-    const v=w*arPeso(k)/(1+(arenaVistos[k]||0)/w)*(0.5+Math.random());if(v>mt){mt=v;melhor=k}});
+    const wr=w*(rotTem(k)?ROT_FORCA:1);const v=wr*arPeso(k)/(1+(arenaVistos[k]||0)/wr)*(0.5+Math.random());if(v>mt){mt=v;melhor=k}});
   const t=melhor||Object.keys(C.t).find(arTipoOk)||'saber';arenaCatVistos[mc]=(arenaCatVistos[mc]||0)+1;arenaVistos[t]=(arenaVistos[t]||0)+1;arenaUlt=[t].concat(ult).slice(0,4);return t;
 }
 function focoTela(){
@@ -6937,7 +6969,7 @@ const arObs='IntersectionObserver' in window?new IntersectionObserver(es=>es.for
 function aoVer(el,fn){if(!arObs||el._visivel){setTimeout(()=>{if(!arObs||el._visivel)fn()},350);return}el._aoVer=fn}
 function arenaCard(forcar){
   const tipo=forcar||arenaProxTipo(),T=ARENA_TIPOS[tipo],el=document.createElement('section');el.className='ar-card';
-  el.innerHTML='<div class="ar-top"><span class="ar-ico">'+T.ico+'</span><div style="flex:1;min-width:0"><div class="ar-nome">'+T.nome+'</div><div class="ar-sub"><span class="tag '+DIF[T.dif][1]+'" style="font-size:10px;padding:2px 6px">'+DIF[T.dif][0]+'</span> <span class="mut">até +'+xpA(T.xp)+' XP · '+PIL[T.pilar]+'</span></div></div></div><div class="jogo"></div><div class="ar-res"></div><div class="ar-swipe">deslize ↑ para o próximo</div>';
+  el.innerHTML='<div class="ar-top"><span class="ar-ico">'+T.ico+'</span><div style="flex:1;min-width:0"><div class="ar-nome">'+T.nome+'</div><div class="ar-sub"><span class="tag '+DIF[T.dif][1]+'" style="font-size:10px;padding:2px 6px">'+DIF[T.dif][0]+'</span> <span class="mut">até +'+xpA(T.xp)+' XP · '+PIL[T.pilar]+'</span></div></div></div>'+(rotTem(tipo)?'<div class="ar-dest">🔥 Destaque da semana · '+rotAtual()[1]+'</div>':'')+'<div class="jogo"></div><div class="ar-res"></div><div class="ar-swipe">deslize ↑ para o próximo</div>';
   if(arObs)arObs.observe(el);
   let feito=false;
   el._pular=()=>{feito=true;arenaTravar(null);el.querySelector('.ar-res').innerHTML='<div class="ar-no">Pulado</div>'};   /* encerra o card sem XP e destrava a tela */
@@ -6987,7 +7019,7 @@ addEventListener('resize',arenaMedir);
 function arenaRefazer(){const f=$('#arFeed');if(!f||!f.dataset.ok)return;const i=Math.round(f.scrollTop/f.clientHeight),cs=[...f.children];cs.slice(i+1).forEach(c=>c.remove());for(let k=0;k<3;k++)f.appendChild(arenaCard())}
 function arenaIniciar(){arenaMedir();
   const f=$('#arFeed');if(!f||f.dataset.ok)return;f.dataset.ok=1;
-  for(let i=0;i<4;i++)f.appendChild(arenaCard());arenaTopo();
+  for(let i=0;i<4;i++)f.appendChild(arenaCard());arenaTopo();try{rotAviso()}catch(e){}
   f.addEventListener('scroll',()=>{if(f.scrollTop+f.clientHeight*2.2>f.scrollHeight)for(let i=0;i<3;i++)f.appendChild(arenaCard());
     const i=Math.round(f.scrollTop/f.clientHeight);if(i!==f._i){f._i=i;try{SFX.tick()}catch(e){}}},{passive:true});
 }
