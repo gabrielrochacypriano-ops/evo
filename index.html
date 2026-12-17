@@ -6430,19 +6430,46 @@ const RF_MAX=24,rfTag=nv=>nv<=6?['FÁCIL','cy']:nv<=12?['MÉDIO','gd']:nv<=18?['
 function rfCab(el,ico,nome,nv){const t=rfTag(nv);cabecalho(el,ico,nome+' · Nível '+nv,t[0],t[1],'até +'+xpA(jgXP(Math.ceil(nv/3)))+' XP · FÍSICO')}
 function rfFim(fim,id,passou,nv,J){const s=passou?jgSubir(id,RF_MAX):false;const m=J.querySelector('.ar-msg');if(m)m.insertAdjacentHTML('beforeend',passou?(s?'<br><b class="gd">Nível '+(nv+1)+' liberado para a próxima vez.</b>':'<br><b class="gd">Nível máximo!</b>'):'<br><span class="mut">Bata a meta para subir de nível.</span>');jgFim(fim,true,Math.ceil(nv/3),passou?1:.6)}
 function cardAlvos(el,fim){
-  const nv=jg('alvos').nv,vida=Math.round(1700-(nv-1)*54),tam=Math.round(78-(nv-1)*1.6),meta=Math.round(8+nv*0.75);
-  const J=el.querySelector('.jogo');let pts=0,err=0,t=20,on=false,tm,mv;rfCab(el,'🎯','Toque Rápido',nv);
-  J.innerHTML='<p class="ar-inst">Toque nos alvos antes que eles fujam. Meta: <b class="cy">'+meta+' acertos</b> em 20 s.</p><div class="rf-area" id="rfA"><button class="rf-alvo" id="rfT" style="display:none;width:'+tam+'px;height:'+tam+'px;font-size:'+Math.round(tam*.55)+'px">🎯</button><div class="rf-cent" id="rfC"><button class="btn" id="rfGo">▶ COMEÇAR</button></div></div><p class="ar-msg">Acertos: 0/'+meta+' · Tempo: 20s</p>';
-  const A=J.querySelector('#rfA'),T=J.querySelector('#rfT'),msg=J.querySelector('.ar-msg');
-  const mover=()=>{const w=A.clientWidth-tam-4,h=A.clientHeight-tam-4;T.style.left=rr(4,Math.max(5,w))+'px';T.style.top=rr(4,Math.max(5,h))+'px';clearTimeout(mv);mv=setTimeout(mover,vida)};
-  /* acerto por distância do toque ao centro do alvo (funciona mesmo se o alvo estiver se movendo) */
-  let ultT=0;const toque=(x,y)=>{if(!on)return;const now=performance.now();if(now-ultT<60)return;ultT=now;const r=T.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
-    if(Math.hypot(x-cx,y-cy)<=r.width*.65){pts++;try{SFX.certo()}catch(e){}mover();msg.textContent='Acertos: '+pts+'/'+meta+' · Tempo: '+t+'s'}else{err++;try{SFX.erro()}catch(e){}}};
+  /* [velocidade px/s, alvos ao mesmo tempo, iscas 💣, cores (0 = sem regra de cor), tamanho, vida em ms, meta]
+     1–4 clássico · 5–8 com bombas · 9–12 alvo andando · 13–16 vários alvos · 17–20 siga a cor · 21–24 tudo junto */
+  const nv=jg('alvos').nv,CF=[[0,1,0,0,76,1600,10],[0,1,0,0,70,1450,12],[0,1,0,0,62,1300,14],[0,1,0,0,56,1150,16],
+    [0,1,1,0,66,1500,12],[0,1,2,0,62,1400,13],[0,1,3,0,58,1300,14],[0,1,4,0,54,1200,15],
+    [60,1,0,0,68,1800,11],[90,1,0,0,62,1700,12],[120,1,0,0,58,1600,13],[150,1,1,0,56,1600,13],
+    [0,2,0,0,62,1500,18],[0,2,1,0,58,1400,19],[40,3,0,0,56,1500,20],[60,3,1,0,52,1400,21],
+    [0,3,0,2,62,1800,12],[0,3,0,3,58,1700,13],[0,4,0,3,56,1600,14],[0,4,0,4,54,1500,15],
+    [60,3,1,2,56,1600,13],[80,3,2,3,52,1500,14],[100,4,2,3,48,1400,15],[120,4,2,4,44,1300,16]][Math.min(23,Math.max(0,nv-1))];
+  const [VEL,NA,NI,NC,tam,vida,meta]=CF,CORES=[['#e63946','VERMELHO'],['#3b82f6','AZUL'],['#22c55e','VERDE'],['#f5c542','AMARELO']].slice(0,NC||1);
+  const J=el.querySelector('.jogo');let pts=0,err=0,t=20,on=false,tm,raf,regra=0,tRegra=0;rfCab(el,'🎯','Toque Rápido',nv);
+  const inst=NC?'Toque só nos círculos da <b class="cy">cor pedida</b>. A cor muda a cada 5 s!'+(NI?' Fuja das 💣.':''):NI&&VEL?'Os alvos andam e há <b class="rd">bombas 💣</b>: não toque nelas.':NI?'Toque nos 🎯 e <b class="rd">nunca nas bombas 💣</b> (cada bomba tira 1 ponto).':VEL?'Os alvos <b class="cy">andam pela tela</b>. Acerte antes que fujam.':NA>1?'Vários alvos ao mesmo tempo. Seja rápido!':'Toque nos alvos antes que eles fujam.';
+  J.innerHTML='<p class="ar-inst">'+inst+' Meta: <b class="cy">'+meta+' acertos</b> em 20 s.</p><div id="rfRg" style="min-height:'+(NC?30:0)+'px;text-align:center;font-family:Orbitron,sans-serif;font-weight:800;font-size:18px"></div><div class="rf-area" id="rfA"><div class="rf-cent" id="rfC"><button class="btn" id="rfGo">▶ COMEÇAR</button></div></div><p class="ar-msg">Acertos: 0/'+meta+' · Tempo: 20s</p>';
+  const A=J.querySelector('#rfA'),msg=J.querySelector('.ar-msg'),RG=J.querySelector('#rfRg');let objs=[];
+  const placar=()=>{msg.textContent='Acertos: '+pts+'/'+meta+' · Tempo: '+t+'s'};
+  const mostraRegra=()=>{if(NC)RG.innerHTML='Toque no <span style="color:'+CORES[regra][0]+'">'+CORES[regra][1]+'</span>'};
+  const novo=(tipo,o)=>{const e=o?o.el:document.createElement('button');if(!o){e.className='rf-alvo';A.appendChild(e)}
+    const w=A.clientWidth-tam-4,h=A.clientHeight-tam-4,an=Math.random()*Math.PI*2;
+    const x={el:e,tipo,x:rr(4,Math.max(5,w)),y:rr(4,Math.max(5,h)),vx:Math.cos(an)*VEL,vy:Math.sin(an)*VEL,ate:performance.now()+vida*(0.8+Math.random()*.4),cor:0};
+    if(tipo==='a'&&NC){const tem=objs.some(z=>z!==o&&z.tipo==='a'&&z.cor===regra);x.cor=tem?rr(0,NC-1):regra}
+    e.style.cssText='display:block;width:'+tam+'px;height:'+tam+'px;font-size:'+Math.round(tam*.55)+'px;left:'+x.x+'px;top:'+x.y+'px;transition:none;'+(NC&&tipo==='a'?'background:'+CORES[x.cor][0]+';border:3px solid rgba(0,0,0,.25);':'');
+    e.textContent=tipo==='i'?'💣':NC?'':'🎯';return x};
+  const repor=x=>{const k=objs.indexOf(x);objs[k]=novo(x.tipo,x)};
+  let ult=0;const passo=now=>{if(!on)return;const dt=ult?(now-ult)/1000:0;ult=now;const w=A.clientWidth-tam-4,h=A.clientHeight-tam-4;
+    objs.slice().forEach(o=>{if(now>o.ate){repor(o);return}if(VEL){o.x+=o.vx*dt;o.y+=o.vy*dt;if(o.x<4||o.x>w){o.vx*=-1;o.x=Math.max(4,Math.min(w,o.x))}if(o.y<4||o.y>h){o.vy*=-1;o.y=Math.max(4,Math.min(h,o.y))}o.el.style.left=o.x+'px';o.el.style.top=o.y+'px'}});
+    if(NC&&now-tRegra>5000){tRegra=now;let nr=regra;while(NC>1&&nr===regra)nr=rr(0,NC-1);regra=nr;mostraRegra();try{SFX.nota(2)}catch(e){}
+      if(!objs.some(z=>z.tipo==='a'&&z.cor===regra)){const a=objs.find(z=>z.tipo==='a');if(a){a.cor=regra;a.el.style.background=CORES[regra][0]}}}
+    raf=requestAnimationFrame(passo)};
+  let ultT=0;const toque=(x,y)=>{if(!on)return;const now=performance.now();if(now-ultT<60)return;ultT=now;let melhor=null,md=1e9;
+    objs.forEach(o=>{const r=o.el.getBoundingClientRect(),d=Math.hypot(x-(r.left+r.width/2),y-(r.top+r.height/2));if(d<=r.width*.65&&d<md){md=d;melhor=o}});
+    if(!melhor){err++;try{SFX.erro()}catch(e){}return}
+    const bom=melhor.tipo==='a'&&(!NC||melhor.cor===regra);
+    if(bom){pts++;try{SFX.certo()}catch(e){}}else{err++;pts=Math.max(0,pts-1);try{SFX.erro()}catch(e){}melhor.el.animate&&melhor.el.animate([{transform:'scale(1.3)'},{transform:'scale(1)'}],{duration:200})}
+    repor(melhor);placar()};
   A.addEventListener('touchstart',e=>{if(!on)return;e.preventDefault();for(const tc of e.changedTouches)toque(tc.clientX,tc.clientY)},{passive:false});
   A.addEventListener('mousedown',e=>{if(on)toque(e.clientX,e.clientY)});
-  J.querySelector('#rfGo').onclick=()=>{J.querySelector('#rfC').remove();on=true;T.style.display='block';mover();
-    tm=setInterval(()=>{t--;msg.textContent='Acertos: '+pts+'/'+meta+' · Tempo: '+t+'s';if(t<=0){clearInterval(tm);clearTimeout(mv);on=false;T.style.display='none';
-      const passou=pts>=meta&&err<=Math.max(3,pts/2);msg.innerHTML='<b class="cy">'+pts+' alvos</b> · '+err+' toques fora. '+(passou?'Meta batida!':'Meta: '+meta+(err>Math.max(3,pts/2)?' com menos toques fora.':'.'));rfFim(fim,'alvos',passou,nv,J)}},1000)};
+  J.querySelector('#rfGo').onclick=()=>{J.querySelector('#rfC').remove();on=true;
+    for(let k=0;k<NA;k++)objs.push(novo('a'));for(let k=0;k<NI;k++)objs.push(novo('i'));
+    if(NC){regra=objs[0].cor;tRegra=performance.now();mostraRegra()}raf=requestAnimationFrame(passo);
+    tm=setInterval(()=>{if(!J.isConnected){clearInterval(tm);on=false;return}t--;placar();if(t<=0){clearInterval(tm);cancelAnimationFrame(raf);on=false;objs.forEach(o=>o.el.remove());RG.innerHTML='';
+      const passou=pts>=meta&&err<=Math.max(3,pts/2);msg.innerHTML='<b class="cy">'+pts+' acertos</b> · '+err+' erro'+(err===1?'':'s')+'. '+(passou?'Meta batida!':'Meta: '+meta+(err>Math.max(3,pts/2)?' com menos erros.':'.'));rfFim(fim,'alvos',passou,nv,J)}},1000)};
 }
 function cardReacao(el,fim){
   /* [rodadas, alvo em posição aleatória (0/1), chance de isca colorida por rodada, tamanho do alvo em px, meta de média em ms]
