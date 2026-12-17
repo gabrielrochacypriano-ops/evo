@@ -3410,14 +3410,15 @@ function cardVerdade(el,fim){
   jgCab(el,'🎭','Verdade ou Mentira',nv,jgXP(nv));const J=el.querySelector('.jogo');
   const nm=i=>VM_P[i][0];
   const draw=msg=>{J.innerHTML='<p class="ar-inst">Nesta ilha, cada pessoa é <b>😇 sincera</b> (sempre fala a verdade) ou <b>😈 mentirosa</b> (sempre mente). Leia o que cada um diz e descubra quem é quem. Toque no rosto para trocar.</p>'+
-    fr.map((f,x)=>'<div class="vm-l"><button class="vm-t" data-x="'+x+'">'+(A[x]==null?'❔':A[x]?'😇':'😈')+'</button><div><b>'+nm(x)+'</b> diz: <i>“'+vmTxt(f,x)+'”</i></div></div>').join('')+
-    '<button class="btn" data-ok style="margin-top:10px">✓ CONFERIR</button><p class="ar-msg">'+(msg||(tent?'Segunda e última tentativa.':''))+'</p>';
+    fr.map((f,x)=>{const err=acabou&&A[x]!==sol[x];return'<div class="vm-l"'+(acabou?' style="border-color:'+(err?'var(--red)':'var(--cyan)')+'"':'')+'><button class="vm-t" data-x="'+x+'">'+(A[x]==null?'❔':A[x]?'😇':'😈')+'</button><div style="flex:1"><b>'+nm(x)+'</b> diz: <i>“'+vmTxt(f,x)+'”</i>'+
+      (acabou?'<div style="font-size:13.5px;margin-top:4px" class="'+(err?'rd':'cy')+'">'+(err?'✗ Você marcou '+(A[x]?'😇 sincer':'😈 mentiros')+VM_P[x][1]+'. Certo: '+(sol[x]?'😇 sincer':'😈 mentiros')+VM_P[x][1]:'✓ Você acertou: '+(sol[x]?'😇 sincer':'😈 mentiros')+VM_P[x][1])+'</div>':'')+'</div></div>'}).join('')+
+    (acabou?'':'<button class="btn" data-ok style="margin-top:10px">✓ CONFERIR</button>')+'<p class="ar-msg">'+(msg||(tent?'Segunda e última tentativa.':''))+'</p>';
     J.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{if(acabou)return;const x=+b.dataset.x;A[x]=A[x]==null?true:!A[x];draw()});
-    J.querySelector('[data-ok]').onclick=()=>{if(acabou)return;if(A.includes(null)){draw('Escolha 😇 ou 😈 para todo mundo.');return}
+    const bok=J.querySelector('[data-ok]');if(bok)bok.onclick=()=>{if(acabou)return;if(A.includes(null)){draw('Escolha 😇 ou 😈 para todo mundo.');return}
       const ok=A.every((v,i)=>v===sol[i]),expl='<div class="vm-ex">'+fr.map((f,x)=>(sol[x]?'😇 ':'😈 ')+'<b>'+nm(x)+'</b> é '+(sol[x]?'sincer':'mentiros')+VM_P[x][1]+': “'+vmTxt(f,x)+'” é '+(sol[x]?'verdade':'mentira')+'.').join('<br>')+'<br><span class="mut">Qualquer outra combinação cria uma contradição.</span></div>';
       if(ok){acabou=true;try{SFX.certo()}catch(e){}draw('✓ Isso mesmo!'+expl);const s=jgSubir('verdade',JG_MAX);jgWin(J,'Detetive da lógica!',s);jgFim(fim,true,nv,tent?.7:1);return}
       try{SFX.erro()}catch(e){}if(!tent){tent=1;const er=A.filter((v,i)=>v!==sol[i]).length;draw('✗ '+(er===1?'Uma pessoa está':er+' pessoas estão')+' com o tipo errado. Dica: imagine que '+nm(0)+' é sincer'+VM_P[0][1]+' e veja se tudo combina; se der contradição, '+(VM_P[0][1]==='a'?'ela':'ele')+' mente.');return}
-      acabou=true;A=sol.slice();draw('✗ Não foi dessa vez. A resposta:'+expl);jgFim(fim,false,nv,.3)}};
+      acabou=true;draw('✗ Não foi dessa vez. Veja acima a sua resposta e a certa.'+expl);jgFim(fim,false,nv,.3)}};
   draw();
 }
 /* ---------- 5. Matriz Numérica ---------- */
