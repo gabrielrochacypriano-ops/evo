@@ -676,6 +676,7 @@ body.duo-on{overflow:hidden}
       </div>
       <div class="bar" style="margin-bottom:16px"><i id="misBar" style="width:0"></i></div>
       <div id="misList"></div>
+      <div id="leituraBox" style="margin-top:14px"></div>
       <p class="mut" style="text-align:center;font-size:14px;margin-top:10px">Toque na missão para concluir (toque de novo logo em seguida para desfazer). Use ⇄ para trocar uma missão.</p>
       </div>
       <div class="sec" data-grupo="mis" data-sec="habitos"><div class="ptitle h cy">Hábitos</div><div id="habBox" style="padding-bottom:70px"></div></div>
@@ -1820,7 +1821,7 @@ function render(){
   const pen=S.dias[hoje()]&&S.dias[hoje()].penal&&!S.dias[hoje()].penal.feita;
   document.body.classList.toggle('penal',!!pen);
   try{MUS.modo(pen?'penal':'normal')}catch(e){}
-  renderHeader();renderRadar();setTimeout(mundoChecar,600);renderMissoes();try{if(!document.activeElement||document.activeElement.id!=='ftT')renderFeitos()}catch(e){console.error(e)}try{renderHabitos()}catch(e){console.error(e)}renderMetas();renderLog();renderExt();renderClasse();renderValores();try{privRender()}catch(e){console.error(e)}try{renderSaber()}catch(e){}verificarConquistas();renderConquistas();try{finLembrete()}catch(e){}relatorioAuto();try{renderGuilda();gSyncMembro()}catch(e){console.error(e)}
+  renderHeader();renderRadar();setTimeout(mundoChecar,600);renderMissoes();try{renderLeitura()}catch(e){console.error(e)}try{if(!document.activeElement||document.activeElement.id!=='ftT')renderFeitos()}catch(e){console.error(e)}try{renderHabitos()}catch(e){console.error(e)}renderMetas();renderLog();renderExt();renderClasse();renderValores();try{privRender()}catch(e){console.error(e)}try{renderSaber()}catch(e){}verificarConquistas();renderConquistas();try{finLembrete()}catch(e){}relatorioAuto();try{renderGuilda();gSyncMembro()}catch(e){console.error(e)}
 }
 
 /* ===== Modo teste (código especial): perfil SS temporário, o perfil real fica guardado ===== */
@@ -1897,6 +1898,26 @@ function sequencia(){
   k=diaAnt(k);
   while(S.dias[k]&&taxa(k)>=lim&&n<999){n++;k=diaAnt(k)}
   return n;
+}
+/* ============ LEITURA DO DIA: 2 XP por página em Mente (até 150 páginas por dia valem XP) ============ */
+const PAG_XP=2,PAG_MAX=150,LIVRO_XP=50;
+function pagTotal(){return Object.values(S.dias||{}).reduce((a,d)=>a+(d.pag||0),0)}
+function pagSeq(){let k=hoje(),n=0;if(!((S.dias[k]||{}).pag))k=diaAntes(k,1);while(n<2000&&((S.dias[k]||{}).pag||0)>0){n++;k=diaAntes(k,1)}S.pagSeqMax=Math.max(S.pagSeqMax||0,n);return n}
+function renderLeitura(){const box=$('#leituraBox');if(!box)return;const k=hoje();missoesDoDia(k);const d=S.dias[k],pg=d.pag||0,xp=Math.min(pg,PAG_MAX)*PAG_XP,seq=pagSeq();
+  box.innerHTML='<div class="card" style="border-color:rgba(24,240,255,.35)"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><div class="h cy" style="font-size:12px">📚 LEITURA DE HOJE</div><span class="mut" style="font-size:13px">'+(seq?'🔥 '+seq+' dia'+(seq>1?'s':'')+' lendo':'')+'</span></div>'+
+    '<div style="font-size:15px;margin-bottom:10px"><b class="gd" style="font-size:22px">'+pg+'</b> página'+(pg===1?'':'s')+' hoje · <b class="cy">+'+xp+' XP</b> em Mente'+(pg>PAG_MAX?' <span class="mut">(XP até '+PAG_MAX+' páginas)</span>':'')+'</div>'+
+    '<div style="display:flex;gap:8px"><input id="pgN" type="number" inputmode="numeric" min="1" max="500" placeholder="Páginas lidas" style="flex:1"><button class="btn" id="pgOk" style="width:auto;padding:0 18px">+ ADICIONAR</button></div>'+
+    '<div style="display:flex;gap:8px;margin-top:8px">'+(pg?'<button class="btn ghost sm" id="pgUndo" style="flex:1">↶ DESFAZER ÚLTIMA</button>':'')+'<button class="btn ghost sm" id="pgLivro" style="flex:1">🎉 TERMINEI UM LIVRO</button></div>'+
+    '<p class="mut" style="font-size:12.5px;margin:8px 0 0">Cada página vale '+PAG_XP+' XP. Terminar um livro vale +'+LIVRO_XP+' XP. Livros lidos: <b>'+((S.livrosLidos||[]).length)+'</b> · páginas no total: <b>'+pagTotal().toLocaleString('pt-BR')+'</b></p></div>';
+  const add=n=>{n=Math.floor(n);if(!(n>0)){toast('Digite quantas páginas você leu');return}if(n>500){toast('Máximo de 500 páginas por vez');return}
+    const antes=Math.min(d.pag||0,PAG_MAX)*PAG_XP;d.pag=(d.pag||0)+n;d.pagHist=(d.pagHist||[]).concat(n);const ganho=Math.min(d.pag,PAG_MAX)*PAG_XP-antes;
+    if(ganho){S.xp[1]+=ganho;d.xp=(d.xp||0)+ganho}registrar('📚 Leu '+n+' página'+(n>1?'s':'')+(ganho?' (+'+ganho+' XP em Mente)':''));try{SFX.sucesso()}catch(e){}toast('📚 +'+n+' páginas'+(ganho?' · +'+ganho+' XP':''));salvar();render()};
+  box.querySelector('#pgOk').onclick=()=>add(+box.querySelector('#pgN').value);
+  box.querySelector('#pgN').onkeydown=e=>{if(e.key==='Enter')add(+e.target.value)};
+  const u=box.querySelector('#pgUndo');if(u)u.onclick=()=>{const h=d.pagHist||[];if(!h.length)return;const n=h.pop(),antes=Math.min(d.pag,PAG_MAX)*PAG_XP;d.pag=Math.max(0,d.pag-n);const perda=antes-Math.min(d.pag,PAG_MAX)*PAG_XP;S.xp[1]-=perda;d.xp=Math.max(0,(d.xp||0)-perda);salvar();render()};
+  box.querySelector('#pgLivro').onclick=()=>{abrir('<h3 class="gd">🎉 TERMINEI UM LIVRO</h3><div class="field"><label>QUAL LIVRO?</label><input id="lvN" maxlength="80" placeholder="Nome do livro"></div><div class="row"><button class="btn ghost" id="lvX">CANCELAR</button><button class="btn" id="lvOk">SALVAR (+'+LIVRO_XP+' XP)</button></div>');
+    $('#lvX').onclick=fechar;$('#lvOk').onclick=()=>{const t=$('#lvN').value.trim();if(t.length<2){toast('Escreva o nome do livro');return}S.livrosLidos=(S.livrosLidos||[]).concat({t,d:Date.now()});S.xp[1]+=LIVRO_XP;d.xp=(d.xp||0)+LIVRO_XP;
+      registrar('🎉 Livro concluído: '+t+' (+'+LIVRO_XP+' XP em Mente)');fechar();salvar();render();setTimeout(()=>sistema('LIVRO CONCLUÍDO','<span style="font-size:44px">📖</span><br><b class="gd">'+esc(t)+'</b><br><br>Você já terminou <b class="cy">'+S.livrosLidos.length+'</b> livro'+(S.livrosLidos.length>1?'s':'')+' registrado'+(S.livrosLidos.length>1?'s':'')+' no EVO.<br>+'+LIVRO_XP+' XP em Mente'),300)}};
 }
 function renderMissoes(){
   missoesDoDia(hoje());sincronizarHoje();
@@ -6892,6 +6913,10 @@ const TRV={
   gMis:()=>Object.keys(S.gPremio||{}).length,
   votos:()=>TR_SOMA(S.votosDia,x=>x),
   mundos:()=>[0,1,2,3,4].filter(i=>mundo(i)>=1).length,
+  pag:()=>pagTotal(),
+  pagSeq:()=>{pagSeq();return S.pagSeqMax||0},
+  pagDia:()=>Math.max(0,...Object.values(S.dias||{}).map(d=>d.pag||0)),
+  livros:()=>(S.livrosLidos||[]).length,
   chk100:()=>Object.keys(CHK).map(Number).filter(p=>chkValido(p)&&teto(p)>=100).length
 };
 /* [categoria, chave, ícone, [nomes por meta], descrição com {n}, [metas]] */
@@ -6913,6 +6938,10 @@ const TR_FAM=[
  ['Constância','pen','☠️',['Resiliente','Inquebrável','Fênix'],'Superar {n} Zonas de Penalidade',[3,10,25]],
  ['Ações reais','acoes','🌱',['Primeira Ação','Dez Ações Reais','Agente do Bem','Cem Ações','Transformador'],'Fazer {n} ações reais pela Arena',[1,10,50,100,250]],
  ['Leitura','trechos','📜',['Leitor de Bolso','Trinta Leituras','Todas as Leituras','Cem Leituras'],'Ler {n} leituras de 30 segundos',[10,30,80,100]],
+ ['Leitura','pag','📖',['Primeiras Páginas','Cinquenta Páginas','Cem Páginas','Leitor Dedicado','Quinhentas Páginas','Mil Páginas','Devorador de Livros','Biblioteca Viva','Dez Mil Páginas'],'Ler {n} páginas no total',[10,50,100,250,500,1000,2500,5000,10000]],
+ ['Leitura','pagSeq','🔥',['3 Dias Lendo','Semana de Leitura','Duas Semanas Lendo','Mês de Leitura','Cem Dias Lendo','Ano de Leitura'],'Ler pelo menos 1 página por {n} dias seguidos',[3,7,14,30,100,365]],
+ ['Leitura','pagDia','⚡',['Vinte de Uma Vez','Maratona de 50','Cem num Dia'],'Ler {n} páginas num só dia',[20,50,100]],
+ ['Leitura','livros','📚',['Primeiro Livro','Três Livros','Cinco Livros','Doze Livros','Vinte e Cinco Livros','Cinquenta Livros','Cem Livros'],'Terminar {n} livro(s)',[1,3,5,12,25,50,100]],
  ['Idiomas','idiAc','🌍',['Primeiras Palavras','Cem Acertos','Poliglota em Formação','Mil Acertos','Cidadão do Mundo'],'Acertar {n} exercícios de idiomas',[25,100,300,1000,3000]],
  ['Rotina','hab','🔁',['Hábito de 1 Semana','Hábito de 21 Dias','Hábito Formado (66 dias)','Hábito de 100 Dias'],'Manter um hábito por {n} dias seguidos',[7,21,66,100]],
  ['Superação','vic','🛡️',['Uma Semana Livre','Um Mês Livre','Três Meses Livre','Seis Meses Livre','Um Ano Livre'],'Ficar {n} dias longe de um vício',[7,30,90,180,365]],
