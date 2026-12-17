@@ -6224,18 +6224,39 @@ function cardAlvos(el,fim){
       const passou=pts>=meta&&err<=Math.max(3,pts/2);msg.innerHTML='<b class="cy">'+pts+' alvos</b> · '+err+' toques fora. '+(passou?'Meta batida!':'Meta: '+meta+(err>Math.max(3,pts/2)?' com menos toques fora.':'.'));rfFim(fim,'alvos',passou,nv,J)}},1000)};
 }
 function cardReacao(el,fim){
-  const nv=jg('reacao').nv,lim=Math.round(720-(nv-1)*20),J=el.querySelector('.jogo'),tempos=[];let est='pronto',t0=0,to,r=0;rfCab(el,'⚡','Tempo de Reação',nv);
-  J.innerHTML='<p class="ar-inst">5 rodadas. Quando ficar <b class="cy">VERDE</b>, toque o mais rápido possível. Meta: média abaixo de <b class="cy">'+lim+' ms</b>. Tocar antes do verde queima a rodada.</p><button class="rf-reac" id="rfR">TOQUE PARA COMEÇAR</button><p class="ar-msg"></p>';
+  /* [rodadas, alvo em posição aleatória (0/1), chance de isca colorida por rodada, tamanho do alvo em px, meta de média em ms]
+     1–6: reação simples · 7–12: com iscas (outras cores) · 13–18: alvo que aparece em qualquer lugar · 19–24: alvo pequeno + iscas */
+  const nv=jg('reacao').nv,[RD,POS,ISCA,TAM,lim]=RF_CFG(nv);
+  const J=el.querySelector('.jogo'),tempos=[];let est='pronto',t0=0,to,to2,r=0;rfCab(el,'⚡','Tempo de Reação',nv);
+  const ISCAS=[['#3b82f6','AZUL'],['#f5c542','AMARELO'],['#a855f7','ROXO']];
+  J.innerHTML='<p class="ar-inst">'+RD+' rodadas. Toque só quando aparecer o <b class="cy">VERDE</b>'+(POS?' — um <b class="cy">círculo verde</b> num lugar qualquer; toque nele':'')+'.'+(ISCA?' <b class="gd">Cuidado:</b> outras cores aparecem para enganar; tocar nelas queima a rodada.':' Tocar antes do verde queima a rodada.')+' Meta: média abaixo de <b class="cy">'+lim+' ms</b>.</p><button class="rf-reac" id="rfR" style="position:relative;overflow:hidden">TOQUE PARA COMEÇAR</button><p class="ar-msg"></p>';
   const B=J.querySelector('#rfR'),msg=J.querySelector('.ar-msg');
-  const espera=()=>{est='espera';B.className='rf-reac esp';B.textContent='Espere o verde…';to=setTimeout(()=>{est='vai';B.className='rf-reac vai';B.textContent='TOQUE!';t0=performance.now()},rr(1200,3500))};
-  tapRapido(B,()=>{
+  const alvo=cor=>{const d=document.createElement('i');const w=B.clientWidth,h=B.clientHeight;
+    d.style.cssText='position:absolute;width:'+TAM+'px;height:'+TAM+'px;border-radius:50%;background:'+cor+';left:'+rr(6,Math.max(6,w-TAM-6))+'px;top:'+rr(6,Math.max(6,h-TAM-6))+'px;box-shadow:0 0 0 3px rgba(0,0,0,.15)';
+    d.dataset.alvo=1;B.textContent='';B.appendChild(d)};
+  const limpar=()=>{clearTimeout(to);clearTimeout(to2);B.style.background='';B.style.borderColor=''};
+  const queimar=txt=>{limpar();try{SFX.erro()}catch(e){}est='pronto';B.className='rf-reac';B.innerHTML=txt+'<br><small>Toque para repetir a rodada</small>'};
+  const verde=()=>{est='vai';if(POS){B.className='rf-reac';alvo('#22c55e')}else{B.className='rf-reac vai';B.textContent='TOQUE!'}t0=performance.now()};
+  const espera=()=>{est='espera';B.className='rf-reac esp';B.textContent='Espere o verde…';
+    const tv=rr(1300,3600);
+    if(ISCA&&Math.random()<ISCA){const ti=rr(500,tv-500),[c,nome]=pick(ISCAS);
+      to2=setTimeout(()=>{est='isca';if(POS){B.className='rf-reac';alvo(c)}else{B.className='rf-reac';B.style.background=c+'99';B.style.borderColor=c;B.textContent=nome+'?'}
+        to2=setTimeout(()=>{if(est!=='isca')return;B.style.background='';B.style.borderColor='';est='espera';B.className='rf-reac esp';B.textContent='Espere o verde…'},rr(450,750))},ti)}
+    to=setTimeout(()=>{limpar();verde()},tv)};
+  tapRapido(B,e=>{
     if(est==='pronto'){espera();return}
-    if(est==='espera'){clearTimeout(to);try{SFX.erro()}catch(e){}est='pronto';B.className='rf-reac';B.textContent='Queimou! Toque para repetir a rodada';return}
-    if(est==='vai'){const ms=Math.round(performance.now()-t0);tempos.push(ms);r++;try{SFX.certo()}catch(e){}
-      if(r>=5){est='fim';const md=Math.round(tempos.reduce((a,b)=>a+b,0)/tempos.length),passou=md<=lim;B.className='rf-reac';B.textContent='Média: '+md+' ms';
+    if(est==='espera'){queimar('Queimou! Ainda não estava verde.');return}
+    if(est==='isca'){queimar('Queimou! Aquela cor era isca.');return}
+    if(est==='vai'){if(POS&&!(e&&e.target&&e.target.dataset&&e.target.dataset.alvo)){queimar('Errou o alvo!');return}
+      const ms=Math.round(performance.now()-t0);tempos.push(ms);r++;try{SFX.certo()}catch(e){}B.textContent='';
+      if(r>=RD){est='fim';const md=Math.round(tempos.reduce((a,b)=>a+b,0)/tempos.length),passou=md<=lim;B.className='rf-reac';B.textContent='Média: '+md+' ms';
         msg.innerHTML='Tempos: '+tempos.join(' · ')+' ms<br>'+(passou?'<b class="cy">Meta batida!</b>':'Meta: '+lim+' ms. Dormir bem e se exercitar melhora o tempo de reação.');rfFim(fim,'reacao',passou,nv,J);return}
       est='pronto';B.className='rf-reac';B.textContent=ms+' ms · toque para a rodada '+(r+1)}});
 }
+const RF_CFG=nv=>[[5,0,0,0,600],[5,0,0,0,540],[5,0,0,0,490],[5,0,0,0,450],[5,0,0,0,420],[5,0,0,0,390],
+    [6,0,.35,0,520],[6,0,.4,0,490],[6,0,.45,0,460],[6,0,.5,0,440],[6,0,.55,0,420],[6,0,.6,0,400],
+    [6,1,0,96,600],[6,1,0,84,570],[6,1,0,74,550],[6,1,.3,74,580],[7,1,.35,66,560],[7,1,.4,60,540],
+    [7,1,.45,56,560],[7,1,.5,50,540],[8,1,.5,46,525],[8,1,.55,42,510],[8,1,.6,38,495],[8,1,.65,34,480]][Math.min(23,Math.max(0,nv-1))];
 function cardVaiNao(el,fim){
   const nv=jg('vainao').nv,dur=Math.round(1150-(nv-1)*33),pctR=Math.min(.45,.2+nv*.01),meta=nv<=12?75:80;
   const J=el.querySelector('.jogo');let k=0,ok=0,err=0,estim=null,tocou=false;const N=20;rfCab(el,'🚦','Vai / Não Vai',nv);
