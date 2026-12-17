@@ -556,6 +556,20 @@ body.duo-on{overflow:hidden}
 .duo-mini-n i{width:38px;height:36px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;color:#fff;background:rgba(127,127,127,.35)}
 .duo-mini-n i.ok{background:#ffc800}.duo-mini-n i.at{background:var(--c);box-shadow:0 0 0 4px rgba(88,204,2,.25)}
 .duo-mini p{font-size:15px;margin-bottom:14px;font-weight:600}
+.eng-box{background:rgba(255,255,255,.5);border:1px solid var(--line);border-radius:14px;padding:6px;margin:6px 0 10px}
+.eg{transform-box:fill-box;transform-origin:center}
+@keyframes egGira{to{transform:rotate(360deg)}}@keyframes egTrava{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.cn-g{display:grid;gap:0;background:rgba(0,0,0,.05);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.cn-t{padding:0;border:1px solid rgba(0,0,0,.05);background:rgba(255,255,255,.55);touch-action:manipulation}
+.cm-g{display:grid;gap:2px;justify-content:center}
+.cm-c{padding:0;border-radius:5px;border:1px solid var(--line);background:#b8c9c6;font-family:Orbitron,sans-serif;font-weight:800;touch-action:manipulation}
+.cm-c.ab{background:rgba(255,255,255,.75)}.cm-c.bomba{background:#f8b4b4}
+.es-b{position:relative;width:100%;max-width:340px;aspect-ratio:1;margin:6px auto 0;background:#d9e2e0;border:3px solid #8fa3a0;border-radius:12px;touch-action:none;
+  background-image:linear-gradient(rgba(0,0,0,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.06) 1px,transparent 1px);background-size:16.666% 16.666%}
+.es-sai{position:absolute;right:-6px;top:33.33%;height:16.66%;width:8px;background:#e63946;border-radius:3px}
+.es-v{position:absolute;border-radius:9px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18),0 2px 4px rgba(0,0,0,.2);touch-action:none;cursor:grab}
+.es-v.arr{z-index:3;box-shadow:0 6px 14px rgba(0,0,0,.3)}
+.es-a{background:#e63946;display:flex;align-items:center;justify-content:center;font-size:24px}
 </style>
 </head>
 <body class="scan">
@@ -1691,7 +1705,7 @@ function renderDiario(){
   S.diario=S.diario||[];
   box.innerHTML=privTopo()+'<div class="card" style="margin-bottom:12px"><div class="h cy" style="font-size:12px;margin-bottom:8px">📔 COMO VOCÊ ESTÁ HOJE?</div><div class="humor">'+HUMOR.map((h,i)=>'<button data-h="'+i+'" title="'+h[1]+'">'+h[0]+'</button>').join('')+'</div>'+
     '<textarea id="diaTxt" rows="6" placeholder="Escreva livremente: como foi o dia, o que sentiu, o que pesou, o que foi bom…" style="width:100%;margin-top:10px"></textarea><button class="btn" id="diaOk" style="margin-top:8px">GUARDAR</button></div>'+
-    (S.diario.length?'<div class="h cy" style="font-size:11px;margin:4px 0 8px">SUAS PÁGINAS</div>'+S.diario.slice(0,30).map((e,i)=>'<div class="card dia-e"><div style="display:flex;justify-content:space-between;align-items:center"><span class="mut" style="font-size:12.5px">'+new Date(e.d).toLocaleString('pt-BR',{weekday:'short',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+'</span><span style="font-size:22px">'+(e.h!=null?HUMOR[e.h][0]:'')+'</span></div><p style="font-size:15px;line-height:1.5;white-space:pre-wrap;margin-top:6px">'+esc(e.t)+'</p>'+(e.r?'<p class="cy" style="font-size:13.5px;margin-top:8px">💬 '+e.r+'</p>':'')+'<button class="h mut" data-ddel="'+i+'" style="font-size:10px;letter-spacing:.08em;margin-top:6px">APAGAR</button></div>').join(''):'');
+    (S.diario.length?'<div class="h cy" style="font-size:11px;margin:4px 0 8px">SUAS PÁGINAS</div>'+S.diario.slice(0,30).map((e,i)=>'<div class="card dia-e"><div style="display:flex;justify-content:space-between;align-items:center"><span class="mut" style="font-size:12.5px">'+new Date(e.d).toLocaleString('pt-BR',{weekday:'short',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+'</span><span style="font-size:22px">'+(e.h!=null?HUMOR[e.h][0]:'')+'</span></div>'+(e.carta&&e.carta>Date.now()?'<p style="font-size:15px;line-height:1.5;margin-top:6px">✉️ <b>Carta para o futuro</b> · lacrada até <b class="gd">'+new Date(e.carta).toLocaleDateString('pt-BR')+'</b></p>':'<p style="font-size:15px;line-height:1.5;white-space:pre-wrap;margin-top:6px">'+(e.carta?'✉️ <b>Carta de '+new Date(e.d).toLocaleDateString('pt-BR')+':</b> ':'')+esc(e.t)+'</p>')+''+(e.r?'<p class="cy" style="font-size:13.5px;margin-top:8px">💬 '+e.r+'</p>':'')+'<button class="h mut" data-ddel="'+i+'" style="font-size:10px;letter-spacing:.08em;margin-top:6px">APAGAR</button></div>').join(''):'');
   box.querySelector('[data-pin]').onclick=privSenhaTela;
   let hum=null;box.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{hum=+b.dataset.h;box.querySelectorAll('[data-h]').forEach(x=>x.classList.toggle('on',x===b))});
   $('#diaOk').onclick=()=>{const t=$('#diaTxt').value.trim();if(t.length<2&&hum==null){toast('Escreva algo ou escolha como está');return}
@@ -1821,7 +1835,7 @@ function render(){
   const pen=S.dias[hoje()]&&S.dias[hoje()].penal&&!S.dias[hoje()].penal.feita;
   document.body.classList.toggle('penal',!!pen);
   try{MUS.modo(pen?'penal':'normal')}catch(e){}
-  renderHeader();renderRadar();setTimeout(mundoChecar,600);renderMissoes();try{renderLeitura()}catch(e){console.error(e)}try{if(!document.activeElement||document.activeElement.id!=='ftT')renderFeitos()}catch(e){console.error(e)}try{renderHabitos()}catch(e){console.error(e)}renderMetas();renderLog();renderExt();renderClasse();renderValores();try{privRender()}catch(e){console.error(e)}try{renderSaber()}catch(e){}verificarConquistas();renderConquistas();try{finLembrete()}catch(e){}relatorioAuto();try{renderGuilda();gSyncMembro()}catch(e){console.error(e)}
+  renderHeader();renderRadar();setTimeout(mundoChecar,600);setTimeout(cartaChecar,1400);renderMissoes();try{renderLeitura()}catch(e){console.error(e)}try{if(!document.activeElement||document.activeElement.id!=='ftT')renderFeitos()}catch(e){console.error(e)}try{renderHabitos()}catch(e){console.error(e)}renderMetas();renderLog();renderExt();renderClasse();renderValores();try{privRender()}catch(e){console.error(e)}try{renderSaber()}catch(e){}verificarConquistas();renderConquistas();try{finLembrete()}catch(e){}relatorioAuto();try{renderGuilda();gSyncMembro()}catch(e){console.error(e)}
 }
 
 /* ===== Modo teste (código especial): perfil SS temporário, o perfil real fica guardado ===== */
@@ -3153,18 +3167,18 @@ const ACOES=[
  ['descontoVista',3,'💬','Na próxima compra, pergunte se há desconto para pagamento à vista ou no Pix.','Perguntar não custa nada, e muitas lojas têm desconto que não anunciam.','s',7],
  /* ESPÍRITO */
  ['pausa1',2,'🧘','Tire 1 minuto agora para meditar, orar ou agradecer em silêncio.','Feche os olhos e respire devagar. Se a mente fugir, volte para a respiração.','s',1,60],
- ['tresCoisas',2,'🌟','Pense em 3 coisas boas que aconteceram hoje e no porquê de cada uma.','Lembrar o motivo ajuda a perceber o que você pode repetir.','s',2],
+ ['tresCoisas',2,'🌟','Escreva 3 coisas boas que aconteceram hoje e no porquê de cada uma.','Lembrar o motivo ajuda a perceber o que você pode repetir.','s',2],
  ['semTela',2,'📵','Fique 15 minutos sem tela: caminhe, olhe o céu ou só respire.','O tédio de alguns minutos descansa a mente.','m',3],
  ['natureza',2,'🌳','Vá a um lugar com árvores, plantas ou céu aberto e fique ali 10 minutos com calma.','Pode ser uma praça perto de casa. O que importa é desacelerar.','m',5],
  ['soltarPeso',2,'🕊️','Pense em alguém que te magoou e escolha soltar um pouco desse peso hoje.','Perdoar não é concordar com o que aconteceu, nem precisa falar com a pessoa. É não deixar isso mandar em você.','m',14],
- ['fraseFuturo',2,'✉️','Escreva uma frase para você mesmo ler daqui a 1 ano.','Pode ser um conselho, um desejo ou uma lembrança de hoje.','s',14],
+ ['fraseFuturo',2,'✉️','Escreva aqui uma frase para você mesmo ler daqui a 1 ano.','Ela fica lacrada no seu Diário e o EVO te mostra no dia certo, daqui a 1 ano. Pode ser um conselho, um desejo ou uma lembrança de hoje.','s',14],
  ['refeicaoAtenta',2,'🍽️','Faça uma refeição hoje sem celular, prestando atenção no sabor.','Comer com atenção também ajuda a perceber quando você já está satisfeito.','s',4],
  ['valoresDia',2,'🧭','Antes de dormir, lembre de um momento do dia em que você agiu de acordo com seus valores.','Reconhecer isso fortalece quem você quer ser.','s',3],
  ['tresValores',2,'💎','Escreva os 3 valores mais importantes da sua vida.','Exemplos: família, honestidade, liberdade, fé, aprendizado. Escolha os seus.','s',30],
  ['paginaInspira',2,'📖','Leia uma página de um livro que te inspira (sagrado, filosofia ou biografia).','Uma página por dia, em um ano, são mais de 300 páginas.','s',3],
  ['devagar',2,'🐢','Faça a próxima tarefa devagar e com atenção total, como se fosse a única do dia.','Atenção plena também se treina nas coisas simples, como lavar a louça.','s',3],
  ['ceu',2,'☁️','Olhe para o céu por 1 minuto, de verdade.','Repare nas cores, nas nuvens e na distância. É um jeito rápido de mudar o foco.','s',2,60],
- ['desabafo',2,'📔','Escreva em 3 linhas o que está pesando em você hoje.','Colocar em palavras costuma aliviar. Dá para escrever no Diário do EVO.','s',3],
+ ['desabafo',2,'📔','Escreva em 3 linhas o que está pesando em você hoje.','Colocar em palavras costuma aliviar. Fica guardado no seu Diário.','s',3],
  ['cuidarDeSi',2,'🫖','Faça hoje algo gentil por você mesmo: um banho demorado, um chá, uma pausa sem culpa.','Cuidar de si também é responsabilidade.','s',5],
  ['semRedes',2,'🔕','Fique 3 horas seguidas sem abrir redes sociais hoje.','Avise quem precisa e deixe o celular longe para facilitar.','m',5],
  /* COMUNIDADE */
@@ -3188,6 +3202,10 @@ const ACOES=[
 ];
 function acaoLivres(p){S.acoes=S.acoes||{};const A=S.acoes,h=hoje(),res=(A.res&&A.res.d===h)?A.res.ids:[];
   return ACOES.filter(a=>a[1]===p&&!res.includes(a[0])&&!(A[a[0]]&&(Date.now()-A[a[0]])/864e5<a[6]))}
+/* ações em que a pessoa escreve na própria tela: [placeholder, prefixo no Diário] */
+const ACAO_ESCREVE={fraseFuturo:['Querido eu do futuro…',''],tresValores:['1. … 2. … 3. …','💎 Meus 3 valores: '],desabafo:['O que está pesando hoje…','📔 Desabafo: '],tresCoisas:['1. … porque … 2. … 3. …','🌟 3 coisas boas: ']};
+function cartaChecar(){if(!S||!S.diario||$('#modal').classList.contains('on'))return;const c=S.diario.find(e=>e.carta&&e.carta<=Date.now()&&!e.aberta);if(!c)return;
+  c.aberta=Date.now();salvar();sistema('✉️ UMA CARTA PARA VOCÊ','<span style="font-size:40px">💌</span><br>Há 1 ano, em <b>'+new Date(c.d).toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric'})+'</b>, você escreveu:<br><br><i style="font-size:17px;line-height:1.5">"'+esc(c.t)+'"</i><br><br>O que mudou desde então?');try{renderDiario()}catch(e){}}
 function cardAcao(p){return(el,fim)=>{const L=acaoLivres(p),h=hoje();S.acoes=S.acoes||{};
   if(!S.acoes.res||S.acoes.res.d!==h)S.acoes.res={d:h,ids:[]};
   const J=el.querySelector('.jogo');if(!L.length){J.innerHTML='<p class="ar-inst">Você já fez todas as ações disponíveis por agora. Volte amanhã!</p>';return}
@@ -3196,8 +3214,14 @@ function cardAcao(p){return(el,fim)=>{const L=acaoLivres(p),h=hoje();S.acoes=S.a
   J.innerHTML='<p class="ar-inst">Uma ação real para a sua vida. Faça e marque com sinceridade.</p><div class="card" style="font-size:20px;font-weight:700;line-height:1.35;text-align:center">'+txt+'</div>'+
     '<p class="mut" style="font-size:14.5px;line-height:1.45;margin:10px 2px">💡 '+dica+'</p>'+
     '<div class="row"><button class="btn ghost" data-nao>AGORA NÃO</button><button class="btn" data-sim>'+(seg?'⏱ COMEÇAR '+seg+' s':'✓ FIZ')+'</button></div><p class="ar-msg"></p>';
+  const ESC=ACAO_ESCREVE[id];
+  if(ESC){J.querySelector('.row').insertAdjacentHTML('beforebegin','<textarea id="acTxt" rows="4" maxlength="600" placeholder="'+ESC[0]+'" style="width:100%;margin:2px 0 10px"></textarea>');J.querySelector('#acTxt').addEventListener('click',e=>e.stopPropagation())}
   const msg=J.querySelector('.ar-msg'),bs=J.querySelector('[data-sim]'),bn=J.querySelector('[data-nao]');let feito=false;
-  const ok=()=>{if(feito)return;feito=true;S.acoes[id]=Date.now();S.acoesN=(S.acoesN||0)+1;S.acoesP=S.acoesP||{};S.acoesP[p]=(S.acoesP[p]||0)+1;salvar();bn.remove();bs.remove();try{SFX.sucesso()}catch(e){}msg.innerHTML='<b class="cy">Muito bem!</b> Atitudes pequenas, repetidas, mudam a vida.';fim(true,mult,p)};
+  if(ESC)bs.textContent='✓ GUARDAR';
+  const ok=()=>{if(feito)return;
+    if(ESC){const t=J.querySelector('#acTxt').value.trim();if(t.length<3){msg.innerHTML='<span class="rd">Escreva algo antes de guardar.</span>';return}
+      S.diario=S.diario||[];const e={d:Date.now(),h:null,t:ESC[1]+t};if(id==='fraseFuturo'){e.t=t;e.carta=Date.now()+365*864e5}S.diario.unshift(e);S.diario=S.diario.slice(0,365);J.querySelector('#acTxt').disabled=true}
+    feito=true;S.acoes[id]=Date.now();S.acoesN=(S.acoesN||0)+1;S.acoesP=S.acoesP||{};S.acoesP[p]=(S.acoesP[p]||0)+1;salvar();bn.remove();bs.remove();try{SFX.sucesso()}catch(e){}msg.innerHTML=id==='fraseFuturo'?'<b class="cy">✉️ Carta lacrada no seu Diário.</b> Ela abre sozinha em '+new Date(Date.now()+365*864e5).toLocaleDateString('pt-BR')+'.':ESC?'<b class="cy">Guardado no seu Diário.</b>':'<b class="cy">Muito bem!</b> Atitudes pequenas, repetidas, mudam a vida.';fim(true,mult,p)};
   bn.onclick=e=>{e.stopPropagation();if(feito)return;feito=true;if(el._pular)el._pular();S.acoes[id]=Date.now()-(a[6]-1)*864e5;salvar();bn.remove();bs.remove();msg.innerHTML='Tudo bem. Ela volta outro dia. Deslize para o próximo.'};
   bs.onclick=()=>{if(feito)return;if(!seg){ok();return}let t=seg;bs.disabled=true;bn.remove();const tm=setInterval(()=>{if(!bs.isConnected){clearInterval(tm);return}t--;bs.textContent='⏱ '+t+' s';if(t<=0){clearInterval(tm);bs.disabled=false;bs.textContent='✓ FIZ';bs.onclick=ok}},1000)};
 }}
@@ -3334,6 +3358,188 @@ function jarrasBusca(cap,ini,alvo,torneira){
       s.forEach((w,j)=>{if(i===j||!v||w===cap[j])return;const t=Math.min(v,cap[j]-w);viz.push([s.map((x,l)=>l===i?v-t:l===j?w+t:x),['passa',i,j]])})});
     viz.forEach(([n,m])=>{const kn=k(n);if(!D.has(kn)){D.set(kn,[k(s),m]);q.push(n)}})}
   return null}
+const EST_FASES=[["1:GG..HH..DD..AA......EBCCIIEBFF...B..", "1:K.JJ.IKGGEEIAA....BL.DDDBLC.FF.LC.HH", "1:CBB...C......AA...E....GEDD..G..FFF.", "1:.EEFF.CC....DAA...DGG....HHHB.....B.", "2:CB....CB..D.C.AAD.EE................", "1:...ECCFF.EGG.AA............BDD...B..", "1:.JJLL..EEEBBG.AA..GKCF..GKCFDIHH..DI", "2:......C.....CAA.F..DD.F..B.E...B.E..", "1:..........CCDAA...D.....EEE.BB......", "1:..EE...GHHDD.GAA......BB..C..F..C..F", "1:.C.....C......AA...DD.EEBB..........", "1:GG.EEEBBB.FFAA......CDI...CDI.....HH"], ["2:.........BBB.AA.D....CD....C....EE..", "2:...DD...CC..AA...F.....F.....F.BBEE.", "2:D.EE.GD.HBBGAAH........C.....C...FFC", "3:J..BB.J..F..AA.F...GHEE..GHCIIDDDC..", "2:......CCJ.EEAAJ...F.BB.DFIIGGDHH....", "3:.C.BH..CGBHKAAG..KI...D.IEFJD..EFJ..", "2:...CC....E...AAE......DD.......BB...", "2:............AA.F..DB.F..DBECC...E...", "2:GGG....C...E.CAA.E......D..FBBDHHF..", "3:....DC.FF.DC.AA.G.....G.E...G.E.BBB.", "2:.............AA..D..BBBD....C...EEC.", "2:.HH......IIE..AA.EFFGG...B..DD.B.CC."], ["4:.D.....DBBBCAA.F.C...FHIEE.FHI.JJGG.", "3:LL.FFFECC..BEAAG.BEKKGH.II..H.DDJJ..", "3:...DDD.GGG..AA..CB.F..CB.F.E..HHHE..", "3:..II...KKB..AA.B..EEEJJH..DCFHGGDCFH", "3:.FF..IC...BIC.AABI.EEE...JJ.G.HHDDG.", "3:..CC........AAB.F...B.F.........EEDD", "3:EEE.......I.AA..ICD.GGJCDHH.JBFFF..B", "3:LLG.HHD.GFFEDKAA.E.K......MMICBBJJIC", "4:.......CC...AAE.B...E.B..DDD........", "4:..FF....C...AACG..BB.G..EEEHH..DDII.", "3:.D.....D..E...AAEC...BBC............", "3:.G.....G..C..AAIC..F.IHBEF..HBE.DDD."], ["4:....FF.BB...AA..G....DG..HHDG..EE.CC", "4:..B..IC.BD.ICAAD.I.HH.GG.EE......FF.", "4:..BB..DDDCGF.AACGF........E.....E...", "5:..FFF...BBDIAAG.DI..G...CC.HH.....EE", "4:D.GGG.D.FFHH.AA..L.KKBBLICJMMEICJ..E", "4:KKCFGGH.CFB.HAAIB.DD.I......JJ.EEE..", "4:FF.GG.LLCCJM..AAJMK.IIIEK.BBBE.DD.HH", "5:DD....G.LLKIGAABKIGE.B...ECCJJ.HHFF.", "4:FF.DDD...B..AA.B..CC.B.IG..HHIG..EEI", "4:..E...I.EHH.I.AADC....DC...GGG.BBFFF", "4:.CIHDJ.CIHDJB.AAD.B...KKEEGG....FFF.", "4:..JJ..IIIH.E.AAH.EBFDG..BFDG..BCC..."], ["7:.GG.D.CK..DBCKAADBJFFF.BJIIHH...EE..", "5:.BB....CCDHKAAIDHK..IE...F.EJG.F..JG", "7:.G.....G...DAA...DFFF..D.EC....ECBBB", "6:..B.HH..B.CDAA.FCD...F.DI...G.IEE.G.", "5:...CC.F...DDFAA.GIF.JJGIEEE.BH....BH", "6:J.DD..JCCCGG.AAL..BI.LHKBIFFHK.MMEEE", "5:...GII...G.BC.AA.BCE..F..E..FH...DDH", "6:..BB..DDKKKJAAL..JMMLFEEHIIF..H.GGCC", "6:....JJKKCCGGAA...DE.LL.DEIIIBBHHFFMM", "6:HHEE....G..BAAGF.B..GFD....CD..IICD.", "6:HHH.JJCC....IAAD.BI.GDKBI.GDKELLGFFE", "5:.HHF..JJ.FI.AA.BIDKKKB.D..GGG.EE..CC"], ["9:GJJBB.GKK.DCEAA.DCELLL..FFFHH.III...", "8:NLDDBBNLFF.E.LAA.ECH..MMCHGGKKJJII..", "7:..LJJ...LIF..AAIF.BBKKCCEEHH.G.MMDDG", "8:..H.....H...AAHI.JF..IBJFGG.BCEEDDDC", "7:LCCGG.L.KKFBIHAAFBIH.EEE.DD.JJ..MMNN", "8:..BBBDJJJ.EDH.AAEGH.IIIGHFFCCCLLKK..", "9:.HHFLNKKIFLNAAIBCDE..BCDEGGG..JJ..MM", "9:..H.CC..HI..AADIBFMMD.BF.GGKELJJJKEL", "9:MM.BB.C..IGGCAAIJ...EEJ.DHHLLFDKK..F", "7:EKKII.EBB.CJAA..CJ...LL.FGDDD.FG..HH", "8:JEEDDDJ.NN.BK..AABKFFII.HHGG.CMMLL.C", "9:MM.EBBFFFEJJ.AAEDCL.KKDCL.GGDIL..HHI"], ["10:..JJFFEE..D..HAADCKHMMDCKI.LLG.IBBBG", "9:.F.BB..FCELLAACE.GH.CKKGHIII..JJ.DDD", "10:ICFFDDIC..GJHAA.GJH.BBNNKKK.E.MMLLE.", "11:.LLFFGMMBIIGAABKEGJJCKE.N.CH..N..HDD", "9:....F....BFEAAIBCEJ.I.CHJDDGGHJ..KK.", "11:..KBBNLLK.HNCDAAHJCDGMIJ..GMIJ.EEEFF", "11:GFFCC.GEE.KKJ.AAIBJN.LIB.NHLDBMMH.D.", "11:.HHJCC.NNJEKLAAMEKL.FMGG..FII...BBDD", "10:GBB.DDGLL.F...AAFCMM.IKCHNNIKCHJJEEE", "10:.NN.F.CC.KFD.AAKIDHGEEI.HGJJBBHLLLMM", "10:.FDDGGCF...HCAABIHMMMBIKL.JJIKL.EEE.", "11:...II...DDBH.AA.BH..FEB...FECC..FGG."], ["12:MGFFHHMGLLBBMEAACJ.E..CJ..DKKJIID...", "11:J..CC.JHHGG.AA.LEDII.LEDBKKFF.B.MM..", "13:.BBEE...GCDFAAGCDFLIIHKKL..H..JJ.MM.", "13:.LLKK.MMGDE.AAGDE..F.HHH.F.JJC.BBIIC", "13:JLIIKKJL.FH.JAAFHEDD.BBE.GGGNN.MMCCC", "12:BKKFF.B.CIIIAACJED.HHJED..LLG.....G.", "12:.HH.G..LL.GJFBAAGJFB.CCCIBEEEMIKKDDM", "12:..EIJJBBEIGHDCAAGHDCLLLK.FF..KMM..NN", "13:NNBBE.MMJJEG.AAIEGKFFI..K.HD..LLHDCC", "12:KDDBB.KNNE.HKAAEJHGGF.J.LLF.I.MMCCI.", "12:.DJJGG.DMMBFAA.IBFKK.I..EHHH.CELL..C", "11:BHHGG.B.L.F.AALEFC.IIEDC..JJDMNNKK.M"], ["15:D.GG.FDCCILFAAEILFJ.EHHHJKKK.....BBB", "15:..DDJJBBH.ELAAH.ELFC...LFCGGIIF.MMKK", "14:CJJHDDC..HF.GIAAFLGIN.BLG.N.BEMMMKKE", "14:FHHHIEFNNNIEAA.CBEJKKCB.JL.MM..LDDGG", "15:.KKCFFJJEC.BAAECLBNNMMLGI.HHHGI..DD.", "15:.NNCHH..DCEEAADCIBJ.MMIBJKKK.F.LLGGF", "13:.LKKDD.LMMBEAA.HBEJ..HGEJFCHG.JFCIII", "13:DDJJJECM..IECMAAI.GG..I.L.BBFFLHHKK.", "13:MMJJBHDDD.BHKFAA.CKF.LLCIFEEGGI.NNN.", "13:...HLLNNBH..AABIDCJJ.IDC..EGGKMMEFFK", "14:.KLLBBDKEEJJDAA.GFHC..GFHC.MI..NNMI.", "14:KIIGGFKJJJDFAALBDFCNLB..CN.H..MM.HEE"], ["17:EHHH..E.LLDGAABFDGJ.BFIIJ.CCCKJMM..K", "17:.DDFFFHH.G.BKAAGCBKLLLC...MIIJEEM..J", "16:.K.EE.JKGGHBJAAIHBCMMI..C.LFDD..LFNN", "15:HHDDMG..CCMGIAAF.GIJJFBB..KE....KELL", "16:FFHHDGKJJIDGKAAI.....EBB..LEMM..LCC.", "17:.DGHHH.DGFKKIAAFBCIJ.FBC.J..ENLLMMEN", "15:KKKGGFLNN.DFLAA.DFIH.MM.IHBBEE..JJCC", "16:DDHH.FNN..CFJAAGC.JB.GC.LBKKEELMMII.", "16:LFHHIILF.B..KAABC.KDJJCEKDGG.EMMMNN.", "16:MLH.JJMLHD...AADBF..KDBF..K.ICGGEEIC", "17:GGKKLDNNB.LDAABE..F.MEHHF.ME.JFCCIIJ", "15:.CFFB..CHDB.AAHD.JIIKK.JGEELL.GNN.MM"], ["18:.NIIJDLNBBJDLAAFJMHEEF.MH.GCCC..G.KK", "17:HHMMDC....DCNJ.AACNJ.FF.LGEEBBLGIIKK", "18:JJHCCBL.HGGBLAAF.B..KFDDNNK.EE.IIMMM", "17:..LLC.HH.BCDIAABCDIKEGGDJKEMM.J..FF.", "19:..HH.E.JDIIENJDAAENCLGG.MCLBFFMKKB..", "17:KKCCCD..H.FDAAH.FIJBBGGIJLL.EE....MM", "18:.JJEEE.HHHCBAAFDCBNNFD.G..ILLGMMI.KK", "19:HLLLMMHFCKKEJFCAAEJ.CGGE...BII.NNBDD", "17:.HHBDDMNNB.FM.AAEF.GIIEJ.GK.CJLLK.CJ", "19:K.HHGGKBBFFEAALN.ED.LNC.DIINC.MM.JJ.", "17:HCC.LLHINNB.HIAAB.MG.JEEMGDJ.FMGDKKF", "17:GJJFKKG.IFNNAAI...CD..BBCDEELHMM..LH"], ["19:..BGG...BFE..AAFECDDJJECMII.LLMKKHH.", "19:LMMKKHLCCBBH.AAGJ.DDIGJ..EIFFF.E.NN.", "21:...DDB.....BAAFECBLLFEC.IKFJHHIK.JGG", "21:JBBB..JKKKI.AAFLIEG.FL.EGMHH.EGMDDCC", "20:K.DFIIK.DFB.KAAFB.MM.GG.EEHH.JCCCLLJ", "20:DLLKEBDGGKEBAAM..F.IM..F.ICCHHNNJJ..", "20:.EBHHHKEBNN.KAAL..JI.LCCJIFFDG.MM.DG", "21:.........JI.AABJIHDDBGIHCKBGEECK.FF.", "21:J.LLFFJ.D.BKAAD.BK.EEHHK.MCCC..MGGII", "21:..KDGGI.KDF.IAA.FHBCCMMHBLLL.HJJ.EEE", "20:CKKFFIC.J.BIAAJ.BIH.MMLLH...EEGGDDD.", "19:DD...MKJ..HMKJAAHCIIIGHCF.BGLLF.B.EE"], ["22:NJCEE.NJC..HAAC..HMFFFBGMLLIBGDD.IKK", "21:.KDDF.MK.CF.MAACEIMJJGEIL..G.IL.HHBB", "21:.GIBBK.GIJLKEAAJL.EFFFCD...HCD...HMM", "21:....I.H...I.H.AAFEKJJDFEKBGD.E.BGDCC", "24:.DDDFE.II.FEKHAAFJKHBNNJGGB.CC..MMLL", "24:DDD.ME..H.MEAAHK.E..IKJJLFI.GGLFBBCC", "22:.C.II..CJF..AAJFBENNGDBEK.GDHLK.MMHL", "24:..CEE...CB..FAABHIFJJDHIF.KDMLGGKDML", "22:LJ.II.LJCG..AACG.H..CEEHDDD.FHKKBBF.", "24:HHH.JLFEE.JLFMAAJBFMCDDB..CGG.IIKK..", "22:KKH.C...HGC.AAFG..E.FG.BEI.DDB.IJJ.B", "21:LLEEFH.BB.FH.I.AAH.IKKD.JIMCD.J.MCGG"], ["25:INFFC.INEGCBAAEGHB.JJKHB..DK..LLDMM.", "25:HHH.B...G.B.AAGE..FF.EJJILKCCDILKMMD", "26:.HFGG.LHFIIDLHAA.DMMJC.D..JCEEBB.KK.", "24:.LE.DD.LEGCM.AAGCMKKH.IIF.HN.BFJJN.B", "27:.BDDCEHBF.CEH.FAAJGGLK.J..LKII.MMNN.", "25:....IIE.JJC.EAA.CBKGMMCBKGDLHHFFDL..", "27:I..GGNI.EM.NAAEMDLCJJFDLCB.FH.CBKKH.", "27:BBENN...EFJJAAGF.CKHGDDCKH..ILKMM.IL", "24:..MGGIH.MNNIH.LAACDELB.CDE.BJJ..FFKK", "26:L.EEEKLJJ.DKAA..DHIICCDH..GFFFBBG...", "26:..FDDDEEFG..LAAGHJL.BBHJ.IIKKCNNNMMC", "24:I.FBB.I.FDJJAA.DH.MMLDH..KLEEC.KGGGC"], ["29:HHHGGLKKED.LAAED.FMM.CCFJII.B.JNN.B.", "30:KBFFG.KBLIG.AALIGCNNDH.C..DH.E.MMJJE", "31:H.LLMIHBBBMI.AAFEGCCKFEG..KFDDJJ....", "29:GGG.MMNNKKJFAAI.JFD.IH.BDLLH.BCCCHEE", "28:.D.HHM.DB.EMAABKEFLLIK.FJ.IKG.JCC.G.", "27:..MM.FHBBCDFHAACDFKLLED.K.GEJJIIG...", "29:LL.FDGKIIFDGKAA.DCJ..NNCJMEHH..MEBBB", "29:.L.IIF.LJHGFAAJHGBDDEMMBC.EK..CNNK..", "28:MJJBLLM..BGGAACB..HFC.DDHFEENK.IIINK", "28:III.KNHHGMKNAAGM.DLJJFBDLEEFB....CC.", "30:..IJJ..BILLCFBAAECF.GGE.DDD.KMHH..KM", "27:LLFDKB..FDKBAA.GKBHJMGEEHJMII..NNCC."], ["32:.IILDEJJJLDE.AACB.HNNCBMH.GFFM..G.KK", "32:MNNEEDMLLGFDMAAGF.CCBHF...BHJJ.KKII.", "31:.IIBDDFFFBKJAAG.KJM.G.LLM.EEEHCCC..H", "33:GGGHH...EDLLAAED.FI.JJ.FI.CCBNKKMMBN", "35:...FGG..DFKKM.DAACMJJBECIIIBEH..LLEH", "37:HHHLLD..NJJDAANE..BGGEFFBCCEKM.II.KM", "44:JKKK.MJ.DDEMAA.CEBNNICEB..IFLL.HHFGG"]];
+/* =====================================================================
+   ⚙️ ENGRENAGENS · 🚰 ENCANADOR · 💣 CAMPO MINADO LÓGICO · 🚗 SAIA DO ESTACIONAMENTO
+   ===================================================================== */
+function engDente(cx,cy,r,n,cor,id){const pts=[],ro=r+Math.max(3,r*.13),ri=r-Math.max(2,r*.06);
+  for(let i=0;i<n;i++){const a=i/n*Math.PI*2,w=Math.PI/n;[[a-w*.5,ri],[a-w*.3,ro],[a+w*.3,ro],[a+w*.5,ri]].forEach(([t,rr])=>pts.push((cx+rr*Math.cos(t)).toFixed(1)+','+(cy+rr*Math.sin(t)).toFixed(1)))}
+  return '<polygon points="'+pts.join(' ')+'" fill="'+cor+'" stroke="rgba(0,0,0,.35)" stroke-width="1.2"/><circle cx="'+cx+'" cy="'+cy+'" r="'+Math.max(3,r*.18)+'" fill="#fff" stroke="rgba(0,0,0,.3)"/>'}
+function cardEngrenagens(el,fim){
+  /* [modo, nº de engrenagens na corrente, galhos extras, pergunta sobre engrenagem qualquer (0/1), chance de travar]
+     modo d = sentido · modo v = voltas · modo vd = voltas e sentido; nos modos v/vd o 3º número é o nº de pares no mesmo eixo */
+  const nv=jgNvCard('engr'),CF=NV16(nv,[['d',3,0,0,0],['d',4,0,0,0],['d',5,0,0,0],['d',6,0,0,0],['d',6,1,1,0],['d',7,2,1,0],['d',6,1,1,.5],['d',8,2,1,.5],
+    ['v',2,0],['v',3,0],['v',4,0],['v',3,1],['vd',4,0],['vd',4,1],['vd',5,1],['vd',5,2]]);
+  jgCab(el,'⚙️','Engrenagens',nv,jgXP(nv));const J=el.querySelector('.jogo');const LET='ABCDEFGHIJKLMN';
+  let svg,perg,ops,certa,expl,giros;   // giros: [{g:id, w:velocidade com sinal}] ou null se travado
+  if(CF[0]==='d'){
+    const [_,N,GAL,QUALQ,TRAV]=CF,DIR=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]],k=(q,r)=>q+','+r;let G;
+    for(let t=0;t<400;t++){G=[[0,0]];const oc=new Set([k(0,0)]);const viz=(q,r)=>DIR.map(([a,b])=>[q+a,r+b]);let ok=true;
+      for(let i=1;i<N&&ok;i++){const [q,r]=G[i-1];const c=embaralhar(viz(q,r)).filter(([a,b])=>!oc.has(k(a,b))&&viz(a,b).filter(([x,y])=>oc.has(k(x,y))).length===1);
+        if(!c.length){ok=false;break}G.push(c[0]);oc.add(k(...c[0]))}
+      if(!ok)continue;G.cad=G.length;
+      for(let g=0;g<GAL;g++){const cands=[];G.slice(1,-1).forEach(([q,r])=>viz(q,r).forEach(([a,b])=>{if(!oc.has(k(a,b))&&viz(a,b).filter(([x,y])=>oc.has(k(x,y))).length===1)cands.push([a,b])}));if(cands.length){const c=pick(cands);G.push(c);oc.add(k(...c))}}
+      if(TRAV&&Math.random()<TRAV){const cands=[];for(let i=1;i<G.cad-1;i++){const [q,r]=G[i];viz(q,r).forEach(([a,b])=>{if(oc.has(k(a,b)))return;const nb=viz(a,b).filter(([x,y])=>oc.has(k(x,y)));
+        if(nb.length===2&&nb.some(([x,y])=>k(x,y)===k(...G[i+1])))cands.push([a,b])})}if(cands.length){const c=pick(cands);G.push(c);oc.add(k(...c))}}
+      const xs=G.map(([q,r])=>q+r/2);if(Math.max(...xs)-Math.min(...xs)<=5.5)break}
+    const R=26,D=R*2.02,P=G.map(([q,r])=>[D*(q+r/2),D*r*.866]),n=G.length;
+    const adj=G.map((a,i)=>G.map((b,j)=>i!==j&&Math.hypot(P[i][0]-P[j][0],P[i][1]-P[j][1])<D*1.05?j:-1).filter(j=>j>=0));
+    const dir=Array(n).fill(0);dir[0]=1;let trav=false;const fila=[0];while(fila.length){const i=fila.shift();adj[i].forEach(j=>{if(!dir[j]){dir[j]=-dir[i];fila.push(j)}else if(dir[j]===dir[i])trav=true})}
+    const alvo=QUALQ?rr(1,n-1):G.cad-1;giros=trav?null:dir.map((d,i)=>({g:i,w:d}));
+    const minx=Math.min(...P.map(p=>p[0]))-R-8,miny=Math.min(...P.map(p=>p[1]))-R-8,W=Math.max(...P.map(p=>p[0]))+R+8-minx,H=Math.max(...P.map(p=>p[1]))+R+8-miny;
+    svg='<svg viewBox="'+minx.toFixed(0)+' '+miny.toFixed(0)+' '+W.toFixed(0)+' '+H.toFixed(0)+'" style="width:100%;max-height:330px">'+P.map(([x,y],i)=>'<g class="eg" data-g="'+i+'">'+engDente(x,y,R,12,i===0?'#2a9d8f':i===alvo?'#f5c542':'#b8c4c2',i)+'</g><text x="'+x+'" y="'+(y+5)+'" text-anchor="middle" font-size="14" font-weight="800" fill="#123">'+LET[i]+'</text>').join('')+
+      '<text x="'+P[0][0]+'" y="'+(P[0][1]-R-4)+'" text-anchor="middle" font-size="16" fill="#2a9d8f" font-weight="900">↻</text></svg>';
+    perg='A engrenagem <b class="cy">A</b> gira no sentido <b>horário ↻</b>. Para que lado gira a engrenagem <b class="gd">'+LET[alvo]+'</b>?';
+    ops=['↻ Horário','↺ Anti-horário'].concat(TRAV?['🔒 Travada: nada gira']:[]);certa=trav?2:dir[alvo]===1?0:1;
+    expl=trav?'Três engrenagens encostadas em triângulo travam: cada uma teria que girar ao contrário das outras duas, o que é impossível.':'Engrenagens encostadas giram em sentidos opostos. Siga a corrente de A até '+LET[alvo]+', trocando o sentido a cada encontro.';
+  }else{
+    const [modo,N,CO]=CF,TS=[8,10,12,15,16,20,24,30,36,40,45,48,60];let it,V,ini;
+    for(let t=0;t<3000;t++){it=[];for(let i=0;i<N;i++)it.push({a:pick(TS),b:null});
+      embaralhar([...Array(N-2>0?N-2:0)].map((_,i)=>i+1)).slice(0,CO).forEach(i=>{let b=pick(TS);while(b===it[i].a)b=pick(TS);it[i].b=b});
+      if(CO&&N===3&&!it[1].b){continue}
+      ini=rr(1,6);let w=ini;for(let i=1;i<N;i++){const sai=it[i-1].b||it[i-1].a;w=w*sai/it[i].a}
+      if(Number.isInteger(w)&&w>=1&&w<=90&&w!==ini){V=w;break}}
+    if(V==null){it=[{a:40,b:null},{a:10,b:null}];ini=2;V=8}
+    const ws=[ini];for(let i=1;i<N;i++)ws.push(ws[i-1]*(it[i-1].b||it[i-1].a)/it[i].a);const sent=N%2?1:-1; // nº par de encontros = mesmo sentido
+    const K=1.05,rad=t=>8+t*K;let x=0;const P=[];it.forEach((g,i)=>{if(i){const ant=it[i-1];x+=rad(ant.b||ant.a)+rad(g.a)+4}P.push(x)});
+    const My=Math.max(...it.map(g=>rad(Math.max(g.a,g.b||0))))+12,Wd=P[P.length-1]+rad(it[N-1].a)+12+rad(it[0].a)+12;
+    svg='<svg viewBox="'+(-rad(Math.max(it[0].a,it[0].b||0))-12)+' '+(-My)+' '+Wd.toFixed(0)+' '+(2*My+26)+'" style="width:100%;max-height:300px">'+it.map((g,i)=>'<g class="eg" data-g="'+i+'">'+engDente(P[i],0,rad(g.a),g.a,i===0?'#2a9d8f':i===N-1?'#f5c542':'#b8c4c2')+(g.b?engDente(P[i],0,rad(g.b),g.b,'#8fa3a0'):'')+'</g>'+
+      '<text x="'+P[i]+'" y="'+(My+14)+'" text-anchor="middle" font-size="13" font-weight="800" fill="#123">'+LET[i]+': '+g.a+(g.b?' e '+g.b:'')+'</text>').join('')+'<text x="'+P[0]+'" y="'+(-rad(it[0].a)-6)+'" text-anchor="middle" font-size="16" fill="#2a9d8f" font-weight="900">↻</text></svg>';
+    giros=ws.map((w,i)=>({g:i,w:(i%2?-1:1)*w}));
+    const ultimo=LET[N-1];
+    perg='Os números são os <b>dentes</b> de cada engrenagem'+(CO?' (as duplas giram presas no mesmo eixo)':'')+'. A engrenagem <b class="cy">A</b> dá <b class="cy">'+ini+' volta'+(ini>1?'s':'')+'</b> no sentido horário ↻. '+(modo==='v'?'Quantas voltas dá a engrenagem <b class="gd">'+ultimo+'</b>?':'O que faz a engrenagem <b class="gd">'+ultimo+'</b>?');
+    const errs=new Set();const inv=ini*it[N-1].a/it[0].a;if(Number.isInteger(inv))errs.add(inv);errs.add(ini);errs.add(V*2);if(V%2===0)errs.add(V/2);errs.add(Math.round(ini*it[0].a/it[N-1].a)||V+1);errs.add(V+ini);errs.delete(V);
+    const er=embaralhar([...errs].filter(e=>e>0&&e!==V&&Number.isInteger(e)));for(let d=1;er.length<3;d++){[V+d,V-d].forEach(x=>{if(x>0&&!er.includes(x)&&er.length<3)er.push(x)})}
+    const sV=sent===1?'↻':'↺',sX=sent===1?'↺':'↻';
+    if(modo==='v'){ops=embaralhar([V].concat(er.slice(0,3)));certa=ops.indexOf(V);ops=ops.map(v=>v+' volta'+(v>1?'s':''))}
+    else{const e1=er[0];const L=embaralhar([[V,sV],[V,sX],[e1,sV],[e1,sX]]);certa=L.findIndex(o=>o[0]===V&&o[1]===sV);ops=L.map(o=>o[0]+' volta'+(o[0]>1?'s':'')+' '+o[1])}
+    expl='Quando duas engrenagens se encostam, voltas × dentes é igual nas duas. Voltas de cada uma: '+ws.map((w,i)=>LET[i]+' = '+(+w.toFixed(2)).toString().replace('.',',')+(Number.isInteger(+w.toFixed(4))?'':' (aprox.)')).join(' · ')+'.'+(CO?' As duplas no mesmo eixo dão o mesmo número de voltas.':'')+(modo==='vd'?' E o sentido troca a cada encontro: '+(N-1)+' encontro'+(N>2?'s':'')+' → '+(sent===1?'horário':'anti-horário')+'.':'');
+  }
+  let acabou=false;
+  J.innerHTML='<p class="ar-inst">'+perg+'</p><div class="eng-box">'+svg+'</div><div class="ar-ops">'+ops.map((o,i)=>'<button class="ar-op" data-k="'+i+'">'+o+'</button>').join('')+'</div><p class="ar-msg"></p>';
+  J.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{if(acabou)return;acabou=true;const ok=+b.dataset.k===certa;
+    J.querySelectorAll('[data-k]').forEach(x=>{if(+x.dataset.k===certa)x.classList.add('ok');else if(x===b)x.classList.add('err')});
+    if(giros){const mx=Math.max(...giros.map(g=>Math.abs(g.w)));J.querySelectorAll('.eg').forEach(g=>{const w=giros[+g.dataset.g].w;g.style.animation='egGira '+(2.4*mx/Math.abs(w)/Math.max(1,mx/3)).toFixed(2)+'s linear infinite'+(w<0?' reverse':'')})}
+    else J.querySelector('.eng-box').style.animation='egTrava .4s 3';
+    try{ok?SFX.certo():SFX.erro()}catch(e){}
+    if(ok){const s=jgSubir('engr',JG_MAX);jgWin(J,'Certo!',s);J.querySelector('.ar-msg').insertAdjacentHTML('beforeend','<br>'+expl);jgFim(fim,true,nv)}
+    else{J.querySelector('.ar-msg').innerHTML='Resposta: <b class="cy">'+ops[certa]+'</b>. '+expl;jgFim(fim,false,nv,.3)}});
+}
+
+/* ---------- 🚰 Encanador ---------- */
+function canoSVG(m,agua){const c=agua?'#3b9ae1':'#9aa8a6',L=[];if(m&1)L.push('M50 50V0');if(m&2)L.push('M50 50H100');if(m&4)L.push('M50 50V100');if(m&8)L.push('M50 50H0');
+  return '<svg viewBox="0 0 100 100" width="100%" height="100%"><path d="'+L.join('')+'" stroke="'+c+'" stroke-width="26" stroke-linecap="butt" fill="none"/>'+(m?'<circle cx="50" cy="50" r="13" fill="'+c+'"/>':'')+'</svg>'}
+function cardCanos(el,fim){
+  /* [lado da grade, fração de canos-isca fora do caminho, comprimento mínimo do caminho (× lado), segundos (0 = sem tempo)] */
+  const nv=jgNvCard('canos'),[N,ISCA,CMP,SEG]=NV16(nv,[[4,0,1,0],[4,.4,1.2,0],[5,0,1.3,0],[5,.5,1.4,0],[5,.8,1.6,0],[6,.5,1.5,0],[6,.8,1.8,0],[6,1,2,0],[7,.7,1.8,0],[7,1,2.1,0],[7,1,2.4,0],[7,1,2.7,0],[7,1,2.4,150],[8,1,2.5,150],[8,1,2.8,120],[8,1,3,100]]);
+  const rot=m=>((m<<1)|(m>>3))&15,D=[[-1,0,1,4],[0,1,2,8],[1,0,4,1],[0,-1,8,2]];
+  let G,sr,er,cam;
+  for(let t=0;t<500;t++){sr=rr(0,N-1);cam=[[sr,0]];const vis=new Set([sr+',0']);let ok=false;
+    let passos=0;const dfs=(r,c)=>{if(++passos>20000)return false;if(c===N-1&&cam.length>=N*CMP)return true;if(cam.length>N*CMP*1.6)return false;
+      for(const [dr,dc] of embaralhar(D.map(d=>d))){const a=r+dr,b=c+dc;if(a<0||b<0||a>=N||b>=N||vis.has(a+','+b))continue;vis.add(a+','+b);cam.push([a,b]);if(dfs(a,b))return true;cam.pop()}return false};
+    ok=dfs(sr,0);if(ok)break}
+  if(!cam||cam[cam.length-1][1]!==N-1){sr=0;cam=[...Array(N)].map((_,c)=>[0,c])}
+  er=cam[cam.length-1][0];G=[...Array(N)].map(()=>Array(N).fill(0));
+  cam.forEach(([r,c],i)=>{let m=0;const lig=(a,b)=>{if(!a)return;const d=D.find(([dr,dc])=>dr===a[0]-r&&dc===a[1]-c);m|=d[2]};lig(cam[i-1]);lig(cam[i+1]);if(i===0)m|=8;if(i===cam.length-1)m|=2;G[r][c]=m});
+  const noCam=new Set(cam.map(([r,c])=>r+','+c));
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(!noCam.has(r+','+c)&&Math.random()<ISCA){let m=pick([5,3,3,7,5,3]);for(let k=rr(0,3);k>0;k--)m=rot(m);G[r][c]=m}
+  const certo=G.map(r=>r.slice());
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++)for(let k=rr(0,3);k>0;k--)G[r][c]=rot(G[r][c]);
+  if(G[sr][0]===certo[sr][0])G[sr][0]=rot(G[sr][0]);
+  jgCab(el,'🚰','Encanador',nv,jgXP(nv));const J=el.querySelector('.jogo');let toques=0,acabou=false,t0=0,tm;
+  const agua=()=>{const ch=new Set();if(!(G[sr][0]&8))return ch;const f=[[sr,0]];ch.add(sr+',0');
+    while(f.length){const [r,c]=f.shift();D.forEach(([dr,dc,b,o])=>{const a=r+dr,d=c+dc;if(!(G[r][c]&b)||a<0||d<0||a>=N||d>=N||ch.has(a+','+d)||!(G[a][d]&o))return;ch.add(a+','+d);f.push([a,d])})}return ch};
+  const ganhou=ch=>ch.has(er+','+(N-1))&&(G[er][N-1]&2);
+  const tam=Math.floor((Math.min(340,(J.clientWidth||330))-50)/N);
+  const draw=msg=>{const ch=agua();
+    J.innerHTML='<p class="ar-inst">Toque nos canos para girar e leve a água da <b class="cy">torneira 🚰</b> até o <b class="gd">ralo 🕳️</b>.'+(SEG?' Você tem <b class="gd">'+SEG+' s</b>.':'')+'</p>'+
+      '<div style="display:flex;align-items:center;justify-content:center;gap:2px"><div style="display:grid;grid-template-rows:repeat('+N+','+tam+'px);font-size:'+Math.round(tam*.55)+'px">'+[...Array(N)].map((_,r)=>'<div style="display:flex;align-items:center">'+(r===sr?'🚰':'')+'</div>').join('')+'</div>'+
+      '<div class="cn-g" style="grid-template-columns:repeat('+N+','+tam+'px)">'+G.map((row,r)=>row.map((m,c)=>'<button class="cn-t" data-r="'+r+'" data-c="'+c+'" style="width:'+tam+'px;height:'+tam+'px">'+canoSVG(m,ch.has(r+','+c))+'</button>').join('')).join('')+'</div>'+
+      '<div style="display:grid;grid-template-rows:repeat('+N+','+tam+'px);font-size:'+Math.round(tam*.55)+'px">'+[...Array(N)].map((_,r)=>'<div style="display:flex;align-items:center">'+(r===er?'🕳️':'')+'</div>').join('')+'</div></div>'+
+      '<p class="ar-msg">'+(msg||'Toques: '+toques+(SEG&&t0?' · faltam '+Math.max(0,Math.ceil(SEG-(Date.now()-t0)/1000))+' s':''))+'</p>';
+    J.querySelectorAll('.cn-t').forEach(b=>b.onclick=()=>{if(acabou)return;if(!t0&&SEG){t0=Date.now();tm=setInterval(()=>{if(acabou||!J.isConnected){clearInterval(tm);return}const f=SEG-(Date.now()-t0)/1000;if(f<=0){acabou=true;clearInterval(tm);try{SFX.erro()}catch(e){}draw('⏰ <b class="rd">O tempo acabou.</b>');jgFim(fim,false,nv,.3);return}const m=J.querySelector('.ar-msg');if(m)m.textContent='Toques: '+toques+' · faltam '+Math.ceil(f)+' s'},500)}
+      const r=+b.dataset.r,c=+b.dataset.c;if(!G[r][c])return;G[r][c]=rot(G[r][c]);toques++;try{SFX.nota(toques%4)}catch(e){}
+      const ch2=agua();if(ganhou(ch2)){acabou=true;clearInterval(tm);try{SFX.certo()}catch(e){}draw();const s=jgSubir('canos',JG_MAX);jgWin(J,'💧 A água chegou! '+toques+' toques.',s);jgFim(fim,true,nv);return}draw()})};
+  draw();
+}
+
+/* ---------- 💣 Campo Minado Lógico (sempre dá para resolver sem chutar) ---------- */
+function cmResolve(W,H,mina,ab0){ // tenta resolver só com lógica; devolve true se abre tudo
+  const ab=new Set(ab0),fl=new Set(),viz=i=>{const r=Math.floor(i/W),c=i%W,o=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){if(!a&&!b)continue;const rr2=r+a,cc=c+b;if(rr2>=0&&cc>=0&&rr2<H&&cc<W)o.push(rr2*W+cc)}return o};
+  const num=i=>viz(i).filter(j=>mina.has(j)).length;const abrir=i=>{const f=[i];while(f.length){const x=f.pop();if(ab.has(x))continue;ab.add(x);if(!num(x))viz(x).forEach(j=>{if(!ab.has(j))f.push(j)})}};
+  const seguros=W*H-mina.size;let mud=true;
+  while(mud&&ab.size<seguros){mud=false;const info=[];
+    ab.forEach(i=>{const u=viz(i).filter(j=>!ab.has(j)&&!fl.has(j));if(!u.length)return;const rest=num(i)-viz(i).filter(j=>fl.has(j)).length;
+      if(rest===0){u.forEach(abrir);mud=true}else if(rest===u.length){u.forEach(j=>fl.add(j));mud=true}else info.push([new Set(u),rest])});
+    if(mud)continue;
+    for(const [A,ra] of info){for(const [B,rb] of info){if(A===B||A.size>=B.size)continue;if(![...A].every(x=>B.has(x)))continue;const dif=[...B].filter(x=>!A.has(x)),rd=rb-ra;
+      if(rd===0){dif.forEach(abrir);mud=true}else if(rd===dif.length){dif.forEach(j=>fl.add(j));mud=true}if(mud)break}if(mud)break}}
+  return ab.size>=seguros}
+function cardMinado(el,fim){
+  const nv=jgNvCard('minado'),[W,H,M]=NV16(nv,[[5,5,3],[5,5,4],[6,6,5],[6,6,6],[7,7,7],[7,7,8],[7,7,9],[8,8,10],[8,8,11],[8,8,12],[9,9,13],[9,9,14],[9,9,15],[9,10,17],[9,11,19],[9,12,21]]);
+  const viz=i=>{const r=Math.floor(i/W),c=i%W,o=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){if(!a&&!b)continue;const x=r+a,y=c+b;if(x>=0&&y>=0&&x<H&&y<W)o.push(x*W+y)}return o};
+  let mina,ini;
+  for(let t=0;t<600;t++){ini=rr(0,W*H-1);const proib=new Set([ini].concat(viz(ini)));mina=new Set();while(mina.size<M){const i=rr(0,W*H-1);if(!proib.has(i))mina.add(i)}
+    const ab=new Set(),f=[ini],num=i=>viz(i).filter(j=>mina.has(j)).length;while(f.length){const x=f.pop();if(ab.has(x))continue;ab.add(x);if(!num(x))viz(x).forEach(j=>f.push(j))}
+    if(cmResolve(W,H,mina,ab))break;mina=null}
+  if(!mina){mina=new Set();ini=0}
+  const num=i=>viz(i).filter(j=>mina.has(j)).length,ab=new Set(),fl=new Set();let modo='abrir',acabou=false;
+  const abrir=i=>{const f=[i];while(f.length){const x=f.pop();if(ab.has(x)||fl.has(x))continue;ab.add(x);if(!num(x))viz(x).forEach(j=>f.push(j))}};abrir(ini);
+  jgCab(el,'💣','Campo Minado',nv,jgXP(nv));const J=el.querySelector('.jogo');const tam=Math.floor((Math.min(340,(J.clientWidth||330))-W*2-4)/W);const COR=['','#1d6fd8','#2a9d4a','#d62828','#5b2a9d','#8a2b06','#0b7f7f','#222','#666'];
+  const draw=(msg,perdeu)=>{
+    J.innerHTML='<p class="ar-inst">Abra todas as casas sem bomba. O número diz quantas bombas encostam naquela casa (inclusive na diagonal). <b class="cy">Sempre dá para descobrir sem chutar.</b> '+M+' bombas.</p>'+
+      '<div class="row" style="margin-bottom:8px"><button class="btn'+(modo==='abrir'?'':' ghost')+'" data-m="abrir">⛏ ABRIR</button><button class="btn'+(modo==='flag'?'':' ghost')+'" data-m="flag">🚩 MARCAR</button></div>'+
+      '<div class="cm-g" style="grid-template-columns:repeat('+W+','+tam+'px)">'+[...Array(W*H)].map((_,i)=>{const o=ab.has(i),n=o?num(i):0,b=mina.has(i);
+        return '<button class="cm-c'+(o?' ab':'')+(perdeu&&b?' bomba':'')+'" data-i="'+i+'" style="width:'+tam+'px;height:'+tam+'px;font-size:'+Math.round(tam*.5)+'px;color:'+COR[n]+'">'+(o?(n||''):(perdeu&&b?'💣':fl.has(i)?'🚩':''))+'</button>'}).join('')+'</div>'+
+      '<p class="ar-msg">'+(msg||'🚩 '+fl.size+' de '+M+' · casas fechadas: '+(W*H-ab.size))+'</p>';
+    J.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{modo=b.dataset.m;draw()});
+    J.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{if(acabou)return;const i=+b.dataset.i;if(ab.has(i))return;
+      if(modo==='flag'){fl.has(i)?fl.delete(i):fl.add(i);draw();return}
+      if(fl.has(i))return;
+      if(mina.has(i)){acabou=true;try{SFX.erro()}catch(e){}draw('💥 <b class="rd">Era uma bomba.</b> Antes de abrir, procure um número que já tenha todas as bombas dele marcadas.',true);jgFim(fim,false,nv,.3);return}
+      abrir(i);try{SFX.nota(ab.size%4)}catch(e){}
+      if(ab.size===W*H-M){acabou=true;try{SFX.certo()}catch(e){}draw('');const s=jgSubir('minado',JG_MAX);jgWin(J,'💣 Campo limpo!',s);jgFim(fim,true,nv);return}draw()})};
+  draw();
+}
+
+/* ---------- 🚗 Saia do Estacionamento ---------- */
+function cardEstac(el,fim){
+  const nv=jgNvCard('estac'),banco=EST_FASES[Math.min(EST_FASES.length,nv)-1];S.estV=S.estV||[];
+  let livres=banco.filter(f=>!S.estV.includes(f));if(!livres.length){S.estV=S.estV.filter(f=>!banco.includes(f));livres=banco}
+  const fase=pick(livres);S.estV.push(fase);salvar();const [MINs,str]=fase.split(':'),MIN=+MINs;
+  const V={};[...str].forEach((ch,i)=>{if(ch==='.')return;const r=Math.floor(i/6),c=i%6;if(!V[ch])V[ch]={id:ch,r,c,len:0,h:false};const v=V[ch];v.len++;if(r===v.r&&c!==v.c)v.h=true});
+  Object.values(V).forEach(v=>{if(v.len>1&&!v.h)v.h=false});
+  const LIM=nv>=13?MIN+Math.max(4,Math.round(MIN*.4)):0;
+  const CORES=['#f4a261','#2a9d8f','#e9c46a','#8ab17d','#7b9acc','#c77dff','#a7c957','#90a4ae','#4cc9f0','#b5838d','#6d9773','#84a59d','#cdb4db'];
+  jgCab(el,'🚗','Saia do Estacionamento',nv,jgXP(nv));const J=el.querySelector('.jogo');let mov=0,acabou=false,hist=[];
+  const ini=JSON.stringify(V);
+  J.innerHTML='<p class="ar-inst">Arraste os carros (cada um só anda na sua direção) e tire o <b class="rd">carro vermelho</b> pela saída da direita. Mínimo possível: <b class="cy">'+MIN+' movimento'+(MIN>1?'s':'')+'</b>'+(LIM?' · limite: <b class="gd">'+LIM+'</b>':'')+'.</p>'+
+    '<div class="es-b"><div class="es-sai"></div></div><div class="row" style="margin-top:10px"><button class="btn ghost" data-u>↶ DESFAZER</button><button class="btn ghost" data-r>↺ RECOMEÇAR</button></div><p class="ar-msg"></p>';
+  const B=J.querySelector('.es-b'),msg=J.querySelector('.ar-msg');
+  const desenha=()=>{B.querySelectorAll('.es-v').forEach(x=>x.remove());const cs=B.clientWidth/6;let k=0;
+    Object.values(V).forEach(v=>{const d=document.createElement('div');d.className='es-v'+(v.id==='A'?' es-a':'');d.dataset.id=v.id;
+      d.style.cssText='left:'+(v.c*cs+3)+'px;top:'+(v.r*cs+3)+'px;width:'+((v.h?v.len:1)*cs-6)+'px;height:'+((v.h?1:v.len)*cs-6)+'px;'+(v.id==='A'?'':'background:'+CORES[k++%CORES.length]);
+      if(v.id==='A')d.textContent='🚗';B.appendChild(d)});
+    msg.innerHTML='Movimentos: <b>'+mov+'</b>'+(LIM?' de '+LIM:'')}
+  const ocup=ign=>{const g=[...Array(6)].map(()=>Array(6).fill(0));Object.values(V).forEach(v=>{if(v===ign)return;for(let k=0;k<v.len;k++)g[v.h?v.r:v.r+k][v.h?v.c+k:v.c]=1});return g};
+  let drag=null;
+  B.addEventListener('pointerdown',e=>{if(acabou)return;const d=e.target.closest('.es-v');if(!d)return;const v=V[d.dataset.id],g=ocup(v);let lo=v.h?v.c:v.r,hi=lo;
+    while(lo>0&&!(v.h?g[v.r][lo-1]:g[lo-1][v.c]))lo--;while(hi+v.len<6&&!(v.h?g[v.r][hi+v.len]:g[hi+v.len][v.c]))hi++;
+    drag={v,d,lo,hi,p0:v.h?e.clientX:e.clientY,ini:v.h?v.c:v.r,cs:B.clientWidth/6};d.setPointerCapture(e.pointerId);d.classList.add('arr')});
+  B.addEventListener('pointermove',e=>{if(!drag)return;const {v,d,lo,hi,p0,ini,cs}=drag;const delta=((v.h?e.clientX:e.clientY)-p0)/cs;const pos=Math.max(lo,Math.min(hi,ini+delta));
+    if(v.h)d.style.left=(pos*cs+3)+'px';else d.style.top=(pos*cs+3)+'px'});
+  const solta=e=>{if(!drag)return;const {v,d,lo,hi,p0,ini,cs}=drag;drag=null;d.classList.remove('arr');const delta=((v.h?e.clientX:e.clientY)-p0)/cs;const pos=Math.max(lo,Math.min(hi,Math.round(ini+delta)));
+    if(pos!==ini){hist.push(JSON.stringify(V));if(v.h)v.c=pos;else v.r=pos;mov++;try{SFX.nota(mov%4)}catch(e){}}
+    desenha();
+    if(V.A.c===4){acabou=true;const a=B.querySelector('.es-a');if(a){a.style.transition='left .5s';a.style.left=(B.clientWidth+10)+'px'}try{SFX.certo()}catch(e){}
+      const s=jgSubir('estac',JG_MAX);jgWin(J,'🚗💨 Saiu em '+mov+' movimento'+(mov>1?'s':'')+(mov<=MIN?' (perfeito!)':' (mínimo: '+MIN+')')+'.',s);jgFim(fim,true,nv,mov<=MIN?1:.8);return}
+    if(LIM&&mov>=LIM){acabou=true;try{SFX.erro()}catch(e){}msg.innerHTML='❌ <b class="rd">Acabaram os '+LIM+' movimentos.</b> Dica: comece descobrindo qual carro precisa sair da frente primeiro.';jgFim(fim,false,nv,.3)}};
+  B.addEventListener('pointerup',solta);B.addEventListener('pointercancel',solta);
+  J.querySelector('[data-u]').onclick=()=>{if(acabou||!hist.length)return;const h=JSON.parse(hist.pop());Object.keys(V).forEach(k=>Object.assign(V[k],h[k]));mov--;desenha()};
+  J.querySelector('[data-r]').onclick=()=>{if(acabou)return;const h=JSON.parse(ini);Object.keys(V).forEach(k=>Object.assign(V[k],h[k]));mov=0;hist=[];desenha()};
+  requestAnimationFrame(desenha);setTimeout(desenha,60);try{new ResizeObserver(()=>{if(!drag)desenha()}).observe(B)}catch(e){}
+}
+
 function cardJarras(el,fim){
   /* [nº de jarras, tem torneira, passos mínimos (de, até), capacidade máxima] */
   const nv=jgNvCard('jarras'),CF=NV16(nv,[[2,1,2,2,5],[2,1,2,3,5],[2,1,3,4,6],[2,1,4,4,7],[2,1,4,5,7],[2,1,5,6,8],[2,1,6,6,9],[2,1,6,7,9],[2,1,7,8,11],[3,1,4,6,9],[2,1,8,10,13],[3,1,6,7,10],[3,0,6,8,10],[3,0,8,10,12],[3,1,8,10,12],[3,0,10,16,14]]);
@@ -6442,7 +6648,7 @@ const FOCO_GRUPOS={
   palavras:['🔤 Palavras e foco',['dicas','caca','stroop','digitos']],
   vida:['🩺 Saúde, socorro e dinheiro',['mito','dinmito','socorro']],
   reflexao:['💭 Reflexão e gratidão',['pensar','gratidao']],
-  jogos:['🎲 Jogos de raciocínio',['hanoi','luzes','desliza','labirinto','matriz','schulte','senha','nono','soma','conta','emojis','seqnum','robo','magico','bolas','balanca','quem','nim','travessia','matnum','jarras','figuras','verdade','xadrez','sudoku4','sudoku9','erros','memoria']],
+  jogos:['🎲 Jogos de raciocínio',['hanoi','luzes','desliza','labirinto','matriz','schulte','senha','nono','soma','conta','emojis','seqnum','robo','magico','bolas','balanca','quem','nim','travessia','matnum','engr','canos','minado','estac','jarras','figuras','verdade','xadrez','sudoku4','sudoku9','erros','memoria']],
   reflexos:['⚡ Reflexos',['alvos','reacao','simon','vainao','fisico']],
   leituras:['📖 Leituras e livros',['trecho','leitura','livro','biblia','cientista']],
   acoes:['🌱 Ações reais (Espírito, Recursos, Comunidade)',['acaoEsp','acaoRec','acaoCom']],
@@ -6453,7 +6659,7 @@ function focoTipos(){const t=new Set();if(FOCO.mat.size)t.add('saber');if(FOCO.i
 const arenaVistos={};   // distribuição: quanto mais um tipo apareceu na sessão, menor a chance de vir de novo
 const ARENA_CATS={
   perguntas:{w:3,t:{saber:4,cientista:1,financas:1,mito:1,dinmito:1,socorro:1,duelo:6}},
-  logica:{w:2.4,t:{logica:3,calculo:1,conta:1,soma:1,sudoku4:1,sudoku9:.5,senha:1,nono:1,emojis:1,seqnum:1,robo:1,magico:1,bolas:1,balanca:1,quem:1,nim:1,travessia:1,matnum:1,jarras:1,figuras:1,verdade:1.3}},
+  logica:{w:2.4,t:{logica:3,calculo:1,conta:1,soma:1,sudoku4:1,sudoku9:.5,senha:1,nono:1,emojis:1,seqnum:1,robo:1,magico:1,bolas:1,balanca:1,quem:1,nim:1,travessia:1,matnum:1,jarras:1,figuras:1,verdade:1.3,engr:1,canos:1,minado:1,estac:1}},
   jogos:{w:2.2,t:{memoria:1,erros:1,hanoi:1,luzes:1,desliza:1,labirinto:1,matriz:1,schulte:1,xadrez:1,bandeiras:1.3,mapa:1.3,stroop:1,digitos:1,caca:1,dicas:1.3}},
   reflexo:{w:1.3,t:{alvos:1,reacao:1,simon:1,vainao:1,fisico:1}},
   idiomas:{w:1.3,t:{idioma:1}},
@@ -6535,6 +6741,10 @@ const ARENA_TIPOS={
   verdade:{nome:'Verdade ou Mentira',ico:'🎭',dif:'medio',xp:30,pilar:1,run:cardVerdade},
   trecho:{nome:'Leitura de 30 s',ico:'📜',dif:'facil',xp:10,pilar:1,run:cardTrecho},
   jarras:{nome:"Jarras d'Água",ico:'🫙',dif:'medio',xp:30,pilar:1,run:cardJarras},
+  engr:{nome:'Engrenagens',ico:'⚙️',dif:'medio',xp:30,pilar:1,run:cardEngrenagens},
+  canos:{nome:'Encanador',ico:'🚰',dif:'medio',xp:30,pilar:1,run:cardCanos},
+  minado:{nome:'Campo Minado',ico:'💣',dif:'medio',xp:30,pilar:1,run:cardMinado},
+  estac:{nome:'Saia do Estacionamento',ico:'🚗',dif:'medio',xp:30,pilar:1,run:cardEstac},
   figuras:{nome:'Conte as Figuras',ico:'🔺',dif:'medio',xp:30,pilar:1,run:cardFiguras},
   matnum:{nome:'Matriz Numérica',ico:'🧩',dif:'medio',xp:25,pilar:1,run:cardMatrizNum},
   bandeiras:{nome:'Bandeiras do Mundo',ico:'🏳️',dif:'facil',xp:25,pilar:1,run:cardBandeiras},
@@ -6999,7 +7209,7 @@ const TR_FAM=[
  ['Check-in','chk100','✅',['Vida em Dia (1 pilar)','Dois Pilares no Topo','Três Pilares no Topo','Quatro Pilares no Topo','Todos os Pilares no Topo'],'Ter o check-in com teto 100 em {n} pilar(es)',[1,2,3,4,5]]
 ];
 const TR_PILS=[['Físico','💪'],['Mente','🧠'],['Espírito','🧘'],['Recursos','💰'],['Comunidade','🤝']];
-const TR_JOGOS=[['hanoi','Hanói','🗼'],['luzes','Apague as Luzes','💡'],['desliza','Deslizante','🔢'],['labirinto','Labirinto','🌀'],['matriz','Matriz de Memória','🟦'],['memoria','Memória','🃏'],['schulte','Tabela de Schulte','🔟'],['senha','Senha Secreta','🔐'],['nono','Nonograma','⬛'],['soma','Soma Alvo','➕'],['conta','Conta Exata','🧮'],['emojis','Equação de Emojis','😀'],['seqnum','Sequência','📈'],['robo','Robô','🤖'],['magico','Quadrado Mágico','✨'],['bolas','Bolas nos Tubos','🧪'],['balanca','Balança','⚖️'],['quem','Quem é Quem','🕵️'],['nim','Nim','🪙'],['travessia','Travessia do Rio','⛵'],['matnum','Matriz Numérica','🔣'],['jarras',"Jarras d'Água",'🫙'],['figuras','Conte as Figuras','🔺'],['verdade','Verdade ou Mentira','🎭'],['bandeiras','Bandeiras','🏳️'],['mapa','Mapa-múndi','🗺️'],['stroop','Stroop','🎨'],['digitos','Dígitos','🔢'],['caca','Caça-palavras','🔤'],['erros','Jogo dos Erros','🔍'],['dicas','Adivinhe a Palavra','💡']];
+const TR_JOGOS=[['engr','Engrenagens','⚙️'],['canos','Encanador','🚰'],['minado','Campo Minado','💣'],['estac','Saia do Estacionamento','🚗'],['hanoi','Hanói','🗼'],['luzes','Apague as Luzes','💡'],['desliza','Deslizante','🔢'],['labirinto','Labirinto','🌀'],['matriz','Matriz de Memória','🟦'],['memoria','Memória','🃏'],['schulte','Tabela de Schulte','🔟'],['senha','Senha Secreta','🔐'],['nono','Nonograma','⬛'],['soma','Soma Alvo','➕'],['conta','Conta Exata','🧮'],['emojis','Equação de Emojis','😀'],['seqnum','Sequência','📈'],['robo','Robô','🤖'],['magico','Quadrado Mágico','✨'],['bolas','Bolas nos Tubos','🧪'],['balanca','Balança','⚖️'],['quem','Quem é Quem','🕵️'],['nim','Nim','🪙'],['travessia','Travessia do Rio','⛵'],['matnum','Matriz Numérica','🔣'],['jarras',"Jarras d'Água",'🫙'],['figuras','Conte as Figuras','🔺'],['verdade','Verdade ou Mentira','🎭'],['bandeiras','Bandeiras','🏳️'],['mapa','Mapa-múndi','🗺️'],['stroop','Stroop','🎨'],['digitos','Dígitos','🔢'],['caca','Caça-palavras','🔤'],['erros','Jogo dos Erros','🔍'],['dicas','Adivinhe a Palavra','💡']];
 const TR_MAT=[['men','Saúde Mental','🌿'],['fin','Finanças','💰'],['mat','Matemática','➗'],['geo','Geografia','🌎'],['his','História','🏛️'],['cie','Ciências','🔬'],['por','Português','📝']];
 function trGerar(){const L=[];
   TR_FAM.forEach(([cat,k,ico,nomes,desc,metas])=>metas.forEach((n,i)=>L.push({id:'t_'+k+'_'+n,cat,ico,nome:nomes[i]||nomes[nomes.length-1]+' '+(i+1),desc:desc.replace('{n}',n.toLocaleString('pt-BR')),val:TRV[k],alvo:n})));
