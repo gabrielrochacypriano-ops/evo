@@ -2118,7 +2118,7 @@ function renderMetas(){
       ctrl='<div style="width:100%">'+(m.etapas||[]).map((e,j)=>'<div class="mis'+(e.ok?' done':'')+'" style="padding:10px;margin:0 0 8px" data-a="etapa" data-i="'+i+'" data-j="'+j+'"><div class="chk">'+(e.ok?'✓':'')+'</div><div class="mt" style="font-size:15px">'+esc(e.t)+'</div></div>').join('')+'</div>'}
     if(t==='unica'){det=ok?'Conquistado':'Marco único';ctrl=ok?'':'<button class="btn sm" data-a="concluir" data-i="'+i+'">✓ CONQUISTEI</button>'}
     return'<div class="card meta"><div class="top"><div><div class="tt">'+esc(m.t)+'</div><div class="mut" style="font-size:13px;margin-top:3px">'+PIL[m.p]+' · '+TIPOS_META.find(x=>x[0]===t)[1].toLowerCase()+(m.prazo?' · até '+new Date(m.prazo+'T12:00').toLocaleDateString('pt-BR'):'')+'</div></div><span class="tag '+(ok?'gd':'cy')+'">'+(ok?'CONCLUÍDA':pc+'%')+'</span></div>'+
-    '<div class="bar"><i style="width:'+pc+'%'+(ok?';background:var(--gold);box-shadow:0 0 10px var(--gold)':'')+'"></i></div><div class="mut" style="font-size:13px;margin-top:6px">'+det+'</div>'+
+    '<div class="bar"><i style="width:'+pc+'%'+(ok?';background:var(--gold);box-shadow:0 0 10px var(--gold)':'')+'"></i></div><div class="mut" style="font-size:13px;margin-top:6px">'+det+'</div>'+(m.porque&&!ok?'<div style="font-size:13.5px;margin-top:6px">💡 '+esc(m.porque)+'</div>':'')+(m.passo&&!ok?'<div style="font-size:13.5px;margin-top:3px">👣 Próximo passo: <b>'+esc(m.passo)+'</b></div>':'')+
     '<div class="ctrl" style="flex-wrap:wrap">'+ctrl+'<button class="btn sm ghost" data-a="ed" data-i="'+i+'">EDITAR</button></div>'+(ok?'':blocoTarefas(m))+'</div>'}).join('');
   $('#metaList').querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>tarefaForm(b.dataset.mid,b.dataset.tf||null));
   $('#metaList').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,a=b.dataset.a;
@@ -2177,7 +2177,7 @@ function metaForm(i){
     $('#mX').onclick=fechar;
     $('#mOk').onclick=()=>{ler();const err=x=>{$('#mErr').textContent=x};
       const t=m.t.trim();if(!t)return err('Escreva o objetivo.');
-      const nova={id:m.id||'g'+novoToken(6),t,p:m.p,tipo:m.tipo,prazo:m.prazo};
+      const nova={id:m.id||'g'+novoToken(6),t,p:m.p,tipo:m.tipo,prazo:m.prazo};if(m.porque)nova.porque=m.porque;if(m.passo)nova.passo=m.passo;if(m.obst)nova.obst=m.obst;
       if(m.tipo==='num'){const a=parseFloat(String(m.alvo).replace(',','.'));if(!(a>0))return err('Diga quanto você quer alcançar (ex.: 12).');Object.assign(nova,{alvo:a,un:(m.un||'').trim(),atual:m.atual||0})}
       if(m.tipo==='periodo'){const a=parseInt(m.alvo);if(!(a>0))return err('Diga quantas vezes (ex.: 6 meses).');Object.assign(nova,{alvo:a,per:m.per,marcas:m.marcas||[]})}
       if(m.tipo==='etapas'){const linhas=(m.etapasTxt!=null?m.etapasTxt:m.etapas.map(e=>e.t).join('\n')).split('\n').map(x=>x.trim()).filter(Boolean);
@@ -3553,6 +3553,115 @@ function cardEstac(el,fim){
   J.querySelector('[data-u]').onclick=()=>{if(acabou||!hist.length)return;const h=JSON.parse(hist.pop());Object.keys(V).forEach(k=>Object.assign(V[k],h[k]));mov--;desenha()};
   J.querySelector('[data-r]').onclick=()=>{if(acabou)return;const h=JSON.parse(ini);Object.keys(V).forEach(k=>Object.assign(V[k],h[k]));mov=0;hist=[];desenha()};
   requestAnimationFrame(desenha);setTimeout(desenha,60);try{new ResizeObserver(()=>{if(!drag)desenha()}).observe(B)}catch(e){}
+}
+
+/* =====================================================================
+   🎯 FASES DE METAS NA ARENA — montar, revisar e aprender a definir metas
+   ===================================================================== */
+const META_ICO=['💪','🧠','🕊️','💰','🤝'];
+const META_EX=[
+  ['Correr 5 km sem parar','Treinar 3 vezes por semana por 3 meses','Perder 5 kg com saúde','Fazer um check-up completo'],
+  ['Ler 12 livros este ano','Estudar inglês 4 vezes por semana','Fazer um curso de Excel','Tirar uma certificação'],
+  ['Meditar 10 minutos por dia durante 1 mês','Ler um livro que me inspire','Fazer um retiro ou um dia sem telas','Escrever no diário toda semana'],
+  ['Juntar R$ 5.000 de reserva de emergência','Quitar o cartão de crédito','Guardar R$ 300 por mês durante 6 meses','Abrir um negócio (passo a passo)'],
+  ['Visitar meus pais uma vez por mês','Fazer 1 trabalho voluntário por mês','Ligar para um amigo toda semana','Organizar um encontro com a família']];
+function metaPrazo(meses){const d=new Date();d.setMonth(d.getMonth()+meses);return d.toISOString().slice(0,10)}
+function cardMetaMonte(el,fim){
+  cabecalho(el,'🎯','Monte sua Meta','PASSO A PASSO','gd','até +'+xpA(ARENA_TIPOS.metaMonte.xp)+' XP');
+  const J=el.querySelector('.jogo'),m={p:null,t:'',tipo:null,alvo:'',un:'',per:'mes',etapas:'',prazo:'',porque:'',passo:''};let passo=0,acabou=false;
+  const N=7,bar=()=>'<div style="display:flex;gap:4px;margin:2px 0 12px">'+[...Array(N)].map((_,i)=>'<i style="flex:1;height:5px;border-radius:3px;background:'+(i<=passo?'var(--cy,#2a9d8f)':'rgba(0,0,0,.1)')+'"></i>').join('')+'</div>';
+  const desc={num:'Um número para alcançar. Ex.: ler 12 livros, juntar R$ 5.000.',periodo:'Algo que se repete. Ex.: treinar 3x por semana, 6 meses de contas pagas.',etapas:'Um projeto com passos. Ex.: abrir uma empresa.',unica:'Uma conquista única. Ex.: tirar a CNH.'};
+  const draw=erro=>{let h='';
+    if(passo===0)h='<p class="ar-inst">Metas bem definidas têm muito mais chance de virar realidade. Em 6 passos rápidos, vamos montar uma meta e guardar no app.</p><div class="card" style="font-size:19px;font-weight:700;text-align:center">Em qual área da vida você quer evoluir?</div><div class="ar-ops">'+PIL.map((n,i)=>'<button class="ar-op" data-p="'+i+'">'+META_ICO[i]+' '+n.charAt(0)+n.slice(1).toLowerCase()+'</button>').join('')+'</div>';
+    if(passo===1)h='<div class="card" style="font-size:19px;font-weight:700;text-align:center">'+META_ICO[m.p]+' O que você quer conquistar?</div><textarea id="mmT" rows="2" maxlength="70" placeholder="Escreva com as suas palavras" style="width:100%;margin:10px 0 6px">'+esc(m.t)+'</textarea><p class="mut" style="font-size:13px;margin-bottom:6px">Ideias (toque para usar e depois ajuste):</p><div style="display:flex;flex-wrap:wrap;gap:6px">'+META_EX[m.p].map(x=>'<button class="btn sm ghost" data-ex="'+esc(x)+'" style="width:auto">'+esc(x)+'</button>').join('')+'</div>';
+    if(passo===2)h='<div class="card" style="font-size:19px;font-weight:700;text-align:center">Como você vai saber que conseguiu?</div><p class="mut" style="font-size:13.5px;margin:8px 2px">Meta boa é <b>mensurável</b>: dá para ver o quanto falta.</p><div class="ar-ops">'+TIPOS_META.map(([k,n])=>'<button class="ar-op'+(m.tipo===k?' ok':'')+'" data-tp="'+k+'" style="font-size:14px;text-align:left"><b>'+n+'</b><br><span style="font-weight:400">'+desc[k]+'</span></button>').join('')+'</div>'+
+      (m.tipo==='num'?'<div class="row" style="margin-top:10px"><div class="field"><label>QUANTO?</label><input id="mmA" type="number" inputmode="decimal" value="'+esc(String(m.alvo))+'" placeholder="12"></div><div class="field"><label>DE QUÊ?</label><input id="mmU" maxlength="14" value="'+esc(m.un)+'" placeholder="livros, km, R$"></div></div>':'')+
+      (m.tipo==='periodo'?'<div class="row" style="margin-top:10px"><div class="field"><label>QUANTAS VEZES?</label><input id="mmA" type="number" inputmode="numeric" value="'+esc(String(m.alvo))+'" placeholder="12"></div><div class="field"><label>CONTANDO POR</label><div class="seg" id="mmPer" style="grid-template-columns:repeat(3,1fr)">'+Object.entries(PER).map(([k,v])=>'<button data-k="'+k+'" class="'+(k===m.per?'on':'')+'">'+v[0].toUpperCase()+'</button>').join('')+'</div></div></div>':'')+
+      (m.tipo==='etapas'?'<textarea id="mmE" rows="4" placeholder="Uma etapa por linha" style="width:100%;margin-top:10px">'+esc(m.etapas)+'</textarea>':'');
+    if(passo===3)h='<div class="card" style="font-size:19px;font-weight:700;text-align:center">Até quando?</div><p class="mut" style="font-size:13.5px;margin:8px 2px">Um prazo transforma o "um dia" em plano.</p><div class="ar-ops">'+[[1,'1 mês'],[3,'3 meses'],[6,'6 meses'],[12,'1 ano'],[0,'Sem prazo']].map(([n,t])=>'<button class="ar-op" data-pz="'+n+'">'+t+'</button>').join('')+'</div>';
+    if(passo===4)h='<div class="card" style="font-size:19px;font-weight:700;text-align:center">Por que isso importa para você?</div><p class="mut" style="font-size:13.5px;margin:8px 2px">Nos dias difíceis, é o motivo que segura a gente. O EVO vai te lembrar dele.</p><textarea id="mmW" rows="3" maxlength="160" placeholder="Porque…" style="width:100%">'+esc(m.porque)+'</textarea>';
+    if(passo===5)h='<div class="card" style="font-size:19px;font-weight:700;text-align:center">Qual é o primeiro passo, bem pequeno, que você dá esta semana?</div><p class="mut" style="font-size:13.5px;margin:8px 2px">Pequeno de verdade: algo que leve menos de 30 minutos. Ex.: "separar o tênis e marcar o horário".</p><input id="mmS" maxlength="90" value="'+esc(m.passo)+'" placeholder="Esta semana eu vou…" style="width:100%">';
+    if(passo===6){const tp=TIPOS_META.find(x=>x[0]===m.tipo)[1].toLowerCase(),med=m.tipo==='num'?m.alvo+' '+m.un:m.tipo==='periodo'?m.alvo+' '+PER[m.per][1]:m.tipo==='etapas'?m.etapas.split('\n').filter(Boolean).length+' etapas':'marco único';
+      h='<div class="card meta"><div class="tt" style="font-size:18px">'+META_ICO[m.p]+' '+esc(m.t)+'</div><div class="mut" style="font-size:13.5px;margin-top:6px;line-height:1.5">'+PIL[m.p]+' · '+tp+' · '+esc(med)+(m.prazo?' · até '+new Date(m.prazo+'T12:00').toLocaleDateString('pt-BR'):'')+'</div>'+
+        (m.porque?'<p style="font-size:14px;margin-top:8px">💡 '+esc(m.porque)+'</p>':'')+(m.passo?'<p style="font-size:14px;margin-top:4px">👣 '+esc(m.passo)+'</p>':'')+'</div><p class="mut" style="font-size:13.5px;margin:8px 2px">Ela fica guardada em <b>Metas</b>, onde você registra o progresso e cria tarefas para ela.</p>'}
+    const nav=passo===0?'':'<div class="row" style="margin-top:12px"><button class="btn ghost" data-voltar>← VOLTAR</button>'+(passo===3?'':'<button class="btn" data-seg>'+(passo===6?'✓ SALVAR META':passo===4&&!m.porque?'PULAR →':'CONTINUAR →')+'</button>')+'</div>';
+    J.innerHTML=bar()+h+nav+'<p class="ar-msg">'+(erro?'<span class="rd">'+erro+'</span>':passo===0?'':'<button class="h mut" data-nao style="font-size:11px;letter-spacing:.08em">AGORA NÃO</button>')+'</p>';
+    const ler=()=>{if($i('mmT'))m.t=$i('mmT').value.trim();if($i('mmA'))m.alvo=$i('mmA').value;if($i('mmU'))m.un=$i('mmU').value.trim();if($i('mmE'))m.etapas=$i('mmE').value;if($i('mmW'))m.porque=$i('mmW').value.trim();if($i('mmS'))m.passo=$i('mmS').value.trim()};
+    J.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{m.p=+b.dataset.p;passo=1;draw()});
+    J.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>{m.t=b.dataset.ex;draw()});
+    J.querySelectorAll('[data-tp]').forEach(b=>b.onclick=()=>{ler();m.tipo=b.dataset.tp;draw()});
+    J.querySelectorAll('#mmPer button').forEach(b=>b.onclick=()=>{ler();m.per=b.dataset.k;draw()});
+    J.querySelectorAll('[data-pz]').forEach(b=>b.onclick=()=>{const n=+b.dataset.pz;m.prazo=n?metaPrazo(n):'';passo=4;draw()});
+    const nao=J.querySelector('[data-nao]');if(nao)nao.onclick=e=>{e.stopPropagation();if(acabou)return;acabou=true;S.metaMonteD=hoje();salvar();if(el._pular)el._pular();J.innerHTML='<p class="ar-inst">Tudo bem. Quando quiser, esta fase volta. Deslize para o próximo.</p>'};
+    const vt=J.querySelector('[data-voltar]');if(vt)vt.onclick=()=>{ler();passo--;draw()};
+    const sg=J.querySelector('[data-seg]');if(sg)sg.onclick=()=>{ler();
+      if(passo===1){if(m.t.length<4)return draw('Escreva o que você quer conquistar.');if(!m.tipo){const g=adivinhar(m.t);if(g)Object.assign(m,g)}}
+      if(passo===2){if(!m.tipo)return draw('Escolha como vai medir.');
+        if(m.tipo==='num'&&!(parseFloat(String(m.alvo).replace(',','.'))>0))return draw('Diga quanto (ex.: 12).');
+        if(m.tipo==='periodo'&&!(parseInt(m.alvo)>0))return draw('Diga quantas vezes (ex.: 12).');
+        if(m.tipo==='etapas'&&m.etapas.split('\n').filter(x=>x.trim()).length<2)return draw('Escreva pelo menos 2 etapas, uma por linha.')}
+      if(passo===5&&m.passo.length<3)return draw('Escreva um primeiro passo pequeno.');
+      if(passo===6){if(acabou)return;acabou=true;
+        const nova={id:'g'+novoToken(6),t:m.t,p:m.p,tipo:m.tipo,prazo:m.prazo,porque:m.porque,passo:m.passo};
+        if(m.tipo==='num')Object.assign(nova,{alvo:parseFloat(String(m.alvo).replace(',','.')),un:m.un,atual:0});
+        if(m.tipo==='periodo')Object.assign(nova,{alvo:parseInt(m.alvo),per:m.per,marcas:[]});
+        if(m.tipo==='etapas')nova.etapas=m.etapas.split('\n').map(x=>x.trim()).filter(Boolean).map(t=>({t,ok:false}));
+        if(m.tipo==='unica')nova.feita=false;
+        S.metas.push(nova);S.metaMonteD=hoje();registrar('🎯 Nova meta (Arena): '+m.t);S.metasArena=(S.metasArena||0)+1;salvar();try{sincronizarHoje();renderMetas()}catch(e){}
+        try{SFX.sucesso()}catch(e){}J.innerHTML='<p class="ar-inst"><b class="cy">🎯 Meta guardada!</b> Veja em <b>Metas</b>. Agora é dar o primeiro passo: <b>'+esc(m.passo)+'</b>.</p>';fim(true,1,m.p);return}
+      passo++;draw()}};
+  const $i=id=>J.querySelector('#'+id);
+  draw();
+}
+function metaRevisavel(){const h=hoje();S.metaRev=S.metaRev||{};return (S.metas||[]).filter(m=>metaAtiva(m)&&(!S.metaRev[m.id]||diaAntes(h,3)>=S.metaRev[m.id]))}
+function cardMetaRevisa(el,fim){
+  const L=metaRevisavel();cabecalho(el,'🧭','Revise sua Meta','REVISÃO','cy','até +'+xpA(ARENA_TIPOS.metaRevisa.xp)+' XP');const J=el.querySelector('.jogo');
+  if(!L.length){J.innerHTML='<p class="ar-inst">Nenhuma meta para revisar agora.</p>';return}
+  const m=L.sort((a,b)=>(S.metaRev[a.id]||'').localeCompare(S.metaRev[b.id]||''))[0],i=S.metas.indexOf(m),g=progMeta(m),pc=Math.min(100,Math.round(g.v/g.a*100));let acabou=false;
+  const feito=txt=>{if(acabou)return;acabou=true;S.metaRev[m.id]=hoje();salvar();J.insertAdjacentHTML('beforeend','<p class="ar-msg"><b class="cy">'+txt+'</b></p>');J.querySelectorAll('[data-r]').forEach(b=>b.disabled=true);fim(true,1,m.p)};
+  const restam=m.prazo?Math.ceil((new Date(m.prazo+'T12:00')-Date.now())/864e5):null;
+  J.innerHTML='<p class="ar-inst">Revisar a meta de tempos em tempos é o que separa um desejo de um plano.</p><div class="card meta"><div class="tt" style="font-size:18px">'+META_ICO[m.p]+' '+esc(m.t)+'</div><div class="bar" style="margin-top:8px"><i style="width:'+pc+'%"></i></div><div class="mut" style="font-size:13.5px;margin-top:6px">'+pc+'% concluído'+(restam!=null?' · '+(restam>=0?'faltam '+restam+' dias':'prazo passou há '+(-restam)+' dias'):'')+'</div>'+
+    (m.porque?'<p style="font-size:14px;margin-top:8px">💡 Seu motivo: <i>'+esc(m.porque)+'</i></p>':'')+(m.passo?'<p style="font-size:14px;margin-top:4px">👣 Próximo passo: <b>'+esc(m.passo)+'</b></p>':'')+'</div>'+
+    '<div class="card" style="font-size:18px;font-weight:700;text-align:center;margin-top:10px">Como está essa meta?</div><div class="ar-ops"><button class="ar-op" data-r="av">📈 Avancei</button><button class="ar-op" data-r="tr">🧱 Travei</button><button class="ar-op" data-r="aj">✏️ Quero ajustar a meta</button></div><div id="mrX"></div>';
+  const X=J.querySelector('#mrX');
+  J.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{if(acabou)return;const r=b.dataset.r;J.querySelectorAll('[data-r]').forEach(x=>x.classList.toggle('ok',x===b));
+    if(r==='av'){
+      if(m.tipo==='num'||!m.tipo){X.innerHTML='<div class="row" style="margin-top:10px"><div class="field"><label>QUANTO AVANÇOU? ('+esc(m.un||'unidades')+')</label><input id="mrV" type="number" inputmode="decimal" value="1"></div></div><button class="btn" data-ok>SALVAR PROGRESSO</button>';
+        X.querySelector('[data-ok]').onclick=()=>{const v=parseFloat(String(X.querySelector('#mrV').value).replace(',','.'))||0;if(v<=0)return;const a=okMeta(m);m.atual=Math.round(((m.atual||0)+v)*100)/100;registrar('📈 Progresso em "'+m.t+'": +'+v+' '+(m.un||''));ganharMeta(m,Math.max(1,Math.round(v/m.alvo*200)),a);feito('Progresso registrado!')}}
+      else if(m.tipo==='periodo'){const ja=(m.marcas||[]).includes(chavePer(m.per));X.innerHTML='<button class="btn" data-ok style="margin-top:10px"'+(ja?' disabled':'')+'>'+(ja?'✓ '+PER[m.per][2]+' JÁ MARCADO':'✓ CUMPRI '+PER[m.per][2])+'</button>';if(ja){feito('Você já marcou '+PER[m.per][2].toLowerCase()+'. Continue assim!');return}
+        X.querySelector('[data-ok]').onclick=()=>{marcarPeriodo(i);feito('Marcado!')}}
+      else if(m.tipo==='etapas'){X.innerHTML='<p class="mut" style="font-size:13.5px;margin:10px 2px 6px">Toque nas etapas que você concluiu:</p>'+m.etapas.map((e,j)=>'<button class="ar-op'+(e.ok?' ok':'')+'" data-e="'+j+'"'+(e.ok?' disabled':'')+' style="font-size:14px">'+(e.ok?'✓ ':'')+esc(e.t)+'</button>').join('')+'<button class="btn" data-ok style="margin-top:8px">PRONTO</button>';
+        X.querySelectorAll('[data-e]').forEach(x=>x.onclick=()=>{const j=+x.dataset.e;if(m.etapas[j].ok)return;alternarEtapa(i,j);x.classList.add('ok');x.disabled=true;x.textContent='✓ '+m.etapas[j].t});X.querySelector('[data-ok]').onclick=()=>feito('Etapas atualizadas!')}
+      else{X.innerHTML='<button class="btn" data-ok style="margin-top:10px">🏆 CONQUISTEI!</button><button class="btn ghost" data-ok2 style="margin-top:8px">Ainda não, mas avancei</button>';X.querySelector('[data-ok]').onclick=()=>{concluirMarco(i);feito('Parabéns pela conquista!')};X.querySelector('[data-ok2]').onclick=()=>feito('Cada passo conta.')}}
+    if(r==='tr'){X.innerHTML='<div class="field" style="margin-top:10px"><label>O QUE ESTÁ ATRAPALHANDO?</label><input id="mrO" maxlength="90" placeholder="Ex.: falta de tempo à noite"></div><div class="field"><label>QUAL PASSO MENOR VOCÊ CONSEGUE DAR?</label><input id="mrP" maxlength="90" placeholder="Ex.: 10 minutos logo cedo"></div>'+
+        '<p class="mut" style="font-size:13px;margin:-4px 2px 8px">Dica: escreva no formato "quando…, eu vou…". Ex.: "quando eu acordar, vou caminhar 10 minutos". Planos assim aumentam a chance de cumprir.</p><button class="btn" data-ok>GUARDAR NOVO PASSO</button>';
+      X.querySelector('[data-ok]').onclick=()=>{const p=X.querySelector('#mrP').value.trim(),o=X.querySelector('#mrO').value.trim();if(p.length<3){X.querySelector('#mrP').focus();return}m.passo=p;if(o)m.obst=o;registrar('🧱 Novo passo para "'+m.t+'": '+p);salvar();try{renderMetas()}catch(e){}feito('Novo passo guardado na meta.')}}
+    if(r==='aj'){metaForm(i);feito('Ajuste a meta na janela que abriu.')}});
+}
+const META_QUIZ=[
+ ['Qual destas metas está mais bem definida?','Ler 12 livros até dezembro',['Ler mais livros neste ano','Virar uma pessoa que lê','Ler bastante quando der tempo'],'Ela diz o quê, quanto e até quando. As outras não deixam saber se você conseguiu.'],
+ ['Na sigla SMART, usada para definir metas, o que significa o "M"?','Mensurável: dá para medir o progresso',['Motivadora: precisa empolgar sempre','Mínima: deve ser a menor possível','Mental: deve ficar só na cabeça'],'SMART: específica, mensurável, atingível, relevante e com prazo (temporal).'],
+ ['Qual plano aumenta mais a chance de cumprir uma meta, segundo pesquisas?','"Quando eu chegar em casa, vou caminhar 20 minutos"',['"Vou tentar caminhar mais esta semana"','"Preciso muito começar a caminhar"','"Vou caminhar quando sentir vontade"'],'Planos do tipo "quando…, então…" (intenções de implementação) ligam a ação a um momento concreto e aumentam a chance de agir.'],
+ ['Em geral, que tipo de meta leva a melhores resultados?','Específica e desafiadora, mas possível',['Vaga, do tipo "faça o seu melhor"','Fácil, para nunca correr risco de falhar','Impossível, para forçar o máximo'],'Pesquisas sobre metas mostram que metas específicas e desafiadoras costumam superar o "faça o seu melhor".'],
+ ['O que fazer com uma meta muito grande, como "abrir um negócio"?','Dividir em etapas menores, com próximos passos claros',['Esperar ter tempo livre para fazer tudo de uma vez','Guardar para quando surgir a oportunidade certa','Pensar nela todo dia até a motivação aparecer'],'Etapas pequenas deixam claro o que fazer agora e dão sensação de progresso.'],
+ ['Acompanhar o progresso de uma meta (anotar, medir, revisar)…','Aumenta a chance de alcançá-la',['Só ajuda quem já é muito disciplinado','Costuma desmotivar e é melhor evitar','Não faz diferença no resultado final'],'Estudos que reúnem muitas pesquisas mostram que monitorar o progresso aumenta a chance de atingir metas.'],
+ ['"Treinar 3 vezes por semana" é que tipo de meta?','Meta de processo: depende só das suas ações',['Meta de resultado: depende do que acontecer','Meta vaga: não dá para saber se cumpriu','Meta de longo prazo: só se mede em anos'],'Metas de processo estão sob seu controle. Combine com uma de resultado (ex.: correr 5 km) para ter direção.'],
+ ['Qual costuma ser o problema de ter 15 metas ao mesmo tempo?','A energia e o tempo se espalham demais',['Nenhum, quanto mais metas melhor','As metas ficam fáceis demais de cumprir','O cérebro passa a ignorar todas elas'],'Poucas prioridades por vez recebem mais atenção. As outras podem esperar a vez.'],
+ ['Você falhou um dia no hábito que está criando. O que fazer?','Voltar no dia seguinte: um deslize não apaga o progresso',['Recomeçar do zero na próxima segunda-feira','Desistir, porque o hábito já foi quebrado','Compensar fazendo o dobro no dia seguinte'],'Num estudo conhecido sobre hábitos, perder um dia não atrapalhou a formação do hábito. O que pesa é não parar de vez.'],
+ ['Em média, quanto tempo um novo hábito levou para ficar automático num estudo conhecido (University College London)?','Cerca de 2 meses (66 dias), variando muito',['Exatamente 21 dias para todas as pessoas','Uma semana, se a pessoa se esforçar','Cerca de 1 ano para qualquer hábito'],'A média foi de 66 dias, com casos de 18 a 254 dias. A ideia dos "21 dias" não tem base nesse estudo.'],
+ ['Por que é útil escrever o "porquê" de uma meta?','Ele ajuda a continuar nos dias sem motivação',['Ele substitui a necessidade de um prazo','Ele torna a meta automaticamente mensurável','Ele garante que a meta será cumprida'],'O motivo não garante nada sozinho, mas lembra o que está em jogo quando a vontade some.'],
+ ['O que significa a meta ser "atingível"?','Desafiadora, mas possível com os recursos que você tem',['Tão fácil que dá para cumprir sem esforço','Igual à meta de alguém que você admira','Grande o bastante para mudar tudo de uma vez'],'Meta impossível desanima; meta fácil demais não puxa você para cima.']
+];
+function cardMetaQuiz(el,fim){
+  S.mqV=S.mqV||[];let livres=META_QUIZ.map((_,i)=>i).filter(i=>!S.mqV.includes(i));if(livres.length<2){S.mqV=[];livres=META_QUIZ.map((_,i)=>i)}
+  const qs=embaralhar(livres).slice(0,2);S.mqV=S.mqV.concat(qs);salvar();
+  cabecalho(el,'🧭','Como Definir Metas','APRENDA','cy','até +'+xpA(ARENA_TIPOS.metaQuiz.xp)+' XP · MENTE');const J=el.querySelector('.jogo');let i=0,ac=0;
+  const prox=()=>{if(i>=qs.length){J._t=1;fim(ac>=1,ac/qs.length,1);return}
+    const q=META_QUIZ[qs[i]],ops=embaralhar([q[1]].concat(q[2]));
+    J.innerHTML='<p class="ar-inst">'+(i+1)+'/'+qs.length+'</p><div class="mv-q">'+q[0]+'</div><div class="ar-ops">'+ops.map((o,k)=>'<button class="ar-op" data-k="'+k+'" style="font-size:14.5px">'+o+'</button>').join('')+'</div><p class="ar-msg"></p>';
+    J.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{if(J._t)return;J._t=1;const ok=ops[+b.dataset.k]===q[1];if(ok)ac++;J.querySelectorAll('[data-k]').forEach(x=>{if(ops[+x.dataset.k]===q[1])x.classList.add('ok');else if(x===b)x.classList.add('err')});try{ok?SFX.certo():SFX.erro()}catch(e){}
+      J.querySelector('.ar-msg').innerHTML='💡 '+q[3];arProx(J,i+1>=qs.length,()=>{J._t=0;i++;prox()})})};
+  prox();
 }
 
 function cardJarras(el,fim){
@@ -6694,7 +6803,8 @@ const FOCO_GRUPOS={
   reflexos:['⚡ Reflexos',['alvos','reacao','simon','vainao','fisico']],
   leituras:['📖 Leituras e livros',['trecho','leitura','livro','biblia','cientista']],
   acoes:['🌱 Ações reais (Espírito, Recursos, Comunidade)',['acaoEsp','acaoRec','acaoCom']],
-  financas:['💰 Finanças',['financas','calculo']]
+  financas:['💰 Finanças',['financas','calculo']],
+  metas:['🎯 Metas (montar, revisar e aprender)',['metaMonte','metaRevisa','metaQuiz']]
 };
 function focoAtivo(){return FOCO.mat.size+FOCO.idi.size+FOCO.grp.size}
 function focoTipos(){const t=new Set();if(FOCO.mat.size)t.add('saber');if(FOCO.idi.size)t.add('idioma');FOCO.grp.forEach(g=>FOCO_GRUPOS[g][1].forEach(x=>t.add(x)));return[...t].filter(x=>ARENA_TIPOS[x])}
@@ -6705,7 +6815,7 @@ const ARENA_CATS={
   jogos:{w:2.2,t:{memoria:1,erros:1,hanoi:1,luzes:1,desliza:1,labirinto:1,matriz:1,schulte:1,xadrez:1,bandeiras:1.3,mapa:1.3,stroop:1,digitos:1,caca:1,dicas:1.3}},
   reflexo:{w:1.3,t:{alvos:1,reacao:1,simon:1,vainao:1,fisico:1}},
   idiomas:{w:1.3,t:{idioma:1}},
-  acoes:{w:1.4,t:{acaoEsp:1,acaoRec:1,acaoCom:1}},
+  acoes:{w:1.6,t:{acaoEsp:1,acaoRec:1,acaoCom:1,metaMonte:.8,metaRevisa:.9,metaQuiz:.5}},
   calma:{w:1.6,t:{livro:2,trecho:2,leitura:1,biblia:1,respira:1,pensar:1,gratidao:1}}
 };
 const ARENA_LONGOS=['idioma','sudoku9','xadrez','leitura','caca','duelo'];
@@ -6782,6 +6892,9 @@ const ARENA_TIPOS={
   travessia:{nome:'Travessia do Rio',ico:'⛵',dif:'medio',xp:30,pilar:1,run:cardTravessia},
   verdade:{nome:'Verdade ou Mentira',ico:'🎭',dif:'medio',xp:30,pilar:1,run:cardVerdade},
   trecho:{nome:'Leitura de 30 s',ico:'📜',dif:'facil',xp:10,pilar:1,run:cardTrecho},
+  metaMonte:{nome:'Monte sua Meta',ico:'🎯',dif:'facil',xp:40,pilar:1,run:cardMetaMonte,disp:()=>S.metaMonteD!==hoje()&&(S.metas||[]).filter(metaAtiva).length<6},
+  metaRevisa:{nome:'Revise sua Meta',ico:'🧭',dif:'facil',xp:20,pilar:1,run:cardMetaRevisa,disp:()=>metaRevisavel().length>0},
+  metaQuiz:{nome:'Como Definir Metas',ico:'🧭',dif:'facil',xp:15,pilar:1,run:cardMetaQuiz},
   jarras:{nome:"Jarras d'Água",ico:'🫙',dif:'medio',xp:30,pilar:1,run:cardJarras},
   engr:{nome:'Engrenagens',ico:'⚙️',dif:'medio',xp:30,pilar:1,run:cardEngrenagens},
   canos:{nome:'Encanador',ico:'🚰',dif:'medio',xp:30,pilar:1,run:cardCanos},
