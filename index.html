@@ -6548,14 +6548,15 @@ function arenaCard(forcar){
   const top=el.querySelector('.ar-top');top.insertAdjacentHTML('beforeend','<button class="ar-sair">✕ SAIR</button><button class="ar-mais" aria-label="Opções">⋯</button>');
   top.querySelector('.ar-mais').onclick=e=>{e.stopPropagation();arenaMenu(tipo,el)};
   top.querySelector('.ar-sair').onclick=e=>{e.stopPropagation();arenaTravar(null)};
-  el.querySelector('.jogo').addEventListener('click',()=>{if(!feito&&!ARENA_SEM_TRAVA.includes(tipo))arenaTravar(el)});
+  let parado=false;   /* depois de errar, a tela fica livre até tocar em TENTAR DE NOVO */
+  el.querySelector('.jogo').addEventListener('click',()=>{if(!feito&&!parado&&!ARENA_SEM_TRAVA.includes(tipo))arenaTravar(el)});
   /* jogos e raciocínio: se perder, pode tentar de novo até vencer (o XP só vem na vitória, uma vez por card) */
   const podeRepetir=['logica','jogos','reflexo'].some(c=>ARENA_CATS[c]&&ARENA_CATS[c].t[tipo]!=null);let tentativas=0;
-  const rodar=()=>{const J=el.querySelector('.jogo');J.innerHTML='';J._t=0;J._trava=0;J._rodando=0;el.querySelector('.ar-res').innerHTML='';
+  const rodar=()=>{parado=false;const J=el.querySelector('.jogo');J.innerHTML='';J._t=0;J._trava=0;J._rodando=0;el.querySelector('.ar-res').innerHTML='';
     T.run(el,(ok,mult=1,pilar)=>{if(feito)return;if(el._leve){mult*=jgXP(el._leve.r)/jgXP(el._leve.e);JG_LEVE.delete(el._leve.id)}
       const res=el.querySelector('.ar-res');
       if(ok){feito=true;arenaTravar(null);const q=arenaGanhar(xpA(T.xp*mult),pilar!=null?pilar:T.pilar,T.nome);res.innerHTML=q?'<div class="ar-ok">✓ +'+q+' XP'+(tentativas?' · venceu na '+(tentativas+1)+'ª tentativa':'')+'</div>':'<div class="ar-no">✓ Concluído</div>';return}
-      if(podeRepetir){tentativas++;arenaTravar(null);res.innerHTML='<div class="ar-no">Não foi dessa vez.</div><button class="btn" data-retry style="margin-top:8px">↻ TENTAR DE NOVO</button>';
+      if(podeRepetir){tentativas++;parado=true;arenaTravar(null);res.innerHTML='<div class="ar-no">Não foi dessa vez.</div><button class="btn" data-retry style="margin-top:8px">↻ TENTAR DE NOVO</button>';
         res.querySelector('[data-retry]').onclick=e=>{e.stopPropagation();if(!ARENA_SEM_TRAVA.includes(tipo))arenaTravar(el);rodar();try{el.scrollIntoView({block:'start'})}catch(x){}};return}
       feito=true;arenaTravar(null);arenaDia().feitos++;salvar();res.innerHTML='<div class="ar-no">Não foi dessa vez. Bora para o próximo!</div>'})};
   rodar();
