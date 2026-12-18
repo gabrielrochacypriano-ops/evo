@@ -693,6 +693,7 @@ body.duo-on{overflow:hidden}
       </div>
       <div class="bar" style="margin-bottom:16px"><i id="misBar" style="width:0"></i></div>
       <div id="misList"></div>
+      <div id="semAcBox" style="margin-top:14px"></div>
       <div id="leituraBox" style="margin-top:14px"></div>
       <p class="mut" style="text-align:center;font-size:14px;margin-top:10px">Toque na missão para concluir (toque de novo logo em seguida para desfazer). Use ⇄ para trocar uma missão.</p>
       </div>
@@ -1838,7 +1839,7 @@ function render(){
   const pen=S.dias[hoje()]&&S.dias[hoje()].penal&&!S.dias[hoje()].penal.feita;
   document.body.classList.toggle('penal',!!pen);
   try{MUS.modo(pen?'penal':'normal')}catch(e){}
-  renderHeader();renderRadar();setTimeout(mundoChecar,600);setTimeout(cartaChecar,1400);renderMissoes();try{renderLeitura()}catch(e){console.error(e)}try{if(!document.activeElement||document.activeElement.id!=='ftT')renderFeitos()}catch(e){console.error(e)}try{renderHabitos()}catch(e){console.error(e)}renderMetas();renderLog();renderExt();renderClasse();renderValores();try{privRender()}catch(e){console.error(e)}try{renderSaber()}catch(e){}verificarConquistas();renderConquistas();try{finLembrete()}catch(e){}relatorioAuto();try{renderGuilda();gSyncMembro()}catch(e){console.error(e)}
+  renderHeader();renderRadar();setTimeout(mundoChecar,600);setTimeout(cartaChecar,1400);renderMissoes();try{renderSemAc()}catch(e){}try{renderLeitura()}catch(e){console.error(e)}try{if(!document.activeElement||document.activeElement.id!=='ftT')renderFeitos()}catch(e){console.error(e)}try{renderHabitos()}catch(e){console.error(e)}renderMetas();renderLog();renderExt();renderClasse();renderValores();try{privRender()}catch(e){console.error(e)}try{renderSaber()}catch(e){}verificarConquistas();renderConquistas();try{finLembrete()}catch(e){}relatorioAuto();try{renderGuilda();gSyncMembro()}catch(e){console.error(e)}
 }
 
 /* ===== Modo teste (código especial): perfil SS temporário, o perfil real fica guardado ===== */
@@ -1926,6 +1927,23 @@ function sequencia(){
 const PAG_XP=2,PAG_MAX=150,LIVRO_XP=50;
 function pagTotal(){return Object.values(S.dias||{}).reduce((a,d)=>a+(d.pag||0),0)}
 function pagSeq(){let k=hoje(),n=0;if(!((S.dias[k]||{}).pag))k=diaAntes(k,1);while(n<2000&&((S.dias[k]||{}).pag||0)>0){n++;k=diaAntes(k,1)}S.pagSeqMax=Math.max(S.pagSeqMax||0,n);return n}
+/* ações da Arena guardadas para fazer durante a semana */
+const semAcPend={};
+function renderSemAc(){const box=$('#semAcBox');if(!box)return;const k=chavePer('semana');S.semAc=(S.semAc||[]).filter(x=>x.sem===k);const L=S.semAc;
+  if(!L.length){box.innerHTML='';return}
+  const fim=new Date();fim.setDate(fim.getDate()+((7-fim.getDay())%7));const dias=Math.round((new Date(hoje(fim)+'T12:00')-new Date(hoje()+'T12:00'))/864e5);
+  const item=x=>'<div class="mis'+(x.feita?' done':' tap')+'" data-sa="'+x.id+'"><div class="chk">'+(x.feita?'✓':'')+'</div><div style="flex:1;min-width:0"><div class="mt">'+x.ico+' '+x.t+'</div><div class="ms">📌 SEMANA · '+PIL[x.p]+' · +'+x.xp+' XP</div></div>'+(x.feita?'':'<button class="swap" data-rm="'+x.id+'" title="Remover" style="font-size:14px">✕</button>')+'</div>';
+  const pend=L.filter(x=>!x.feita),ok=L.filter(x=>x.feita);
+  box.innerHTML='<div class="h cy" style="font-size:12px;letter-spacing:.12em;margin:0 2px 8px">📌 PARA ESTA SEMANA <span class="mut" style="letter-spacing:0;font-family:inherit;font-size:12.5px">· '+ok.length+'/'+L.length+' feitas · '+(dias?'termina em '+dias+' dia'+(dias>1?'s':''):'termina hoje')+'</span></div>'+pend.map(item).join('')+ok.map(item).join('');
+  box.querySelectorAll('[data-rm]').forEach(b=>b.onclick=e=>{e.stopPropagation();const x=L.find(z=>z.id===b.dataset.rm);if(!b.dataset.c){b.dataset.c=1;b.textContent='?';setTimeout(()=>{if(b.isConnected){delete b.dataset.c;b.textContent='✕'}},2500);return}
+    S.semAc=L.filter(z=>z!==x);if(S.acoes&&x)delete S.acoes[x.ac];salvar();renderSemAc()});
+  box.querySelectorAll('.mis.tap').forEach(el=>el.onclick=e=>{if(e.target.closest('button'))return;const id=el.dataset.sa;
+    if(semAcPend[id]){clearTimeout(semAcPend[id]);delete semAcPend[id];el.classList.remove('pend');el.querySelector('.chk').textContent='';return}
+    el.classList.add('pend');el.querySelector('.chk').textContent='✓';try{SFX.certo()}catch(x){}
+    semAcPend[id]=setTimeout(()=>{delete semAcPend[id];const x=(S.semAc||[]).find(z=>z.id===id);if(!x||x.feita)return;x.feita=Date.now();
+      const d=S.dias[hoje()];S.xp[x.p]+=x.xp;if(d)d.xp=(d.xp||0)+x.xp;S.acoes=S.acoes||{};S.acoes[x.ac]=Date.now();S.acoesN=(S.acoesN||0)+1;S.acoesP=S.acoesP||{};S.acoesP[x.p]=(S.acoesP[x.p]||0)+1;
+      registrar('📌 Ação da semana: '+x.t.replace(/<[^>]+>/g,'')+' (+'+x.xp+' XP em '+PIL[x.p]+')');try{SFX.sucesso()}catch(z){}toast('📌 +'+x.xp+' XP em '+PIL[x.p]);salvar();render()},2500)});
+}
 function renderLeitura(){const box=$('#leituraBox');if(!box)return;const k=hoje();missoesDoDia(k);const d=S.dias[k],pg=d.pag||0,xp=Math.min(pg,PAG_MAX)*PAG_XP,seq=pagSeq();
   box.innerHTML='<div class="card" style="border-color:rgba(24,240,255,.35)"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><div class="h cy" style="font-size:12px">📚 LEITURA DE HOJE</div><span class="mut" style="font-size:13px">'+(seq?'🔥 '+seq+' dia'+(seq>1?'s':'')+' lendo':'')+'</span></div>'+
     '<div style="font-size:15px;margin-bottom:10px"><b class="gd" style="font-size:22px">'+pg+'</b> página'+(pg===1?'':'s')+' hoje · <b class="cy">+'+xp+' XP</b> em Mente'+(pg>PAG_MAX?' <span class="mut">(XP até '+PAG_MAX+' páginas)</span>':'')+'</div>'+
@@ -3233,6 +3251,12 @@ function cardAcao(p){return(el,fim)=>{const L=acaoLivres(p),h=hoje();S.acoes=S.a
     '<p class="mut" style="font-size:14.5px;line-height:1.45;margin:10px 2px">💡 '+dica+'</p>'+
     '<div class="row"><button class="btn ghost" data-nao>AGORA NÃO</button><button class="btn" data-sim>'+(seg?'⏱ COMEÇAR '+seg+' s':'✓ FIZ')+'</button></div><p class="ar-msg"></p>';
   const ESC=ACAO_ESCREVE[id];
+  if(!ESC){J.querySelector('.row').insertAdjacentHTML('afterend','<button class="btn ghost" data-sem style="margin-top:8px;min-height:44px;font-size:14px">📌 ADICIONAR ÀS MISSÕES DA SEMANA</button>');
+    J.querySelector('[data-sem]').onclick=e=>{e.stopPropagation();if(feito)return;const k=chavePer('semana');S.semAc=(S.semAc||[]).filter(x=>x.sem===k);
+      if(S.semAc.filter(x=>!x.feita).length>=7){msg.innerHTML='<span class="rd">Você já tem 7 ações para esta semana. Conclua algumas antes.</span>';return}
+      feito=true;S.semAc.push({id:'sa'+novoToken(5),ac:id,t:txt,ico,p,xp:xpA(ARENA_TIPOS.acaoCom.xp*mult),sem:k,feita:null});S.acoes[id]=Date.now();salvar();try{renderSemAc()}catch(x){}
+      if(el._pular)el._pular();setTimeout(()=>{const r=el.querySelector('.ar-res');if(r)r.innerHTML='<span class="gd">📌 Guardada para a semana</span>'},50);J.querySelectorAll('.row,[data-sem]').forEach(x=>x.remove());try{SFX.certo()}catch(x){}
+      msg.innerHTML='📌 <b class="cy">Adicionada às missões da semana.</b> Faça até domingo e dê o check em <b>Missões</b>.'}}
   if(ESC){J.querySelector('.row').insertAdjacentHTML('beforebegin','<textarea id="acTxt" rows="4" maxlength="600" placeholder="'+ESC[0]+'" style="width:100%;margin:2px 0 10px"></textarea>');J.querySelector('#acTxt').addEventListener('click',e=>e.stopPropagation())}
   const msg=J.querySelector('.ar-msg'),bs=J.querySelector('[data-sim]'),bn=J.querySelector('[data-nao]');let feito=false;
   if(ESC)bs.textContent='✓ GUARDAR';
