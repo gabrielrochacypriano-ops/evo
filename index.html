@@ -262,7 +262,7 @@ body.penal .fab{border-color:var(--red);color:var(--red);box-shadow:0 0 22px rgb
 .xq.sel{background:rgba(24,240,255,.35)!important}
 .xq .pb{color:#ffffff;text-shadow:0 0 3px #000,0 2px 3px #000}.xq .pp{color:#ff3d5a;text-shadow:0 0 3px #000,0 2px 3px #000}
 .sg{display:grid;margin:0 auto;border:2px solid var(--cyan);border-radius:6px;overflow:hidden;width:100%;max-width:360px;aspect-ratio:1}
-.sg.s9{grid-template-columns:repeat(9,1fr)}.sg.s4{grid-template-columns:repeat(4,1fr);max-width:240px}
+.sg.s9{grid-template-columns:repeat(9,1fr)}.sg.s4{grid-template-columns:repeat(4,1fr);max-width:240px}.sg.s6{grid-template-columns:repeat(6,1fr);max-width:300px}.sg.s6 .sc{font-size:22px}.snum.n6{grid-template-columns:repeat(7,1fr)}
 .sc{border-right:1px solid #22303a;border-bottom:1px solid #22303a;font-weight:700;font-size:clamp(14px,4.6vw,20px);color:var(--cyan);padding:0}
 .sg.s4 .sc{font-size:24px}
 .sc.fixo{color:var(--txt);background:#121820}.sc.sel{background:rgba(24,240,255,.22)}.sc.err{color:var(--red)}
@@ -282,7 +282,7 @@ body.penal .fab{border-color:var(--red);color:var(--red);box-shadow:0 0 22px rgb
 /* encaixe: jogos da Arena nunca passam da altura da tela */
 .xb{max-width:min(360px,calc(var(--arH,600px) - 215px))}
 .sg.s9{max-width:min(360px,calc(var(--arH,600px) - 235px))}
-.sg.s4{max-width:min(240px,calc(var(--arH,600px) - 250px))}
+.sg.s4{max-width:min(240px,calc(var(--arH,600px) - 250px))}.sg.s6{max-width:min(300px,calc(var(--arH,600px) - 250px))}
 .mg{max-width:min(340px,calc(var(--arH,600px) - 200px))}
 .eg{max-width:min(250px,calc((var(--arH,600px) - 215px)*.58))}
 .sim-g{max-width:min(320px,calc(var(--arH,600px) - 215px))}
@@ -2554,14 +2554,38 @@ function cardXadrez(el,fim){
 
 /* ---------- Sudoku ---------- */
 function sudokuGerar(n,dicas){
-  const b=n===9?3:2,N=n*n,g=Array(N).fill(0);
+  const N=n*n,g=Array(N).fill(0),bh=n===9?3:2,bw=n===4?2:3;
   const ok=(g,i,v)=>{const r=Math.floor(i/n),c=i%n;for(let k=0;k<n;k++){if(g[r*n+k]===v||g[k*n+c]===v)return false}
-    const br=r-r%b,bc=c-c%(n===9?3:2);const bh=n===9?3:2,bw=n===9?3:2;for(let y=0;y<bh;y++)for(let x=0;x<bw;x++)if(g[(br+y)*n+bc+x]===v)return false;return true};
+    const br=r-r%bh,bc=c-c%bw;for(let y=0;y<bh;y++)for(let x=0;x<bw;x++)if(g[(br+y)*n+bc+x]===v)return false;return true};
   const encher=i=>{if(i===N)return true;for(const v of embaralhar([...Array(n)].map((_,k)=>k+1))){if(ok(g,i,v)){g[i]=v;if(encher(i+1))return true;g[i]=0}}return false};
   encher(0);const sol=g.slice();
   const contar=(h,lim)=>{const i=h.indexOf(0);if(i<0)return 1;let t=0;for(let v=1;v<=n&&t<lim;v++)if(ok(h,i,v)){h[i]=v;t+=contar(h,lim-t);h[i]=0}return t};
   const p=sol.slice();for(const i of embaralhar([...Array(N).keys()])){if(p.filter(Boolean).length<=dicas)break;const v=p[i];p[i]=0;if(contar(p.slice(),2)!==1)p[i]=v}
   return{p,sol};
+}
+function cardSudokuR(el,fim){
+  /* [tamanho, números já preenchidos, segundos (0 = sem tempo), erros permitidos (0 = à vontade)] — 4×4 nos níveis 1–8, 6×6 (blocos 2×3) nos 9–16 */
+  S.jg=S.jg||{};if(!S.jg.sudoku4){S.jg.sudoku4={nv:3,v:0,rec:3};salvar()}
+  const nv=jgNvCard('sudoku4'),[n,dicas,SEG,MAXE]=NV16(nv,[[4,10,0,0],[4,8,0,0],[4,7,0,0],[4,6,0,0],[4,5,45,3],[4,5,35,3],[4,4,30,2],[4,4,25,2],
+    [6,24,0,0],[6,21,0,3],[6,18,150,3],[6,16,130,2],[6,14,120,2],[6,13,105,2],[6,12,95,1],[6,11,85,1]]);
+  jgCab(el,'🔢','Sudoku Relâmpago '+n+'×'+n,nv,jgXP(nv));const J=el.querySelector('.jogo');
+  const {p,sol}=sudokuGerar(n,dicas),g=p.slice(),bw=n===4?2:3,bh=2;let cur=-1,erros=0,acabou=false,t0=0,tm;
+  const resta=()=>Math.max(0,SEG-(Date.now()-t0)/1000);
+  const perder=txt=>{acabou=true;clearInterval(tm);try{SFX.erro()}catch(e){}draw();J.querySelector('.ar-msg').innerHTML=txt;jgFim(fim,false,nv,.3)};
+  const info=()=>(MAXE?'Erros: '+erros+' de '+MAXE:'Erros: '+erros)+(SEG?' · ⏱ '+(t0?Math.ceil(resta()):SEG)+' s':'');
+  const draw=()=>{
+    J.innerHTML='<p class="ar-inst">Cada linha, coluna e bloco '+(n===6?'(2×3) ':'')+'com os números de 1 a '+n+', sem repetir.'+(SEG?' Tempo: <b class="gd">'+SEG+' s</b>.':'')+(MAXE?' Até <b class="rd">'+MAXE+' erro'+(MAXE>1?'s':'')+'</b>.':'')+'</p>'+
+      '<div class="sg s'+n+'">'+g.map((v,i)=>{const r=Math.floor(i/n),c=i%n;
+        return'<button class="sc'+(p[i]?' fixo':'')+(i===cur?' sel':'')+(v&&!p[i]&&v!==sol[i]?' err':'')+(c%bw===bw-1&&c<n-1?' br':'')+(r%bh===bh-1&&r<n-1?' bb':'')+'" data-i="'+i+'">'+(v||'')+'</button>'}).join('')+'</div>'+
+      '<div class="snum n'+n+'">'+[...Array(n)].map((_,k)=>'<button data-n="'+(k+1)+'">'+(k+1)+'</button>').join('')+'<button data-n="0">⌫</button></div><p class="ar-msg">'+info()+'</p>';
+    J.querySelectorAll('.sc').forEach(b=>b.onclick=()=>{if(acabou)return;const i=+b.dataset.i;if(p[i])return;cur=i;draw()});
+    J.querySelectorAll('.snum button').forEach(b=>b.onclick=()=>{if(acabou||cur<0)return;const v=+b.dataset.n;g[cur]=v;
+      if(v&&v!==sol[cur]){erros++;try{SFX.erro()}catch(e){}if(MAXE&&erros>MAXE)return perder('❌ <b class="rd">Passou de '+MAXE+' erro'+(MAXE>1?'s':'')+'.</b> Antes de escrever, confira a linha, a coluna e o bloco.')}
+      else if(v)try{SFX.certo()}catch(e){}
+      if(g.every((x,i)=>x===sol[i])){acabou=true;clearInterval(tm);draw();const s=jgSubir('sudoku4',JG_MAX);jgWin(J,'Resolvido'+(SEG?' em '+Math.round((Date.now()-t0)/1000)+' s':'')+(erros?' · '+erros+' erro(s)':' sem erros')+'!',s);jgFim(fim,true,nv,erros?1:1.2)}else draw()});
+  };
+  draw();
+  if(SEG)aoVer(el,()=>{if(t0||acabou)return;t0=Date.now();tm=setInterval(()=>{if(acabou||!J.isConnected){clearInterval(tm);return}if(resta()<=0)return perder('⏰ <b class="rd">O tempo acabou.</b>');const m=J.querySelector('.ar-msg');if(m)m.textContent=info()},500)});
 }
 function cardSudoku(el,fim,n){
   const nvL=n===9?logNivel():1,dicas=n===9?[56,50,44,38,32][nvL-1]:7,fx=n===9?(81-dicas)/45:1;
@@ -6922,7 +6946,7 @@ const ARENA_TIPOS={
   saber:{nome:'Conhecimento',ico:'📚',dif:'medio',xp:20,pilar:1,run:cardSaber},
   xadrez:{nome:'Xadrez',ico:'♞',dif:'facil',xp:50,pilar:1,run:cardXadrez},
   sudoku9:{nome:'Sudoku 9×9',ico:'🔢',dif:'dificil',xp:60,pilar:1,run:(e,f)=>cardSudoku(e,f,9)},
-  sudoku4:{nome:'Sudoku Relâmpago 4×4',ico:'🔢',dif:'facil',xp:10,pilar:1,run:(e,f)=>cardSudoku(e,f,4)},
+  sudoku4:{nome:'Sudoku Relâmpago',ico:'🔢',dif:'facil',xp:10,pilar:1,run:cardSudokuR},
   memoria:{nome:'Memória',ico:'🃏',dif:'medio',xp:20,pilar:1,run:cardMemoria},
   erros:{nome:'Jogo dos Erros',ico:'🔍',dif:'medio',xp:30||25,pilar:1,run:cardErros},
   logica:{nome:'Desafio de Lógica',ico:'🧩',dif:'medio',xp:60,pilar:1,run:cardLogica},
@@ -7420,7 +7444,7 @@ const TR_FAM=[
  ['Check-in','chk100','✅',['Vida em Dia (1 pilar)','Dois Pilares no Topo','Três Pilares no Topo','Quatro Pilares no Topo','Todos os Pilares no Topo'],'Ter o check-in com teto 100 em {n} pilar(es)',[1,2,3,4,5]]
 ];
 const TR_PILS=[['Físico','💪'],['Mente','🧠'],['Espírito','🧘'],['Recursos','💰'],['Comunidade','🤝']];
-const TR_JOGOS=[['engr','Engrenagens','⚙️'],['canos','Encanador','🚰'],['minado','Campo Minado','💣'],['estac','Saia do Estacionamento','🚗'],['hanoi','Hanói','🗼'],['luzes','Apague as Luzes','💡'],['desliza','Deslizante','🔢'],['labirinto','Labirinto','🌀'],['matriz','Matriz de Memória','🟦'],['memoria','Memória','🃏'],['schulte','Tabela de Schulte','🔟'],['senha','Senha Secreta','🔐'],['nono','Nonograma','⬛'],['soma','Soma Alvo','➕'],['conta','Conta Exata','🧮'],['emojis','Equação de Emojis','😀'],['seqnum','Sequência','📈'],['robo','Robô','🤖'],['magico','Quadrado Mágico','✨'],['bolas','Bolas nos Tubos','🧪'],['balanca','Balança','⚖️'],['quem','Quem é Quem','🕵️'],['nim','Nim','🪙'],['travessia','Travessia do Rio','⛵'],['matnum','Matriz Numérica','🔣'],['jarras',"Jarras d'Água",'🫙'],['figuras','Conte as Figuras','🔺'],['verdade','Verdade ou Mentira','🎭'],['bandeiras','Bandeiras','🏳️'],['mapa','Mapa-múndi','🗺️'],['stroop','Stroop','🎨'],['digitos','Dígitos','🔢'],['caca','Caça-palavras','🔤'],['erros','Jogo dos Erros','🔍'],['dicas','Adivinhe a Palavra','💡']];
+const TR_JOGOS=[['sudoku4','Sudoku Relâmpago','🔢'],['engr','Engrenagens','⚙️'],['canos','Encanador','🚰'],['minado','Campo Minado','💣'],['estac','Saia do Estacionamento','🚗'],['hanoi','Hanói','🗼'],['luzes','Apague as Luzes','💡'],['desliza','Deslizante','🔢'],['labirinto','Labirinto','🌀'],['matriz','Matriz de Memória','🟦'],['memoria','Memória','🃏'],['schulte','Tabela de Schulte','🔟'],['senha','Senha Secreta','🔐'],['nono','Nonograma','⬛'],['soma','Soma Alvo','➕'],['conta','Conta Exata','🧮'],['emojis','Equação de Emojis','😀'],['seqnum','Sequência','📈'],['robo','Robô','🤖'],['magico','Quadrado Mágico','✨'],['bolas','Bolas nos Tubos','🧪'],['balanca','Balança','⚖️'],['quem','Quem é Quem','🕵️'],['nim','Nim','🪙'],['travessia','Travessia do Rio','⛵'],['matnum','Matriz Numérica','🔣'],['jarras',"Jarras d'Água",'🫙'],['figuras','Conte as Figuras','🔺'],['verdade','Verdade ou Mentira','🎭'],['bandeiras','Bandeiras','🏳️'],['mapa','Mapa-múndi','🗺️'],['stroop','Stroop','🎨'],['digitos','Dígitos','🔢'],['caca','Caça-palavras','🔤'],['erros','Jogo dos Erros','🔍'],['dicas','Adivinhe a Palavra','💡']];
 const TR_MAT=[['men','Saúde Mental','🌿'],['fin','Finanças','💰'],['mat','Matemática','➗'],['geo','Geografia','🌎'],['his','História','🏛️'],['cie','Ciências','🔬'],['por','Português','📝']];
 function trGerar(){const L=[];
   TR_FAM.forEach(([cat,k,ico,nomes,desc,metas])=>metas.forEach((n,i)=>L.push({id:'t_'+k+'_'+n,cat,ico,nome:nomes[i]||nomes[nomes.length-1]+' '+(i+1),desc:desc.replace('{n}',n.toLocaleString('pt-BR')),val:TRV[k],alvo:n})));
