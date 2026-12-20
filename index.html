@@ -573,6 +573,7 @@ body.duo-on{overflow:hidden}
 .es-v.arr{z-index:3;filter:drop-shadow(0 6px 8px rgba(0,0,0,.35))}
 .es-a{filter:drop-shadow(0 0 6px rgba(230,57,70,.6))}
 .ar-dest{font-size:11.5px;font-weight:800;letter-spacing:.04em;color:#b7791f;background:rgba(245,197,66,.15);border:1px solid rgba(245,197,66,.45);border-radius:8px;padding:4px 8px;margin:-2px 0 8px;display:inline-block}
+.vz{margin-top:10px;padding:8px;border-radius:12px;background:#fff;border:1px solid var(--line)}.vz-cap{font-size:13.5px;line-height:1.5;margin-top:6px;color:var(--ink,#1d2b36)}
 </style>
 </head>
 <body class="scan">
@@ -7099,6 +7100,77 @@ const COMO={
  duelo:COMO_QUIZ
 };
 COMO.dinmito=COMO.mito;
+/* =====================================================================
+   🖼️ EXPLICAÇÃO EM IMAGEM — desenha a ideia da pergunta (geometria, relógio, frações, %)
+   ===================================================================== */
+const VZ={c:'#2a9d8f',a:'#e0a030',r:'#e63946',t:'#1d2b36',f:'rgba(42,157,143,.15)'};
+const vzSvg=(w,h,inner,cap)=>'<div class="vz"><svg viewBox="0 0 '+w+' '+h+'" style="width:100%;max-height:230px">'+inner+'</svg>'+(cap?'<div class="vz-cap">'+cap+'</div>':'')+'</div>';
+const vzTxt=(x,y,t,o)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" dominant-baseline="middle" font-size="'+((o&&o.s)||14)+'" font-weight="'+((o&&o.w)||700)+'" fill="'+((o&&o.c)||VZ.t)+'">'+t+'</text>';
+const vzPoli=(n,cx,cy,R)=>[...Array(n)].map((_,i)=>{const a=-Math.PI/2+i*2*Math.PI/n;return[cx+R*Math.cos(a),cy+R*Math.sin(a)]});
+const VZ_POL={'triângulo':3,'quadrado':4,'quadrilátero':4,'pentágono':5,'hexágono':6,'heptágono':7,'octógono':8,'octágono':8,'eneágono':9,'decágono':10,'dodecágono':12};
+function vzLados(q){const m=q.match(/(\d+)\s*lados/);if(m&&+m[1]>=3&&+m[1]<=20)return+m[1];for(const k in VZ_POL)if(q.toLowerCase().includes(k))return VZ_POL[k];return 0}
+function erroVisual(q){if(!q)return'';const Q=q.toLowerCase();let m;
+  // diagonais de um polígono
+  if(/diagona/.test(Q)&&!/quadrado.*triângulo|triângulos se formam|estrela/.test(Q)){const n=vzLados(Q);if(n>=4&&n<=14){const P=vzPoli(n,150,105,88);let d='';
+      for(let i=0;i<n;i++)for(let j=i+2;j<n;j++){if(i===0&&j===n-1)continue;d+='<line x1="'+P[i][0]+'" y1="'+P[i][1]+'" x2="'+P[j][0]+'" y2="'+P[j][1]+'" stroke="'+(i===0?VZ.a:VZ.c)+'" stroke-width="'+(i===0?2.6:1.3)+'" opacity="'+(i===0?1:.55)+'"/>'}
+      return vzSvg(300,210,'<polygon points="'+P.map(p=>p.join(',')).join(' ')+'" fill="'+VZ.f+'" stroke="'+VZ.t+'" stroke-width="2.5"/>'+d+P.map((p,i)=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(i===0?6:4)+'" fill="'+(i===0?VZ.a:VZ.t)+'"/>').join(''),
+        'Do vértice laranja saem <b>'+(n-3)+'</b> diagonais (ele não liga em si nem nos 2 vizinhos). '+n+' vértices × '+(n-3)+' = '+n*(n-3)+', mas cada diagonal foi contada 2 vezes: '+n*(n-3)+' ÷ 2 = <b>'+n*(n-3)/2+'</b>.')}}
+  // soma dos ângulos internos de um polígono
+  if(/ângulos internos/.test(Q)){const n=vzLados(Q)||3;if(n>=3&&n<=12){const P=vzPoli(n,150,105,88);let t='';for(let j=2;j<n-1;j++)t+='<line x1="'+P[0][0]+'" y1="'+P[0][1]+'" x2="'+P[j][0]+'" y2="'+P[j][1]+'" stroke="'+VZ.a+'" stroke-width="2.4" stroke-dasharray="6 4"/>';
+      return vzSvg(300,210,'<polygon points="'+P.map(p=>p.join(',')).join(' ')+'" fill="'+VZ.f+'" stroke="'+VZ.t+'" stroke-width="2.5"/>'+t+P.map(p=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4" fill="'+VZ.t+'"/>').join(''),
+        n===3?'Recorte as 3 pontas de um triângulo e junte: elas formam uma linha reta, que tem <b>180°</b>.':'De um vértice dá para dividir o polígono em <b>'+(n-2)+' triângulos</b>. Cada triângulo soma 180°: '+(n-2)+' × 180° = <b>'+(n-2)*180+'°</b>.')}}
+  // triângulo com dois ângulos dados
+  if((m=Q.match(/ângulos de (\d+)°? e (\d+)°/))){const a=+m[1],b=+m[2],c=180-a-b;
+    return vzSvg(300,200,'<polygon points="40,170 260,170 120,30" fill="'+VZ.f+'" stroke="'+VZ.t+'" stroke-width="2.5"/>'+vzTxt(70,155,a+'°',{c:VZ.c})+vzTxt(228,155,b+'°',{c:VZ.c})+vzTxt(122,62,c>0?'?':'',{c:VZ.r,s:18}),
+      'Os 3 ângulos de qualquer triângulo somam 180°: 180° − '+a+'° − '+b+'° = <b>'+c+'°</b>.')}
+  // Pitágoras
+  if((m=Q.match(/catetos (?:medem )?(\d+) e (\d+)/))){const a=+m[1],b=+m[2],h=Math.sqrt(a*a+b*b),k=150/Math.max(a,b),W=b*k,H=a*k;
+    return vzSvg(300,210,'<polygon points="60,'+(185)+' '+(60+W)+',185 60,'+(185-H)+'" fill="'+VZ.f+'" stroke="'+VZ.t+'" stroke-width="2.5"/><rect x="60" y="173" width="12" height="12" fill="none" stroke="'+VZ.t+'"/>'+
+      vzTxt(40,185-H/2,a,{c:VZ.c,s:16})+vzTxt(60+W/2,200,b,{c:VZ.c,s:16})+vzTxt(60+W/2+18,185-H/2-12,'?',{c:VZ.r,s:20}),
+      'Pitágoras: hipotenusa² = cateto² + cateto². '+a+'² + '+b+'² = '+a*a+' + '+b*b+' = '+(a*a+b*b)+'. A raiz de '+(a*a+b*b)+' é <b>'+(+h.toFixed(2)).toString().replace('.',',')+'</b>.')}
+  // relógio
+  if(/ponteiro/.test(Q)&&(m=Q.match(/(\d{1,2})\s*h\s*(\d{2})?|(\d{1,2}):(\d{2})/))){const h=+(m[1]||m[3]),mi=+(m[2]||m[4]||0);if(h<=24&&mi<60){
+    const aH=(h%12)*30+mi*.5,aM=mi*6;let d=Math.abs(aH-aM);d=Math.min(d,360-d);const cx=150,cy=105,R=85,pt=(a,r)=>[cx+r*Math.sin(a*Math.PI/180),cy-r*Math.cos(a*Math.PI/180)];
+    let marc='';for(let i=0;i<12;i++){const [x1,y1]=pt(i*30,R-4),[x2,y2]=pt(i*30,R-14);marc+='<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+VZ.t+'" stroke-width="'+(i%3?1.5:3)+'"/>'+vzTxt(...pt(i*30,R-26),i||12,{s:11,w:600})}
+    const [hx,hy]=pt(aH,48),[mx,my]=pt(aM,70);
+    return vzSvg(300,210,'<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="#fff" stroke="'+VZ.t+'" stroke-width="3"/>'+marc+'<line x1="'+cx+'" y1="'+cy+'" x2="'+hx+'" y2="'+hy+'" stroke="'+VZ.a+'" stroke-width="6" stroke-linecap="round"/><line x1="'+cx+'" y1="'+cy+'" x2="'+mx+'" y2="'+my+'" stroke="'+VZ.c+'" stroke-width="4" stroke-linecap="round"/><circle cx="'+cx+'" cy="'+cy+'" r="5" fill="'+VZ.t+'"/>',
+      'O relógio tem 360° e 12 números: <b>30° entre cada número</b>. O ponteiro dos minutos anda 6° por minuto; o das horas anda 0,5° por minuto'+(mi?' (às '+h+'h'+String(mi).padStart(2,'0')+', ele já saiu do '+(h%12||12)+')':'')+'. Diferença entre eles: <b>'+(+d.toFixed(1)).toString().replace('.',',')+'°</b>.')}}
+  // quadrado / retângulo / círculo com medidas
+  if((m=Q.match(/círculo de raio (\d+)/))){const r=+m[1];return vzSvg(300,200,'<circle cx="150" cy="100" r="80" fill="'+VZ.f+'" stroke="'+VZ.t+'" stroke-width="2.5"/><line x1="150" y1="100" x2="230" y2="100" stroke="'+VZ.a+'" stroke-width="3"/><circle cx="150" cy="100" r="4" fill="'+VZ.t+'"/>'+vzTxt(190,88,'r = '+r,{c:VZ.a}),
+    'Área do círculo = π × r × r = 3,14 × '+r+' × '+r+' = <b>'+(+(3.14*r*r).toFixed(2)).toString().replace('.',',')+'</b>. Comprimento da volta = 2 × π × r.')}
+  if((m=Q.match(/quadrado de lado (\d+)/))){const l=+m[1];return vzQuad(l,l,Q)}
+  if((m=Q.match(/retângulo (?:mede |de |com )?(\d+)\s*(?:cm|m)?\s*(?:por|x|×)\s*(\d+)/))){return vzQuad(+m[1],+m[2],Q)}
+  // cubo
+  if(/cubo/.test(Q)&&/(vértice|face|aresta)/.test(Q)){const A=[[60,80],[180,80],[180,190],[60,190]],o=[55,-45],B=A.map(([x,y])=>[x+o[0],y+o[1]]);
+    const ln=(p,q,c,w,da)=>'<line x1="'+p[0]+'" y1="'+p[1]+'" x2="'+q[0]+'" y2="'+q[1]+'" stroke="'+c+'" stroke-width="'+w+'"'+(da?' stroke-dasharray="5 4"':'')+'/>';
+    let g='<polygon points="'+A.map(p=>p.join(',')).join(' ')+'" fill="'+VZ.f+'" stroke="'+VZ.t+'" stroke-width="2.5"/>';
+    [[0,1],[1,2]].forEach(([i,j])=>{g+=ln(B[i],B[j],VZ.t,2.5)});g+=ln(B[2],B[3],VZ.t,1.5,1)+ln(B[3],B[0],VZ.t,2.5);[0,1,2].forEach(i=>g+=ln(A[i],B[i],VZ.t,2.5));g+=ln(A[3],B[3],VZ.t,1.5,1);
+    const vs=/vértice/.test(Q);if(vs)A.concat(B).forEach(p=>g+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="6" fill="'+VZ.a+'"/>');
+    return vzSvg(300,210,g,/vértice/.test(Q)?'4 cantos na frente + 4 atrás = <b>8 vértices</b>.':/aresta/.test(Q)?'4 arestas na frente + 4 atrás + 4 ligando as duas = <b>12 arestas</b>.':'Frente, trás, cima, baixo, esquerda e direita = <b>6 faces</b>.')}
+  // dois dados
+  if(/dois dados/.test(Q)){let g='';for(let i=0;i<6;i++)for(let j=0;j<6;j++){const hit=/6 nos dois|dois 6|duplo 6/.test(Q)?(i===5&&j===5):/soma/.test(Q)&&(m=Q.match(/soma (?:dar |igual a |)?(\d+)/))?(i+j+2===+m[1]):false;
+      g+='<rect x="'+(60+j*30)+'" y="'+(15+i*30)+'" width="27" height="27" rx="4" fill="'+(hit?VZ.a:VZ.f)+'" stroke="'+VZ.c+'"/>'+vzTxt(73+j*30,29+i*30,(i+1)+''+(j+1),{s:10,w:600})}
+    return vzSvg(300,200,g,'Dois dados formam <b>6 × 6 = 36</b> resultados igualmente prováveis. Conte os quadrados que servem e divida por 36.')}
+  // porcentagem de um valor
+  if((m=Q.match(/(\d+(?:,\d+)?)\s?% de (?:r\$ ?)?(\d[\d.]*)/))){const p=parseFloat(m[1].replace(',','.')),v=parseFloat(m[2].replace(/\./g,''));if(p>0&&p<=100&&v>0){let g='';
+    for(let i=0;i<10;i++){const cheio=Math.min(1,Math.max(0,p/10-i));g+='<rect x="'+(20+i*26)+'" y="60" width="24" height="60" rx="3" fill="'+VZ.f+'" stroke="'+VZ.c+'"/>'+(cheio?'<rect x="'+(20+i*26)+'" y="60" width="'+(24*cheio)+'" height="60" rx="3" fill="'+VZ.a+'"/>':'')}
+    const r=v*p/100;return vzSvg(300,170,g+vzTxt(150,40,'100% = '+v.toLocaleString('pt-BR'),{s:13})+vzTxt(150,140,'cada barrinha = 10% = '+(v/10).toLocaleString('pt-BR'),{s:12,w:600}),
+      p+'% de '+v.toLocaleString('pt-BR')+' = '+v.toLocaleString('pt-BR')+' × '+p+' ÷ 100 = <b>'+r.toLocaleString('pt-BR')+'</b>. Dica: ache primeiro 10% (dividindo por 10) e use para montar o resto.')}}
+  // fração a/b
+  if((m=Q.match(/\b(\d{1,2})\/(\d{1,2})\b/))){const a=+m[1],b=+m[2];if(b>=2&&b<=12&&a<=b){let g='';const w=260/b;
+    for(let i=0;i<b;i++)g+='<rect x="'+(20+i*w)+'" y="60" width="'+(w-3)+'" height="60" rx="4" fill="'+(i<a?VZ.a:VZ.f)+'" stroke="'+VZ.c+'"/>';
+    return vzSvg(300,170,g+vzTxt(150,40,a+'/'+b,{s:20})+vzTxt(150,140,'o inteiro dividido em '+b+' partes iguais, '+a+' pintada'+(a>1?'s':''),{s:12,w:600}),
+      a+'/'+b+' = '+a+' ÷ '+b+' = <b>'+(+(a/b).toFixed(3)).toString().replace('.',',')+'</b> = '+(+(a/b*100).toFixed(1)).toString().replace('.',',')+'%.')}}
+  // quantos lados
+  if(/quantos lados/.test(Q)){const n=vzLados(Q);if(n>=3){const P=vzPoli(n,150,105,85);return vzSvg(300,210,'<polygon points="'+P.map(p=>p.join(',')).join(' ')+'" fill="'+VZ.f+'" stroke="'+VZ.t+'" stroke-width="3"/>'+P.map((p,i)=>{const q=P[(i+1)%n];return vzTxt((p[0]+q[0])/2*1.12-150*.12,(p[1]+q[1])/2*1.12-105*.12,i+1,{c:VZ.a,s:15})}).join(''),'<b>'+n+' lados</b>.')}}
+  // diagonal no quadrado
+  if(/diagonal num quadrado|diagonal em um quadrado/.test(Q))return vzSvg(300,200,'<rect x="80" y="20" width="160" height="160" fill="'+VZ.f+'" stroke="'+VZ.t+'" stroke-width="2.5"/><line x1="80" y1="180" x2="240" y2="20" stroke="'+VZ.a+'" stroke-width="3"/>'+vzTxt(187,130,'1',{c:VZ.a,s:22})+vzTxt(133,70,'2',{c:VZ.a,s:22}),'A diagonal corta o quadrado em <b>2 triângulos</b> iguais.');
+  return''}
+function vzQuad(a,b,Q){const k=Math.min(220/a,150/b),W=a*k,H=b*k,x0=150-W/2,y0=100-H/2;let g='';
+  if(/área/.test(Q)&&a*b<=100){for(let i=1;i<a;i++)g+='<line x1="'+(x0+i*k)+'" y1="'+y0+'" x2="'+(x0+i*k)+'" y2="'+(y0+H)+'" stroke="'+VZ.c+'" opacity=".45"/>';for(let j=1;j<b;j++)g+='<line x1="'+x0+'" y1="'+(y0+j*k)+'" x2="'+(x0+W)+'" y2="'+(y0+j*k)+'" stroke="'+VZ.c+'" opacity=".45"/>'}
+  const per=/perímetro/.test(Q)&&!/área/.test(Q);
+  return vzSvg(300,210,'<rect x="'+x0+'" y="'+y0+'" width="'+W+'" height="'+H+'" fill="'+VZ.f+'" stroke="'+(per?VZ.a:VZ.t)+'" stroke-width="'+(per?4:2.5)+'"/>'+g+vzTxt(150,y0-10,a,{c:VZ.c,s:16})+vzTxt(x0-14,100,b,{c:VZ.c,s:16}),
+    per?'Perímetro é a volta toda: '+a+' + '+b+' + '+a+' + '+b+' = <b>'+(2*a+2*b)+'</b>.':'Área é quantos quadradinhos cabem dentro: '+a+' × '+b+' = <b>'+a*b+'</b>.'+(/perímetro/.test(Q)?' Perímetro (a volta toda) = '+(2*a+2*b)+'.':''))}
 function erroSnap(J){if(!J)return null;const w=J.querySelector('.ar-op.err,.qbtn.red,.mv-b button.err');if(!w)return null;
   const q=J.querySelector('.mv-q,.card,.ar-q');const mvB=w.closest('.mv-b');const c=mvB?{innerText:w.dataset.v==='1'?'❌ MITO':'✅ VERDADE'}:J.querySelector('.ok:not(.err),.sel');const m=J.querySelector('.ar-msg');
   const limpa=h=>(h||'').replace(/<button[\s\S]*?<\/button>/g,'').replace(/Deslize para ver a explicação ↓/g,'').replace(/^\s*💡\s*/,'').trim();
@@ -7112,7 +7184,7 @@ function erroAbrir(el,tipo){const T=ARENA_TIPOS[tipo]||{nome:'Desafio',ico:'🔍
   const nome=(el.querySelector('.ar-nome')||{}).textContent||T.nome;
   let h='<h3 class="cy">🔍 ENTENDER O ERRO</h3><p class="mut" style="font-size:13.5px;margin:-4px 0 12px">'+esc(nome)+'</p>';
   if(L.length){h+='<div class="h rd" style="font-size:12px;letter-spacing:.1em;margin-bottom:6px">❌ ONDE VOCÊ ERROU</div>'+L.map(x=>'<div class="card" style="margin-bottom:10px;font-size:14.5px;line-height:1.5">'+(x.q?'<div style="font-weight:700;margin-bottom:6px">'+esc(x.q)+'</div>':'')+
-      '<div class="rd">✗ Você marcou: <b>'+esc(x.sua)+'</b></div>'+(x.certa?'<div class="cy">✓ Certo: <b>'+esc(x.certa)+'</b></div>':'')+(x.ex?'<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">💡 '+x.ex+'</div>':'')+'</div>').join('')}
+      '<div class="rd">✗ Você marcou: <b>'+esc(x.sua)+'</b></div>'+(x.certa?'<div class="cy">✓ Certo: <b>'+esc(x.certa)+'</b></div>':'')+(x.ex?'<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">💡 '+x.ex+'</div>':'')+(()=>{try{return erroVisual(x.q)}catch(e){return''}})()+'</div>').join('')}
   else if(msgs.length)h+='<div class="h rd" style="font-size:12px;letter-spacing:.1em;margin-bottom:6px">❌ O QUE ACONTECEU</div><div class="card" style="margin-bottom:10px;font-size:14.5px;line-height:1.5">'+msgs[msgs.length-1]+'</div>';
   const C=!L.length&&COMO[tipo]&&COMO[tipo]!==COMO_QUIZ&&COMO[tipo]!==COMO.mito?COMO[tipo]:null;
   if(C)h+='<div class="h gd" style="font-size:12px;letter-spacing:.1em;margin:4px 0 6px">🧩 COMO FUNCIONA ESTE JOGO</div><ol style="padding-left:20px;font-size:14.5px;line-height:1.55;margin-bottom:14px">'+C.map(t=>'<li style="margin-bottom:6px">'+t+'</li>').join('')+'</ol>';
