@@ -3226,7 +3226,7 @@ const SOCORRO=[
 ['Pessoa em crise de asma com bombinha. Como ajudar?','Ajudar a usar a bombinha e mantê-la sentada e calma',['Deitar de barriga para cima','Dar água gelada rapidamente','Fazê-la correr para respirar melhor'],'Se não melhorar, chame o 192.'],
 ['Insolação (calor extremo, pele quente, tontura): primeira atitude?','Levar para a sombra, refrescar o corpo e chamar ajuda se piorar',['Colocar cobertor','Dar café','Deixar no sol para suar']]];
 /* entre perguntas: botão PRÓXIMA que volta a tela para o topo do cartão; na última, termina direto (sem botão) */
-function arProx(J,ultima,go){if(ultima){go();return}
+function arProx(J,ultima,go){try{const c=J.closest('.ar-card');if(c)erroGuardar(c,J)}catch(e){}if(ultima){go();return}
   const m=J.querySelector('.ar-msg');if(!m){go();return}m.insertAdjacentHTML('beforeend','<br><button class="btn" data-nx style="margin-top:10px">PRÓXIMA ▸</button>');
   m.querySelector('[data-nx]').onclick=()=>{go();const c=J.closest('.ar-card');if(c)try{c.scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}}}
 /* ---------- Ações reais (Espírito, Recursos, Comunidade) ----------
@@ -4304,7 +4304,7 @@ function cardSaber(el,fim){
   el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{if(acabou)return;acabou=true;const ok=+b.dataset.k===q[2],sb=saber(m),nvA=saberNivel(m);
     sb.vistos.push(nv+'-'+i);ok?sb.ac++:sb.er++;
     el.querySelectorAll('[data-k]').forEach(x=>{if(+x.dataset.k===q[2])x.classList.add('sel')});
-    if(!ok){b.classList.add('red');try{SFX.erro()}catch(e){}}
+    if(!ok){b.classList.add('red');try{SFX.erro()}catch(e){}el._erros=[{q:q[0],sua:q[1][+b.dataset.k],certa:q[1][q[2]],ex:q[3]||''}]}
     el.querySelector('.ar-msg').innerHTML=(ok?'<b class="cy">Correto!</b>':'<b class="rd">Resposta: '+q[1][q[2]]+'</b>')+' <span class="mut">Deslize para ver a explicação ↓</span>';
     // card de explicação logo abaixo
     const ex=document.createElement('section');ex.className='ar-card ar-aula';
@@ -7037,6 +7037,79 @@ const ARENA_ORDEM=['saber','logica','livro','memoria','saber','idioma','alvos','
 let arenaN=0,arenaUlt=[];
 /* só fala/toca quando o card está na tela (os próximos cards são preparados antes, fora da tela) */
 const arObs='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{const el=e.target;if(e.isIntersecting&&e.intersectionRatio>=.6){el._visivel=true;if(el._aoVer){const f=el._aoVer;el._aoVer=null;setTimeout(f,350)}}else if(el._visivel&&(!e.isIntersecting||e.intersectionRatio<.3)){el._visivel=false;try{speechSynthesis.cancel()}catch(x){}}}),{threshold:[0,.3,.6]}):null;
+/* =====================================================================
+   🔍 ENTENDER O ERRO — explica o que deu errado e como resolver da próxima vez
+   ===================================================================== */
+const COMO_QUIZ=['Leia a pergunta inteira e ache a palavra-chave (ex.: "não", "sempre", "principal").','Elimine primeiro as alternativas que você tem certeza de que estão erradas.','Desconfie de alternativas com "sempre", "nunca" e "todos": costumam ser exageros.','Leia a explicação com calma: essa ideia pode aparecer de novo em outra pergunta.'];
+const COMO={
+ logica:['Leia duas vezes e anote os números ou as condições do problema.','Não responda pelo "primeiro palpite": confira a resposta voltando ao enunciado.','Em sequências, compare a diferença entre os termos (soma, multiplicação, alternância).','Em pegadinhas, pergunte: "o que exatamente está sendo perguntado?"'],
+ xadrez:['Antes de mover, olhe todos os xeques, capturas e ameaças possíveis (nessa ordem).','Veja para quais casas o rei adversário pode fugir: o mate fecha todas elas.','Confira se a peça que dá o xeque pode ser capturada ou bloqueada.','No mate em 2, o primeiro lance pode ser silencioso: ele tira as fugas do rei.'],
+ sudoku9:['Comece pelas linhas, colunas e blocos que têm mais números preenchidos.','Para cada casa vazia, elimine os números que já aparecem na linha, coluna e bloco.','Procure números que só cabem em uma casa dentro de um bloco.','Só escreva quando tiver certeza: chute gera erro em cadeia.'],
+ sudoku4:['Comece pelas linhas, colunas e blocos com mais números prontos.','Em cada casa vazia, elimine o que já aparece na linha, na coluna e no bloco.','Se só sobrar um número possível, é ele.','No 6×6, os blocos têm 2 linhas e 3 colunas: confira o bloco certo.'],
+ memoria:['Diga os nomes das figuras mentalmente enquanto vira as cartas.','Memorize por posição: "canto de cima, terceira da esquerda".','Ao virar uma carta nova, procure primeiro o par dela antes de arriscar outra.'],
+ erros:['Divida a imagem em partes (cima, meio, baixo) e compare parte por parte.','Olhe cores, tamanhos e objetos que faltam ou sobram.','Compare as bordas e os cantos: é onde mais escapa.'],
+ hanoi:['Para mover uma torre de n discos, mova antes a torre de n−1 para o pino auxiliar.','O disco menor se move a cada dois lances, sempre no mesmo sentido.','Nunca coloque um disco maior sobre um menor.','O mínimo de movimentos é 2ⁿ − 1 (3 discos = 7 movimentos).'],
+ luzes:['Tocar duas vezes no mesmo botão desfaz o efeito: cada botão só precisa de 0 ou 1 toque.','Resolva linha por linha: apague a linha de cima tocando nas casas logo abaixo dela.','A ordem dos toques não importa, só quais botões você tocou.'],
+ desliza:['Coloque primeiro a linha de cima, depois a coluna da esquerda.','Monte as duas últimas peças de cada linha juntas, girando-as no lugar.','Não desfaça o que já está pronto: trabalhe só na parte que falta.'],
+ labirinto:['Olhe o caminho de trás para frente: da saída até o começo.','Elimine becos sem saída com o olhar antes de mover.','Em labirintos simples, seguir sempre a mesma parede leva à saída.'],
+ matriz:['Agrupe as casas acesas em formas (linha, L, quadrado).','Diga a posição em voz baixa: "primeira linha, segunda e quarta".','Não tente lembrar casa por casa: lembre o desenho.'],
+ schulte:['Fixe o olhar no centro da tabela e use a visão periférica.','Enquanto toca um número, já procure o próximo.','Não leia todos os números: procure só o que vem a seguir.'],
+ senha:['Use os primeiros palpites para descobrir quais cores existem na senha.','Troque uma coisa por vez para saber o que mudou o resultado.','Anote mentalmente as posições já descartadas para cada cor.'],
+ nono:['Comece pelas linhas e colunas com números grandes: algumas casas são obrigatórias.','Se a soma dos blocos + espaços entre eles = tamanho da linha, ela está decidida.','Marque com X as casas que com certeza ficam vazias.'],
+ soma:['Comece pelos números maiores e veja quanto falta para o alvo.','Se passar do alvo, troque um número grande por um menor.','Procure pares que somam valores redondos (10, 20).'],
+ conta:['Comece pela operação que chega mais perto do alvo (multiplicação).','Depois ajuste a diferença com soma ou subtração.','Faça a conta de trás para frente: o que falta para chegar ao alvo?'],
+ emojis:['Resolva primeiro a linha que tem um emoji só (ex.: 🍎+🍎+🍎=30).','Substitua o valor descoberto nas outras linhas.','Na última linha, atenção à ordem: multiplicação antes de soma.'],
+ seqnum:['Calcule a diferença entre cada termo e o seguinte.','Se as diferenças mudam, veja se elas também formam uma sequência.','Teste multiplicação, quadrados e alternância entre duas regras.'],
+ robo:['Simule o caminho passo a passo, com o dedo, antes de rodar.','Lembre que "virar" muda a direção, mas não anda.','Conte as casas: um erro de uma casa estraga o resto do caminho.'],
+ magico:['Calcule primeiro a soma mágica: todas as linhas, colunas e diagonais somam o mesmo.','Preencha primeiro as linhas que já têm dois números.','O centro é peça-chave: participa de 4 somas.'],
+ bolas:['Use o tubo vazio como "estacionamento" temporário.','Antes de mover, pense em qual cor vai fechar um tubo primeiro.','Evite enterrar uma bola debaixo de outra cor sem necessidade.'],
+ balanca:['Compare os pesos par a par, seguindo as balanças.','Se A > B e B > C, então A > C: monte a ordem completa.','Escreva a ordem do mais pesado ao mais leve antes de responder.'],
+ quem:['Liste as pistas e comece pelas que dão certeza ("Ana não é médica").','Elimine possibilidades numa tabela mental de pessoa × característica.','Quando sobrar só uma opção para alguém, use isso nas outras pistas.'],
+ nim:['Deixe para o adversário uma quantidade que seja múltiplo de (máximo + 1).','Ex.: tirando de 1 a 3 palitos, deixe sempre 4, 8, 12… para ele.','Se o adversário já estiver nessa posição, tire o mínimo e espere o erro dele.'],
+ travessia:['Nunca deixe juntos, sem você, os pares que se comem.','Às vezes é preciso voltar com alguém para o lado de origem.','Pense de trás para frente: como deve ficar a última viagem?'],
+ verdade:['Suponha que a primeira pessoa fala a verdade e veja se tudo combina.','Se aparecer contradição, ela mente: troque e confira de novo.','Quem acusa outro de mentir sempre é do tipo oposto ao dele.'],
+ jarras:['Encher, esvaziar e passar de uma para outra são os únicos movimentos.','Encher a jarra grande e passar para a pequena deixa a diferença na grande.','Repita o ciclo encher → passar → esvaziar a pequena até chegar ao valor.'],
+ engr:['Engrenagens encostadas giram em sentidos opostos: troque o sentido a cada encontro.','Três engrenagens encostadas em triângulo travam: nenhuma gira.','Voltas × dentes é igual nas duas que se encostam. Duplas no mesmo eixo dão as mesmas voltas.'],
+ canos:['Comece pela torneira e pelo ralo: eles só aceitam poucas posições.','Peças retas só têm 2 posições; curvas têm 4.','Use as bordas: canos que apontam para fora da grade estão errados.'],
+ minado:['Um número igual ao de casas fechadas em volta: todas são bombas.','Um número cujas bombas já estão todas marcadas: as outras casas são seguras.','Compare dois números vizinhos: a diferença entre eles revela casas.'],
+ estac:['Descubra primeiro qual carro bloqueia o vermelho.','Depois veja o que impede esse carro de sair do caminho, e assim por diante.','Às vezes é preciso mover um carro para longe antes de abrir espaço.'],
+ figuras:['Conte por tipo: primeiro todos os de um formato, depois os outros.','Varra a imagem em linhas, da esquerda para a direita.','Cuidado com figuras parecidas (cor ou tamanho diferente).'],
+ matnum:['Veja se as linhas somam, multiplicam ou seguem uma sequência.','Teste a regra em todas as linhas completas antes de responder.','Compare também as colunas: a regra pode estar nelas.'],
+ bandeiras:['Repare nas cores, nos símbolos (estrela, lua, sol) e na disposição das faixas.','Países vizinhos costumam ter bandeiras parecidas: procure o detalhe que muda.','Revise as bandeiras que você errou: elas voltam em outras rodadas.'],
+ mapa:['Use pontos de referência: oceanos, Linha do Equador e países grandes.','Lembre dos vizinhos: localize um país conhecido e ache o outro ao lado.','Formatos marcantes ajudam: Itália (bota), Chile (faixa fina).'],
+ stroop:['Responda a COR da tinta, não a palavra escrita.','Desfoque um pouco o olhar para ver só a cor.','Vá um pouco mais devagar no início: a precisão vem antes da velocidade.'],
+ digitos:['Agrupe os números em blocos de 2 ou 3 (como telefone: 47-82-91).','Repita mentalmente a sequência enquanto ela aparece.','Crie associações: 1-9-8-0 vira "o ano 1980".'],
+ caca:['Procure a primeira letra da palavra e depois olhe as 8 direções em volta.','Letras raras (Z, X, Q) são fáceis de achar: comece pelas palavras com elas.','As palavras podem estar de trás para frente e na diagonal.'],
+ dicas:['Use primeiro a categoria e o número de letras para limitar as opções.','Pense em palavras do tema antes de ler a próxima dica.','Se travar, peça mais uma dica: ganha menos XP, mas aprende a palavra.'],
+ alvos:['Mantenha o olhar no centro da área: a visão periférica pega os alvos.','Nas fases de cor, leia a regra toda vez que ela mudar.','Precisão primeiro: tocar em bomba ou cor errada tira ponto.'],
+ reacao:['Relaxe o dedo perto da tela, sem encostar.','Não tente adivinhar o momento: tocar antes do verde queima a rodada.','Nas fases com iscas, espere a cor certa; nas de alvo, mire antes de tocar.'],
+ simon:['Diga as cores em voz baixa enquanto aparecem.','Agrupe a sequência em blocos de 3 ou 4.','Repita do começo mentalmente a cada cor nova.'],
+ vainao:['Decida antes de cada rodada qual estímulo é "não vai".','Não tenha pressa: um toque errado custa mais que um atraso pequeno.','Mantenha o ritmo: a pressa é o que faz errar o "não vai".'],
+ calculo:['Arredonde para fazer de cabeça: 49 × 6 = 50 × 6 − 6.','Some primeiro as dezenas, depois as unidades.','Confira o sinal da conta antes de responder.'],
+ metaQuiz:COMO_QUIZ,saber:COMO_QUIZ,cientista:COMO_QUIZ,financas:COMO_QUIZ,mito:['Desconfie de frases absolutas ("sempre", "nunca", "todo mundo").','Pense se a frase tem base científica ou é só um ditado popular.','Leia a explicação: ela mostra de onde vem o mito.'],
+ socorro:['Primeiro: segurança da cena e chamar o 192 (SAMU) ou o 193 (Bombeiros).','Nunca dê nada para a pessoa beber se ela estiver desacordada.','Em dúvida, siga a orientação do atendente pelo telefone.'],
+ idioma:['Leia a frase inteira antes de escolher: o contexto ajuda.','Procure palavras parecidas com o português (cognatos).','Cuidado com os falsos cognatos: "pretend" é fingir, não pretender.'],
+ duelo:COMO_QUIZ
+};
+COMO.dinmito=COMO.mito;
+function erroSnap(J){if(!J)return null;const w=J.querySelector('.ar-op.err,.qbtn.red,.mv-b button.err');if(!w)return null;
+  const q=J.querySelector('.mv-q,.card,.ar-q');const mvB=w.closest('.mv-b');const c=mvB?{innerText:w.dataset.v==='1'?'❌ MITO':'✅ VERDADE'}:J.querySelector('.ok:not(.err),.sel');const m=J.querySelector('.ar-msg');
+  const limpa=h=>(h||'').replace(/<button[\s\S]*?<\/button>/g,'').replace(/Deslize para ver a explicação ↓/g,'').replace(/^\s*💡\s*/,'').trim();
+  return{q:q?q.innerText.trim():'',sua:w.innerText.trim(),certa:c?c.innerText.trim():'',ex:limpa(m&&m.innerHTML)}}
+function erroGuardar(el,J){const x=erroSnap(J);if(!x)return;el._erros=el._erros||[];if(!el._erros.some(e=>e.q===x.q&&e.sua===x.sua))el._erros.push(x)}
+function erroBotao(el,tipo){const res=el.querySelector('.ar-res');if(!res||res.querySelector('[data-entender]'))return;
+  res.insertAdjacentHTML('beforeend','<button class="btn ghost" data-entender style="margin-top:8px">🔍 ENTENDER O ERRO</button>');
+  res.querySelector('[data-entender]').onclick=e=>{e.stopPropagation();erroAbrir(el,tipo)}}
+function erroAbrir(el,tipo){const T=ARENA_TIPOS[tipo]||{nome:'Desafio',ico:'🔍'},L=el._erros||[];
+  const J=el.querySelector('.jogo');const msgs=[...J.querySelectorAll('.ar-msg')].map(m=>m.innerHTML.replace(/<button[\s\S]*?<\/button>/g,'').replace(/Deslize para ver a explicação ↓/g,'').trim()).filter(Boolean);
+  const nome=(el.querySelector('.ar-nome')||{}).textContent||T.nome;
+  let h='<h3 class="cy">🔍 ENTENDER O ERRO</h3><p class="mut" style="font-size:13.5px;margin:-4px 0 12px">'+esc(nome)+'</p>';
+  if(L.length){h+='<div class="h rd" style="font-size:12px;letter-spacing:.1em;margin-bottom:6px">❌ ONDE VOCÊ ERROU</div>'+L.map(x=>'<div class="card" style="margin-bottom:10px;font-size:14.5px;line-height:1.5">'+(x.q?'<div style="font-weight:700;margin-bottom:6px">'+esc(x.q)+'</div>':'')+
+      '<div class="rd">✗ Você marcou: <b>'+esc(x.sua)+'</b></div>'+(x.certa?'<div class="cy">✓ Certo: <b>'+esc(x.certa)+'</b></div>':'')+(x.ex?'<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">💡 '+x.ex+'</div>':'')+'</div>').join('')}
+  else if(msgs.length)h+='<div class="h rd" style="font-size:12px;letter-spacing:.1em;margin-bottom:6px">❌ O QUE ACONTECEU</div><div class="card" style="margin-bottom:10px;font-size:14.5px;line-height:1.5">'+msgs[msgs.length-1]+'</div>';
+  const C=COMO[tipo]||COMO_QUIZ;
+  h+='<div class="h gd" style="font-size:12px;letter-spacing:.1em;margin:4px 0 6px">🧠 COMO RESOLVER DA PRÓXIMA VEZ</div><ol style="padding-left:20px;font-size:14.5px;line-height:1.55;margin-bottom:14px">'+C.map(t=>'<li style="margin-bottom:6px">'+t+'</li>').join('')+'</ol><button class="btn" id="erOk">ENTENDI</button>';
+  abrir(h);$('#erOk').onclick=fechar}
 function aoVer(el,fn){if(!arObs||el._visivel){setTimeout(()=>{if(!arObs||el._visivel)fn()},350);return}el._aoVer=fn}
 function arenaCard(forcar){
   const tipo=forcar||arenaProxTipo(),T=ARENA_TIPOS[tipo],el=document.createElement('section');el.className='ar-card';
@@ -7051,13 +7124,13 @@ function arenaCard(forcar){
   el.querySelector('.jogo').addEventListener('click',()=>{if(!feito&&!parado&&!ARENA_SEM_TRAVA.includes(tipo))arenaTravar(el)});
   /* jogos e raciocínio: se perder, pode tentar de novo até vencer (o XP só vem na vitória, uma vez por card) */
   const podeRepetir=['logica','jogos','reflexo'].some(c=>ARENA_CATS[c]&&ARENA_CATS[c].t[tipo]!=null);let tentativas=0;
-  const rodar=()=>{parado=false;const J=el.querySelector('.jogo');J.innerHTML='';J._t=0;J._trava=0;J._rodando=0;el.querySelector('.ar-res').innerHTML='';
+  const rodar=()=>{parado=false;el._erros=[];const J=el.querySelector('.jogo');J.innerHTML='';J._t=0;J._trava=0;J._rodando=0;el.querySelector('.ar-res').innerHTML='';
     T.run(el,(ok,mult=1,pilar)=>{if(feito)return;if(el._leve){mult*=jgXP(el._leve.r)/jgXP(el._leve.e);JG_LEVE.delete(el._leve.id)}
-      const res=el.querySelector('.ar-res');
-      if(ok){feito=true;arenaTravar(null);const q=arenaGanhar(xpA(T.xp*mult),pilar!=null?pilar:T.pilar,T.nome);res.innerHTML=q?'<div class="ar-ok">✓ +'+q+' XP'+(tentativas?' · venceu na '+(tentativas+1)+'ª tentativa':'')+'</div>':'<div class="ar-no">✓ Concluído</div>';return}
-      if(podeRepetir){tentativas++;parado=true;arenaTravar(null);res.innerHTML='<div class="ar-no">Não foi dessa vez.</div><button class="btn" data-retry style="margin-top:8px">↻ TENTAR DE NOVO</button>';
+      const res=el.querySelector('.ar-res');try{erroGuardar(el,el.querySelector('.jogo'))}catch(e){}
+      if(ok){feito=true;arenaTravar(null);const q=arenaGanhar(xpA(T.xp*mult),pilar!=null?pilar:T.pilar,T.nome);res.innerHTML=q?'<div class="ar-ok">✓ +'+q+' XP'+(tentativas?' · venceu na '+(tentativas+1)+'ª tentativa':'')+'</div>':'<div class="ar-no">✓ Concluído</div>';if(el._erros&&el._erros.length)erroBotao(el,tipo);return}
+      if(podeRepetir){tentativas++;parado=true;arenaTravar(null);res.innerHTML='<div class="ar-no">Não foi dessa vez.</div><button class="btn" data-retry style="margin-top:8px">↻ TENTAR DE NOVO</button>';erroBotao(el,tipo);
         res.querySelector('[data-retry]').onclick=e=>{e.stopPropagation();if(!ARENA_SEM_TRAVA.includes(tipo))arenaTravar(el);rodar();try{el.scrollIntoView({block:'start'})}catch(x){}};return}
-      feito=true;arenaTravar(null);arenaDia().feitos++;salvar();res.innerHTML='<div class="ar-no">Não foi dessa vez. Bora para o próximo!</div>'})};
+      feito=true;arenaTravar(null);arenaDia().feitos++;salvar();res.innerHTML='<div class="ar-no">Não foi dessa vez. Bora para o próximo!</div>';erroBotao(el,tipo)})};
   rodar();
   return el;
 }
