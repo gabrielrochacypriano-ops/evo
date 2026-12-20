@@ -1277,15 +1277,16 @@ function minhaEditar(id){
     '<div class="field"><label>DESCRIÇÃO (OPCIONAL)</label><input id="mnD" maxlength="120" placeholder="Como fazer, onde, quanto…" value="'+esc(t.desc||'')+'"></div>'+
     '<div class="field"><label>DIAS DA SEMANA</label><div class="seg" style="grid-template-columns:repeat(7,1fr)">'+DIAS_SEM.map((n,i)=>'<button data-dw="'+i+'" class="'+(t.dias.includes(i)?'on':'')+'">'+n+'</button>').join('')+'</div></div>'+
     '<div class="field"><label>HABILIDADE</label><div class="seg" style="grid-template-columns:repeat(5,1fr)">'+PIL.map((n,i)=>'<button data-pl="'+i+'" class="'+(t.p===i?'on':'')+'" style="font-size:11px;padding:8px 0">'+n+'</button>').join('')+'</div></div>'+
-    '<p class="mut" style="font-size:13px;margin:-4px 0 12px">Vale o XP padrão de uma missão (+'+xpDe({p:t.p})+' XP).</p>'+
+    '<div class="field"><label>ESFORÇO (QUANTO TEMPO E ENERGIA LEVA?)</label><div class="seg" style="grid-template-columns:repeat(3,1fr)">'+[1,2,3].map(e=>'<button data-ef="'+e+'" class="'+((t.e||2)===e?'on':'')+'" style="font-size:11px;padding:8px 2px;line-height:1.3">'+ESF_DESC[e].replace(' · ','<br>')+'<br><b>+'+xpDe({p:t.p,n:e})+' XP</b></button>').join('')+'</div></div>'+
     '<div class="row"><button class="btn ghost" id="mnX">'+(id?'APAGAR':'CANCELAR')+'</button><button class="btn" id="mnOk">SALVAR</button></div>')
     const sync=()=>{t.t=$('#mnT').value;t.desc=$('#mnD').value};
     $('#sheet').querySelectorAll('[data-dw]').forEach(b=>b.onclick=()=>{sync();const i=+b.dataset.dw;t.dias=t.dias.includes(i)?t.dias.filter(x=>x!==i):t.dias.concat(i);draw()});
     $('#sheet').querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>{sync();t.p=+b.dataset.pl;draw()});
+    $('#sheet').querySelectorAll('[data-ef]').forEach(b=>b.onclick=()=>{sync();t.e=+b.dataset.ef;draw()});
     $('#mnX').onclick=()=>{if(!id){fechar();return}const b=$('#mnX');if(!b.dataset.c){b.dataset.c=1;b.textContent='CONFIRMAR';return}S.minhas=S.minhas.filter(x=>x.id!==id);sincronizarHoje();salvar();fechar();render()};
     $('#mnOk').onclick=()=>{sync();t.t=t.t.trim();if(t.t.length<3){toast('Dê um nome para a missão');return}if(!t.dias.length){toast('Escolha pelo menos um dia');return}
-      if(id)Object.assign(S.minhas.find(x=>x.id===id),{t:t.t,desc:t.desc.trim(),dias:t.dias,p:t.p});
-      else{S.minhas.push({id:'mm'+novoToken(6),t:t.t,desc:t.desc.trim(),dias:t.dias.sort(),p:t.p,criada:Date.now()});registrar('✍️ Nova missão própria: '+t.t)}
+      if(id)Object.assign(S.minhas.find(x=>x.id===id),{t:t.t,desc:t.desc.trim(),dias:t.dias,p:t.p,e:t.e||2});
+      else{S.minhas.push({id:'mm'+novoToken(6),t:t.t,desc:t.desc.trim(),dias:t.dias.sort(),p:t.p,e:t.e||2,criada:Date.now()});registrar('✍️ Nova missão própria: '+t.t)}
       sincronizarHoje();salvar();fechar();render();toast(id?'Missão atualizada':'Missão criada')};
   };draw();
 }
@@ -1348,16 +1349,17 @@ function tarefaForm(mid,tid){
       '<div class="field"><label>O QUE VOCÊ VAI FAZER?</label><input id="tt" maxlength="60" placeholder="Ex.: Separar o dinheiro das contas" value="'+esc(t.t)+'"></div>'+
       '<div class="field"><label>EM QUAIS DIAS?</label><div class="seg" id="td" style="grid-template-columns:repeat(7,1fr)">'+DIAS_SEM.map((n,j)=>'<button data-j="'+j+'" class="'+(t.dias.includes(j)?'on':'')+'">'+n+'</button>').join('')+'</div>'+
       '<p class="mut" style="font-size:13px;margin-top:8px">'+t.dias.length+'x por semana. Comece pequeno: 3 dias cumpridos valem mais que 7 abandonados.</p></div>'+
-      '<p class="rd" id="tErr" style="font-size:14px;min-height:20px;margin-bottom:6px"></p>'+
+      '<div class="field"><label>ESFORÇO (QUANTO TEMPO E ENERGIA LEVA?)</label><div class="seg" id="tef" style="grid-template-columns:repeat(3,1fr)">'+[1,2,3].map(e=>'<button data-ef="'+e+'" class="'+((t.e||2)===e?'on':'')+'" style="font-size:11px;padding:8px 2px;line-height:1.3">'+ESF_DESC[e].replace(' · ','<br>')+'<br><b>+'+xpDe({p:m.p,n:e})+' XP</b></button>').join('')+'</div></div>'+      '<p class="rd" id="tErr" style="font-size:14px;min-height:20px;margin-bottom:6px"></p>'+
       '<div class="row"><button class="btn ghost" id="tfX">CANCELAR</button><button class="btn" id="tfOk">SALVAR</button></div>'+
       (tid?'<button class="btn red" style="margin-top:10px" id="tfDel">EXCLUIR TAREFA</button>':''));
     $('#td').querySelectorAll('button').forEach(b=>b.onclick=()=>{t.t=$('#tt').value;const j=+b.dataset.j;t.dias=t.dias.includes(j)?t.dias.filter(x=>x!==j):t.dias.concat(j).sort();draw()});
+    $('#tef').querySelectorAll('button').forEach(b=>b.onclick=()=>{t.t=$('#tt').value;t.e=+b.dataset.ef;draw()});
     $('#tfX').onclick=fechar;
     $('#tfOk').onclick=()=>{t.t=$('#tt').value.trim();
       if(t.t.length<3)return $('#tErr').textContent='Descreva a tarefa.';
       if(!t.dias.length)return $('#tErr').textContent='Escolha pelo menos 1 dia.';
-      if(tid){Object.assign(S.tarefas.find(x=>x.id===tid),{t:t.t,dias:t.dias})}
-      else{S.tarefas.push({id:'t'+novoToken(6),mid,t:t.t,dias:t.dias,criada:Date.now()});registrar('🎯 Nova tarefa para "'+m.t+'": '+t.t)}
+      if(tid){Object.assign(S.tarefas.find(x=>x.id===tid),{t:t.t,dias:t.dias,e:t.e||2})}
+      else{S.tarefas.push({id:'t'+novoToken(6),mid,t:t.t,dias:t.dias,e:t.e||2,criada:Date.now()});registrar('🎯 Nova tarefa para "'+m.t+'": '+t.t)}
       sincronizarHoje();fechar();salvar();render();toast(tid?'Tarefa atualizada':'Tarefa criada');
     };
     if(tid)$('#tfDel').onclick=()=>{const b=$('#tfDel');b.textContent='TOCAR DE NOVO PARA CONFIRMAR';b.onclick=()=>{S.tarefas=S.tarefas.filter(x=>x.id!==tid);sincronizarHoje();fechar();salvar();render()}};
@@ -1978,7 +1980,7 @@ function renderMissoes(){
   const xp=Math.round(XP_MISSAO*MODOS[S.modo].mult);
   const rest=trocasRestantes();
   const card=(m,i)=>{const ok=d.feitas.includes(m.id);
-    return'<div class="mis'+(ok?' done':' tap')+'" data-mid="'+m.id+'"><div class="chk">'+(ok?'✓':'')+'</div><div style="flex:1;min-width:0"><div class="mt">'+esc(m.t)+'</div>'+dicaHtml(m)+'<div class="ms">'+(m.foco?'🧬 '+m.foco.toUpperCase()+' · ':m.minha?'✍️ MINHA · ':'')+(m.meta?'🎯 META · ':'')+(m.cls?CLASSES[m.cls].ico+' CLASSE · ':'')+PIL[m.p]+' · +'+xpDe(m)+' XP'+(valorPilar(m.p)?' <span class="gd">★</span>':'')+'</div></div>'+(ok&&G.gid&&!m.meta?'<button class="valbtn" data-v="'+i+'" aria-label="Pedir validação">'+(S.valPed[k+'|'+m.id]?'🛡️':'🙋')+'</button>':'')+(ok||m.meta||m.cls||m.minha?'':'<button class="swap" data-i="'+i+'" aria-label="Trocar">⇄</button>')+'</div>'};
+    return'<div class="mis'+(ok?' done':' tap')+'" data-mid="'+m.id+'"><div class="chk">'+(ok?'✓':'')+'</div><div style="flex:1;min-width:0"><div class="mt">'+esc(m.t)+'</div>'+dicaHtml(m)+'<div class="ms">'+(m.foco?'🧬 '+m.foco.toUpperCase()+' · ':m.minha?'✍️ MINHA · ':'')+(m.meta?'🎯 META · ':'')+(m.cls?CLASSES[m.cls].ico+' CLASSE · ':'')+PIL[m.p]+' · ⏱ '+ESF_NOME[esfDe(m)]+' · +'+xpDe(m)+' XP'+(valorPilar(m.p)?' <span class="gd">★</span>':'')+'</div></div>'+(ok&&G.gid&&!m.meta?'<button class="valbtn" data-v="'+i+'" aria-label="Pedir validação">'+(S.valPed[k+'|'+m.id]?'🛡️':'🙋')+'</button>':'')+(ok||m.meta||m.cls||m.minha?'':'<button class="swap" data-i="'+i+'" aria-label="Trocar">⇄</button>')+'</div>'};
   const pend=lista.map((m,i)=>[m,i]).filter(([m])=>!d.feitas.includes(m.id)),feitasL=lista.map((m,i)=>[m,i]).filter(([m])=>d.feitas.includes(m.id));
   const ml=minhasLimite();
   $('#misList').innerHTML=(pend.length?pend.map(([m,i])=>card(m,i)).join(''):'<div class="card" style="text-align:center;margin-bottom:10px"><div style="font-size:30px">🏆</div><b class="cy">Todas as missões de hoje concluídas!</b></div>')+
@@ -1995,7 +1997,11 @@ function renderMissoes(){
   $('#minhaNova').onclick=()=>minhaEditar(null);if($('#minhaVer'))$('#minhaVer').onclick=minhasTela;
   $('#misList').querySelectorAll('.valbtn').forEach(b=>b.onclick=()=>pedirValidacao(+b.dataset.v));
 }
-function xpDe(m){return Math.round(XP_MISSAO*MODOS[S.modo].mult*(valorPilar(m.p)?1.25:1))}
+/* XP por esforço: 1 leve (até 15 min) · 2 média (15–45 min) · 3 pesada (mais de 45 min) */
+const XP_ESF={1:12,2:22,3:35},ESF_NOME={1:'LEVE',2:'MÉDIA',3:'PESADA'},ESF_DESC={1:'Leve · até 15 min',2:'Média · 15 a 45 min',3:'Pesada · mais de 45 min'};
+function esfDe(m){if(!m)return 2;if(m.n)return m.n;const t=(S.tarefas||[]).find(x=>x.id===m.id)||(S.minhas||[]).find(x=>x.id===m.id);if(t&&t.e)return t.e;
+  if(m.id&&!m.meta&&!m.minha){const p=missao(m.id);if(p&&p.n)return p.n}return 2}
+function xpDe(m){return Math.round(XP_ESF[esfDe(m)]*MODOS[S.modo].mult*(valorPilar(m.p)?1.25:1))}
 function dicaHtml(m){const x=m.cls||m.minha?m:missao(m.id);return x&&x.como?'<div class="mdica">'+esc(x.como)+'</div>':''}
 function trocasRestantes(){const d=S.dias[hoje()]||{};return TROCAS_DIA[S.modo]-(d.trocas||0)}
 function trocar(i){
@@ -3293,7 +3299,7 @@ function cartaChecar(){if(!S||!S.diario||$('#modal').classList.contains('on'))re
 function cardAcao(p){return(el,fim)=>{const L=acaoLivres(p),h=hoje();S.acoes=S.acoes||{};
   if(!S.acoes.res||S.acoes.res.d!==h)S.acoes.res={d:h,ids:[]};
   const J=el.querySelector('.jogo');if(!L.length){J.innerHTML='<p class="ar-inst">Você já fez todas as ações disponíveis por agora. Volte amanhã!</p>';return}
-  const a=pick(L),[id,,ico,txt,dica,dif,,seg]=a,mult=dif==='m'?2:1;S.acoes.res.ids.push(id);salvar();
+  const a=pick(L),[id,,ico,txt,dica,dif,,seg]=a,mult=dif==='m'?2.25:1;S.acoes.res.ids.push(id);salvar();
   cabecalho(el,ico,['','','Ação do Espírito','Ação de Recursos','Ação da Comunidade'][p],dif==='m'?'MÉDIA':'SIMPLES',dif==='m'?'gd':'cy','até +'+xpA(ARENA_TIPOS.acaoCom.xp*mult)+' XP · '+PIL[p]);
   J.innerHTML='<p class="ar-inst">Uma ação real para a sua vida. Faça e marque com sinceridade.</p><div class="card" style="font-size:20px;font-weight:700;line-height:1.35;text-align:center">'+txt+'</div>'+
     '<p class="mut" style="font-size:14.5px;line-height:1.45;margin:10px 2px">💡 '+dica+'</p>'+
@@ -6969,52 +6975,52 @@ function focoTela(){
 const ARENA_TIPOS={
   saber:{nome:'Conhecimento',ico:'📚',dif:'medio',xp:20,pilar:1,run:cardSaber},
   xadrez:{nome:'Xadrez',ico:'♞',dif:'facil',xp:50,pilar:1,run:cardXadrez},
-  sudoku9:{nome:'Sudoku 9×9',ico:'🔢',dif:'dificil',xp:60,pilar:1,run:(e,f)=>cardSudoku(e,f,9)},
-  sudoku4:{nome:'Sudoku Relâmpago',ico:'🔢',dif:'facil',xp:10,pilar:1,run:cardSudokuR},
-  memoria:{nome:'Memória',ico:'🃏',dif:'medio',xp:20,pilar:1,run:cardMemoria},
+  sudoku9:{nome:'Sudoku 9×9',ico:'🔢',dif:'dificil',xp:80,pilar:1,run:(e,f)=>cardSudoku(e,f,9)},
+  sudoku4:{nome:'Sudoku Relâmpago',ico:'🔢',dif:'facil',xp:25,pilar:1,run:cardSudokuR},
+  memoria:{nome:'Memória',ico:'🃏',dif:'medio',xp:30,pilar:1,run:cardMemoria},
   erros:{nome:'Jogo dos Erros',ico:'🔍',dif:'medio',xp:30||25,pilar:1,run:cardErros},
   logica:{nome:'Desafio de Lógica',ico:'🧩',dif:'medio',xp:60,pilar:1,run:cardLogica},
   cientista:{nome:'Grandes nomes da ciência',ico:'🔬',dif:'medio',xp:15,pilar:1,run:cardCientista},
-  hanoi:{nome:'Torre de Hanói',ico:'🗼',dif:'medio',xp:30,pilar:1,run:cardHanoi},
-  luzes:{nome:'Apague as Luzes',ico:'💡',dif:'medio',xp:30,pilar:1,run:cardLuzes},
-  desliza:{nome:'Deslizante',ico:'🧩',dif:'medio',xp:30,pilar:1,run:cardDesliza},
-  labirinto:{nome:'Labirinto',ico:'🌀',dif:'medio',xp:30,pilar:1,run:cardLabirinto},
-  matriz:{nome:'Matriz de Memória',ico:'🔲',dif:'medio',xp:30,pilar:1,run:cardMatriz},
-  schulte:{nome:'Tabela de Schulte',ico:'🔢',dif:'medio',xp:30,pilar:1,run:cardSchulte},
-  senha:{nome:'Senha Secreta',ico:'🔐',dif:'medio',xp:30,pilar:1,run:cardSenha},
-  nono:{nome:'Nonograma',ico:'🖼️',dif:'medio',xp:30,pilar:1,run:cardNonograma},
-  soma:{nome:'Soma Alvo',ico:'➕',dif:'medio',xp:30,pilar:1,run:cardSoma},
-  conta:{nome:'Conta Exata',ico:'🧮',dif:'medio',xp:30,pilar:1,run:cardConta},
-  emojis:{nome:'Equações de Emojis',ico:'🍎',dif:'medio',xp:30,pilar:1,run:cardEmojis},
-  seqnum:{nome:'Próximo da Sequência',ico:'🔢',dif:'medio',xp:30,pilar:1,run:cardSeqNum},
-  robo:{nome:'Robô Programador',ico:'🤖',dif:'medio',xp:30,pilar:1,run:cardRobo},
-  magico:{nome:'Quadrado Mágico',ico:'🔮',dif:'medio',xp:30,pilar:1,run:cardMagico},
-  bolas:{nome:'Separe as Cores',ico:'🧪',dif:'medio',xp:30,pilar:1,run:cardBolas},
+  hanoi:{nome:'Torre de Hanói',ico:'🗼',dif:'medio',xp:40,pilar:1,run:cardHanoi},
+  luzes:{nome:'Apague as Luzes',ico:'💡',dif:'medio',xp:35,pilar:1,run:cardLuzes},
+  desliza:{nome:'Deslizante',ico:'🧩',dif:'medio',xp:40,pilar:1,run:cardDesliza},
+  labirinto:{nome:'Labirinto',ico:'🌀',dif:'medio',xp:40,pilar:1,run:cardLabirinto},
+  matriz:{nome:'Matriz de Memória',ico:'🔲',dif:'medio',xp:25,pilar:1,run:cardMatriz},
+  schulte:{nome:'Tabela de Schulte',ico:'🔢',dif:'medio',xp:25,pilar:1,run:cardSchulte},
+  senha:{nome:'Senha Secreta',ico:'🔐',dif:'medio',xp:40,pilar:1,run:cardSenha},
+  nono:{nome:'Nonograma',ico:'🖼️',dif:'medio',xp:40,pilar:1,run:cardNonograma},
+  soma:{nome:'Soma Alvo',ico:'➕',dif:'medio',xp:25,pilar:1,run:cardSoma},
+  conta:{nome:'Conta Exata',ico:'🧮',dif:'medio',xp:25,pilar:1,run:cardConta},
+  emojis:{nome:'Equações de Emojis',ico:'🍎',dif:'medio',xp:25,pilar:1,run:cardEmojis},
+  seqnum:{nome:'Próximo da Sequência',ico:'🔢',dif:'medio',xp:25,pilar:1,run:cardSeqNum},
+  robo:{nome:'Robô Programador',ico:'🤖',dif:'medio',xp:40,pilar:1,run:cardRobo},
+  magico:{nome:'Quadrado Mágico',ico:'🔮',dif:'medio',xp:35,pilar:1,run:cardMagico},
+  bolas:{nome:'Separe as Cores',ico:'🧪',dif:'medio',xp:40,pilar:1,run:cardBolas},
   balanca:{nome:'Qual Pesa Mais?',ico:'⚖️',dif:'facil',xp:25,pilar:1,run:cardBalanca},
-  quem:{nome:'Quem é Quem?',ico:'🕵️',dif:'medio',xp:30,pilar:1,run:cardQuem},
+  quem:{nome:'Quem é Quem?',ico:'🕵️',dif:'medio',xp:35,pilar:1,run:cardQuem},
   nim:{nome:'Palitos (Nim)',ico:'🥢',dif:'medio',xp:25,pilar:1,run:cardNim},
-  travessia:{nome:'Travessia do Rio',ico:'⛵',dif:'medio',xp:30,pilar:1,run:cardTravessia},
-  verdade:{nome:'Verdade ou Mentira',ico:'🎭',dif:'medio',xp:30,pilar:1,run:cardVerdade},
+  travessia:{nome:'Travessia do Rio',ico:'⛵',dif:'medio',xp:35,pilar:1,run:cardTravessia},
+  verdade:{nome:'Verdade ou Mentira',ico:'🎭',dif:'medio',xp:35,pilar:1,run:cardVerdade},
   trecho:{nome:'Leitura de 30 s',ico:'📜',dif:'facil',xp:10,pilar:1,run:cardTrecho},
-  metaMonte:{nome:'Monte sua Meta',ico:'🎯',dif:'facil',xp:40,pilar:1,run:cardMetaMonte,disp:()=>S.metaMonteD!==hoje()&&(S.metas||[]).filter(metaAtiva).length<6},
+  metaMonte:{nome:'Monte sua Meta',ico:'🎯',dif:'facil',xp:45,pilar:1,run:cardMetaMonte,disp:()=>S.metaMonteD!==hoje()&&(S.metas||[]).filter(metaAtiva).length<6},
   metaRevisa:{nome:'Revise sua Meta',ico:'🧭',dif:'facil',xp:20,pilar:1,run:cardMetaRevisa,disp:()=>metaRevisavel().length>0},
-  metaQuiz:{nome:'Como Definir Metas',ico:'🧭',dif:'facil',xp:15,pilar:1,run:cardMetaQuiz},
-  jarras:{nome:"Jarras d'Água",ico:'🫙',dif:'medio',xp:30,pilar:1,run:cardJarras},
+  metaQuiz:{nome:'Como Definir Metas',ico:'🧭',dif:'facil',xp:12,pilar:1,run:cardMetaQuiz},
+  jarras:{nome:"Jarras d'Água",ico:'🫙',dif:'medio',xp:40,pilar:1,run:cardJarras},
   engr:{nome:'Engrenagens',ico:'⚙️',dif:'medio',xp:30,pilar:1,run:cardEngrenagens},
-  canos:{nome:'Encanador',ico:'🚰',dif:'medio',xp:30,pilar:1,run:cardCanos},
-  minado:{nome:'Campo Minado',ico:'💣',dif:'medio',xp:30,pilar:1,run:cardMinado},
-  estac:{nome:'Saia do Estacionamento',ico:'🚗',dif:'medio',xp:30,pilar:1,run:cardEstac},
+  canos:{nome:'Encanador',ico:'🚰',dif:'medio',xp:40,pilar:1,run:cardCanos},
+  minado:{nome:'Campo Minado',ico:'💣',dif:'medio',xp:40,pilar:1,run:cardMinado},
+  estac:{nome:'Saia do Estacionamento',ico:'🚗',dif:'medio',xp:40,pilar:1,run:cardEstac},
   figuras:{nome:'Conte as Figuras',ico:'🔺',dif:'medio',xp:30,pilar:1,run:cardFiguras},
   matnum:{nome:'Matriz Numérica',ico:'🧩',dif:'medio',xp:25,pilar:1,run:cardMatrizNum},
   bandeiras:{nome:'Bandeiras do Mundo',ico:'🏳️',dif:'facil',xp:25,pilar:1,run:cardBandeiras},
   mapa:{nome:'Mapa-múndi',ico:'🗺️',dif:'medio',xp:30,pilar:1,run:cardMapa},
   stroop:{nome:'Teste de Stroop',ico:'🎨',dif:'medio',xp:25,pilar:1,run:cardStroop},
   digitos:{nome:'Memória de Dígitos',ico:'🔢',dif:'medio',xp:25,pilar:1,run:cardDigitos},
-  caca:{nome:'Caça-palavras',ico:'🔍',dif:'facil',xp:25,pilar:1,run:cardCaca},
+  caca:{nome:'Caça-palavras',ico:'🔍',dif:'facil',xp:30,pilar:1,run:cardCaca},
   dicas:{nome:'Adivinhe a Palavra',ico:'💡',dif:'medio',xp:30,pilar:1,run:cardDicas},
-  mito:{nome:'Mito ou Verdade: Saúde',ico:'🧪',dif:'facil',xp:25,pilar:0,run:(el,f)=>cardMito(el,f,false)},
-  dinmito:{nome:'Mito ou Verdade: Dinheiro',ico:'💸',dif:'facil',xp:25,pilar:3,run:(el,f)=>cardMito(el,f,true)},
-  socorro:{nome:'Primeiros Socorros',ico:'⛑️',dif:'facil',xp:25,pilar:4,run:cardSocorro},
+  mito:{nome:'Mito ou Verdade: Saúde',ico:'🧪',dif:'facil',xp:18,pilar:0,run:(el,f)=>cardMito(el,f,false)},
+  dinmito:{nome:'Mito ou Verdade: Dinheiro',ico:'💸',dif:'facil',xp:18,pilar:3,run:(el,f)=>cardMito(el,f,true)},
+  socorro:{nome:'Primeiros Socorros',ico:'⛑️',dif:'facil',xp:18,pilar:4,run:cardSocorro},
   pensar:{nome:'Pergunta para Pensar',ico:'💭',dif:'facil',xp:20,pilar:2,run:cardPensar},
   gratidao:{nome:'Gratidão',ico:'🙏',dif:'facil',xp:20,pilar:2,run:cardGratidao},
   duelo:{nome:'Duelo da Guilda',ico:'⚔️',dif:'medio',xp:40,pilar:1,run:cardDuelo,disp:()=>dueloDisp()},
@@ -7026,11 +7032,11 @@ const ARENA_TIPOS={
   simon:{nome:'Sequência de Luzes',ico:'💡',dif:'facil',xp:15,pilar:0,run:cardSimon},
   vainao:{nome:'Vai / Não Vai',ico:'🚦',dif:'medio',xp:15,pilar:0,run:cardVaiNao},
   calculo:{nome:'Cálculo Relâmpago',ico:'⚡',dif:'medio',xp:30,pilar:1,run:cardCalculo},
-  leitura:{nome:'Leitura de 2 min',ico:'📖',dif:'facil',xp:15,pilar:1,run:cardLeitura},
-  acaoEsp:{nome:'Ação do Espírito',ico:'🧘',dif:'facil',xp:15,pilar:2,run:cardAcao(2),disp:()=>acaoLivres(2).length>0},
-  acaoRec:{nome:'Ação de Recursos',ico:'🐷',dif:'facil',xp:15,pilar:3,run:cardAcao(3),disp:()=>acaoLivres(3).length>0},
-  acaoCom:{nome:'Ação da Comunidade',ico:'🤝',dif:'facil',xp:15,pilar:4,run:cardAcao(4),disp:()=>acaoLivres(4).length>0},
-  fisico:{nome:'Desafio Físico',ico:'💪',dif:'facil',xp:10,pilar:0,run:cardFisico},
+  leitura:{nome:'Leitura de 2 min',ico:'📖',dif:'facil',xp:20,pilar:1,run:cardLeitura},
+  acaoEsp:{nome:'Ação do Espírito',ico:'🧘',dif:'facil',xp:20,pilar:2,run:cardAcao(2),disp:()=>acaoLivres(2).length>0},
+  acaoRec:{nome:'Ação de Recursos',ico:'🐷',dif:'facil',xp:20,pilar:3,run:cardAcao(3),disp:()=>acaoLivres(3).length>0},
+  acaoCom:{nome:'Ação da Comunidade',ico:'🤝',dif:'facil',xp:20,pilar:4,run:cardAcao(4),disp:()=>acaoLivres(4).length>0},
+  fisico:{nome:'Desafio Físico',ico:'💪',dif:'facil',xp:20,pilar:0,run:cardFisico},
   respira:{nome:'Respiração Guiada',ico:'🌬️',dif:'facil',xp:10,pilar:2,run:cardRespira},
   financas:{nome:'Quiz de Finanças',ico:'💰',dif:'facil',xp:10,pilar:3,run:cardFin}
 };
