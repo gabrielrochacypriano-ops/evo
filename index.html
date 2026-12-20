@@ -2567,7 +2567,7 @@ function cardSudokuR(el,fim){
   /* [tamanho, números já preenchidos, segundos (0 = sem tempo), erros permitidos (0 = à vontade)] — 4×4 nos níveis 1–8, 6×6 (blocos 2×3) nos 9–16 */
   S.jg=S.jg||{};if(!S.jg.sudoku4){S.jg.sudoku4={nv:3,v:0,rec:3};salvar()}
   const nv=jgNvCard('sudoku4'),[n,dicas,SEG,MAXE]=NV16(nv,[[4,10,0,0],[4,8,0,0],[4,7,0,0],[4,6,0,0],[4,5,45,3],[4,5,35,3],[4,4,30,2],[4,4,25,2],
-    [6,24,0,0],[6,21,0,3],[6,18,150,3],[6,16,130,2],[6,14,120,2],[6,13,105,2],[6,12,95,1],[6,11,85,1]]);
+    [6,24,0,0],[6,21,0,3],[6,18,150,3],[6,16,130,2],[6,14,120,2],[6,13,105,2],[6,12,95,1],[6,11,85,1]],[[6,10,80,1],[6,10,70,1],[6,10,65,1],[6,9,65,1],[6,9,60,1],[6,9,55,1],[6,8,55,1],[6,8,50,1]]);
   jgCab(el,'🔢','Sudoku Relâmpago '+n+'×'+n,nv,jgXP(nv));const J=el.querySelector('.jogo');
   const {p,sol}=sudokuGerar(n,dicas),g=p.slice(),bw=n===4?2:3,bh=2;let cur=-1,erros=0,acabou=false,t0=0,tm;
   const resta=()=>Math.max(0,SEG-(Date.now()-t0)/1000);
@@ -2617,7 +2617,7 @@ const MEM_TEMAS=[
  ['Aventura','⚔️','#b45309',['⚔️','🛡️','🐉','👑','🔥','⚡','🌙','💎','🏹','🧪','🗝️','🦅','🗺️','🏰','📜']]
 ];
 function cardMemoria(el,fim){
-  const nv=jgNvCard('memoria'),L=NV16(nv,[[3,3],[4,4],[5,5],[6,4],[7,4],[8,4],[9,6],[10,5],[11,6],[12,6],[12,6],[13,6],[14,7],[15,6],[15,6],[15,6]]),[P,C]=L,JM=Math.ceil(P*NV16(nv,[3,2.6,2.4,2.2,2.2,2.1,2,2,2,1.9,1.8,1.8,1.8,1.7,1.6,1.5]));
+  const nv=jgNvCard('memoria'),L=NV16(nv,[[3,3],[4,4],[5,5],[6,4],[7,4],[8,4],[9,6],[10,5],[11,6],[12,6],[12,6],[13,6],[14,7],[15,6],[15,6],[15,6]],[[15,6],[15,6],[15,6],[15,6],[15,6],[15,6],[15,6],[15,6]]),[P,C]=L,JM=Math.ceil(P*NV16(nv,[3,2.6,2.4,2.2,2.2,2.1,2,2,2,1.9,1.8,1.8,1.8,1.7,1.6,1.5],[1.47,1.44,1.42,1.4,1.37,1.35,1.32,1.3]));
   const tema=MEM_TEMAS[(nv*3+Math.floor(Math.random()*MEM_TEMAS.length))%MEM_TEMAS.length],em=embaralhar(tema[3]).slice(0,P);
   const cartas=embaralhar(em.concat(em)).map(e=>({e,v:false,ok:false}));let abertas=[],jog=0,trava=false;
   jgCab(el,'🃏','Memória · '+tema[0],nv,jgXP(nv));
@@ -2634,9 +2634,10 @@ function cardMemoria(el,fim){
 /* ---------- Jogo dos erros ---------- */
 /* ============ JOGOS DE LÓGICA E INTELIGÊNCIA (todos progressivos) ============ */
 function jg(id){S.jg=S.jg||{};if(!S.jgV)jgMigra();return S.jg[id]=S.jg[id]||{nv:1,v:0,rec:0}}
-function jgSubir(id,max){const J=jg(id);J.v++;if(JG_LEVE.has(id)){JG_LEVE.delete(id);salvar();return false}const antes=J.nv;if(J.nv<(max||JG_MAX))J.nv++;salvar();return J.nv>antes}
-const JG_MAX=16,NV16=(nv,a)=>a[Math.min(Math.max(nv,1),a.length)-1];
-const JG_TAG=nv=>nv<=4?['FÁCIL','cy']:nv<=8?['MÉDIO','gd']:nv<=12?['DIFÍCIL','rd']:['EXTREMO','ex'];
+function jgSubir(id,max){const J=jg(id);J.v++;J.perd=0;if(JG_LEVE.has(id)){JG_LEVE.delete(id);salvar();return false}const antes=J.nv;if(J.nv<(max||JG_MAX))J.nv++;salvar();return J.nv>antes}
+/* 24 níveis: os 16 originais + 8 extremos (17–24) definidos jogo a jogo; sem extra, repete o último */
+const JG_MAX=24,NV16=(nv,a,ext)=>{nv=Math.max(nv,1);if(nv>a.length&&ext)return ext[Math.min(nv-a.length,ext.length)-1];return a[Math.min(nv,a.length)-1]};
+const JG_TAG=nv=>nv<=6?['FÁCIL','cy']:nv<=12?['MÉDIO','gd']:nv<=18?['DIFÍCIL','rd']:['EXTREMO','ex'];
 /* níveis antigos (2 a 12) viram a nova escala de 16: o topo antigo vira o começo do Difícil */
 function jgMigra(){if(S.jgV>=2)return;S.jgV=2;const OLD={balanca:6,bandeiras:5,bolas:5,caca:7,conta:5,desliza:6,digitos:12,emojis:8,erros:5,hanoi:6,labirinto:6,luzes:6,magico:5,mapa:6,matnum:7,matriz:12,memoria:7,nim:5,nono:5,quem:6,robo:10,schulte:6,senha:5,seqnum:8,soma:6,stroop:6,travessia:7};
   const IG={digitos:[3,3,4,4,5,5,6,6,7,7,8,9,10,11,12,13],matriz:[3,3,4,4,5,5,6,6,7,8,9,10,11,12,13,14]};
@@ -2649,13 +2650,13 @@ function jgNvCard(id){const r=jg(id).nv;let e=r;
 function jgCab(el,ico,nome,nv,xp,pil){const u=JG_ULT&&JG_ULT.e===nv?JG_ULT:null;JG_ULT=null;const real=u?u.r:nv,t=JG_TAG(nv);
   if(u&&u.e<u.r)el._leve=u;else el._leve=null;
   cabecalho(el,ico,nome+' · Nível '+real,t[0],t[1],(u&&u.e<u.r?'🍃 rodada leve · ':'')+'até +'+xpA(jgXP(real))+' XP · '+(pil||'MENTE'))}
-const jgXP=nv=>Math.min(45,12+nv*2);
+const jgXP=nv=>Math.min(60,12+nv*2);
 function jgFim(fim,ok,nv,q){fim(ok,(q==null?1:q)*jgXP(nv)/30)}
 function jgWin(J,txt,sobe){let m=J.querySelector('.ar-msg');if(!m){J.insertAdjacentHTML('beforeend','<p class="ar-msg"></p>');m=J.querySelector('.ar-msg')}m.innerHTML='<b class="cy">'+txt+'</b>'+(sobe?' Próxima vez: <b class="gd">nível acima</b>.':'')}
 
 /* ---------- 1. Torre de Hanói ---------- */
 function cardHanoi(el,fim){
-  const nv=jgNvCard('hanoi'),n=NV16(nv,[3,3,3,4,4,4,5,5,5,6,6,6,7,7,8,8]),opt=2**n-1,fl=NV16(nv,[0,2,1.5,0,2,1.5,0,1.6,1.3,0,1.5,1.2,0,1.25,0,1.2]),lim=fl?Math.ceil(opt*fl):0,T=[[...Array(n)].map((_,i)=>n-i),[],[]];let sel=null,mov=0,acabou=false;
+  const nv=jgNvCard('hanoi'),n=NV16(nv,[3,3,3,4,4,4,5,5,5,6,6,6,7,7,8,8],[7,7,7,8,8,8,8,8]),opt=2**n-1,fl=NV16(nv,[0,2,1.5,0,2,1.5,0,1.6,1.3,0,1.5,1.2,0,1.25,0,1.2],[1.1,1.05,1,1.15,1.1,1.05,1.02,1]),lim=fl?Math.ceil(opt*fl):0,T=[[...Array(n)].map((_,i)=>n-i),[],[]];let sel=null,mov=0,acabou=false;
   jgCab(el,'🗼','Torre de Hanói',nv,jgXP(nv));const J=el.querySelector('.jogo');
   const draw=()=>{J.innerHTML='<p class="ar-inst">Leve os '+n+' discos para a última torre. Toque numa torre para pegar o disco de cima e em outra para soltar. Um disco nunca fica sobre um menor.</p>'+
     '<div class="hn">'+T.map((t,i)=>'<button class="hn-t'+(sel===i?' sel':'')+'" data-t="'+i+'"><i class="hn-p"></i>'+t.map(d=>'<b style="width:'+(28+d*(64/n))+'%;background:hsl('+(d*40)+',70%,55%)"></b>').reverse().join('')+'</button>').join('')+'</div>'+
@@ -2672,7 +2673,7 @@ function cardHanoi(el,fim){
 }
 /* ---------- 2. Apague as luzes ---------- */
 function cardLuzes(el,fim){
-  const nv=jgNvCard('luzes'),cfg=NV16(nv,[[3,2],[3,3],[3,4],[3,5],[4,4],[4,5],[4,6],[4,7],[5,6],[5,7],[5,8],[5,10],[5,12],[5,14],[6,12],[6,15]]),N=cfg[0];let L,pres;
+  const nv=jgNvCard('luzes'),cfg=NV16(nv,[[3,2],[3,3],[3,4],[3,5],[4,4],[4,5],[4,6],[4,7],[5,6],[5,7],[5,8],[5,10],[5,12],[5,14],[6,12],[6,15]],[[6,16],[6,17],[6,18],[6,20],[7,16],[7,18],[7,20],[7,22]]),N=cfg[0];let L,pres;
   const tog=(L,r,c)=>[[0,0],[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const x=r+a,y=c+b;if(x>=0&&y>=0&&x<N&&y<N)L[x*N+y]^=1});
   do{L=Array(N*N).fill(0);pres=embaralhar([...Array(N*N).keys()]).slice(0,cfg[1]);pres.forEach(i=>tog(L,Math.floor(i/N),i%N))}while(!L.some(Boolean));
   let mov=0,acabou=false;jgCab(el,'💡','Apague as Luzes',nv,jgXP(nv));const J=el.querySelector('.jogo');
@@ -2682,7 +2683,7 @@ function cardLuzes(el,fim){
 }
 /* ---------- 3. Quebra-cabeça deslizante ---------- */
 function cardDesliza(el,fim){
-  const nv=jgNvCard('desliza'),cfg=NV16(nv,[[3,8],[3,15],[3,25],[3,40],[3,70],[3,110],[4,30],[4,45],[4,70],[4,100],[4,140],[4,200],[4,260],[5,60],[5,110],[5,180]]),N=cfg[0],M=N*N;let P=[...Array(M).keys()].map(i=>(i+1)%M),z=M-1,ant=-1;
+  const nv=jgNvCard('desliza'),cfg=NV16(nv,[[3,8],[3,15],[3,25],[3,40],[3,70],[3,110],[4,30],[4,45],[4,70],[4,100],[4,140],[4,200],[4,260],[5,60],[5,110],[5,180]],[[5,230],[5,280],[5,330],[5,380],[5,430],[5,480],[5,540],[5,600]]),N=cfg[0],M=N*N;let P=[...Array(M).keys()].map(i=>(i+1)%M),z=M-1,ant=-1;
   const viz=i=>[i-N,i+N,i%N?i-1:-1,(i+1)%N?i+1:-1].filter(x=>x>=0&&x<M);
   const resolvido=()=>P.every((v,i)=>v===(i+1)%M);
   do{for(let k=0;k<cfg[1];k++){const op=viz(z).filter(x=>x!==ant);const x=pick(op);ant=z;[P[z],P[x]]=[P[x],P[z]];z=x}}while(resolvido());
@@ -2693,7 +2694,7 @@ function cardDesliza(el,fim){
 }
 /* ---------- 4. Labirinto ---------- */
 function cardLabirinto(el,fim){
-  const nv=jgNvCard('labirinto'),N=NV16(nv,[4,5,5,6,6,7,8,8,9,10,11,11,12,13,14,15]),W=[...Array(N*N)].map(()=>[1,1,1,1]),vis=Array(N*N).fill(0),st=[0];vis[0]=1; // paredes: cima, direita, baixo, esquerda
+  const nv=jgNvCard('labirinto'),N=NV16(nv,[4,5,5,6,6,7,8,8,9,10,11,11,12,13,14,15],[16,16,17,17,18,18,19,20]),W=[...Array(N*N)].map(()=>[1,1,1,1]),vis=Array(N*N).fill(0),st=[0];vis[0]=1; // paredes: cima, direita, baixo, esquerda
   const D=[[-N,0,2],[1,1,3],[N,2,0],[-1,3,1]];
   while(st.length){const c=st[st.length-1],op=D.filter(([d,w])=>{const x=c+d;if(x<0||x>=N*N||vis[x])return false;if(w===1&&(c%N)===N-1)return false;if(w===3&&c%N===0)return false;return true});
     if(!op.length){st.pop();continue}const[d,w,o]=pick(op),x=c+d;W[c][w]=0;W[x][o]=0;vis[x]=1;st.push(x)}
@@ -2705,7 +2706,7 @@ function cardLabirinto(el,fim){
 }
 /* ---------- 5. Matriz de memória ---------- */
 function cardMatriz(el,fim){
-  const nv=jgNvCard('matriz'),n=NV16(nv,[3,3,4,4,5,5,6,6,7,8,9,10,11,12,13,14]),N=n<=5?3:n<=8?4:5,alvo=new Set(embaralhar([...Array(N*N).keys()]).slice(0,n)),achou=new Set();let fase='ver',acabou=false;
+  const nv=jgNvCard('matriz'),n=NV16(nv,[3,3,4,4,5,5,6,6,7,8,9,10,11,12,13,14],[15,16,17,18,19,20,21,22]),N=n<=5?3:n<=8?4:n<=14?5:6,alvo=new Set(embaralhar([...Array(N*N).keys()]).slice(0,n)),achou=new Set();let fase='ver',acabou=false;
   jgCab(el,'🔲','Matriz de Memória',nv,jgXP(nv));const J=el.querySelector('.jogo');
   const draw=msg=>{J.innerHTML='<p class="ar-inst">Memorize os <b class="cy">'+n+' quadrados</b> que acendem e depois toque neles.</p><div class="mz" style="grid-template-columns:repeat('+N+',1fr)">'+[...Array(N*N).keys()].map(i=>'<button class="mz-c'+((fase==='ver'||acabou)&&alvo.has(i)?' on':'')+(achou.has(i)?' ok':'')+'" data-i="'+i+'"></button>').join('')+'</div><p class="ar-msg">'+(msg||(fase==='ver'?'Memorize…':'Encontrados: '+achou.size+'/'+n))+'</p>';
     J.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{if(fase!=='jogar'||acabou)return;const i=+b.dataset.i;if(achou.has(i))return;
@@ -2723,10 +2724,10 @@ const opsHtml=ops=>'<div class="lg-ops">'+ops.map(v=>'<button class="lg-op" data
 
 /* ---------- 1. Equações de Emojis ---------- */
 function cardEmojis(el,fim){
-  const nv=jgNvCard('emojis'),o=NV16(nv,[1,1,1,2,2,2,3,3,3,4,4,4,5,5,5,5]),R=NV16(nv,[2,3,2,3,2,3,2,3,3,2,3,3,2,3,3,4]);let rod=0,acertos=0;
+  const nv=jgNvCard('emojis'),o=NV16(nv,[1,1,1,2,2,2,3,3,3,4,4,4,5,5,5,5],[5,5,5,5,5,5,5,5]),R=NV16(nv,[2,3,2,3,2,3,2,3,3,2,3,3,2,3,3,4],[4,4,4,5,5,5,5,5]);let rod=0,acertos=0;
   jgCab(el,'🍎','Equações de Emojis',nv,jgXP(nv));const J=el.querySelector('.jogo');
   const TEMAS=[['🍎','🍌','🍇'],['🐶','🐱','🐭'],['⭐','🌙','☀️'],['⚽','🏀','🎾'],['🚗','🚲','✈️'],['🍕','🍔','🌮']];
-  const nova=()=>{const [A,B,C]=embaralhar(pick(TEMAS)),mx=NV16(nv,[4,5,6,6,6,7,7,8,8,9,10,12,9,10,12,14]);let a=rr(1,mx),b=rr(1,mx),c=rr(1,mx);let eqs,perg,resp,expl;
+  const nova=()=>{const [A,B,C]=embaralhar(pick(TEMAS)),mx=NV16(nv,[4,5,6,6,6,7,7,8,8,9,10,12,9,10,12,14],[15,16,17,18,19,20,22,24]);let a=rr(1,mx),b=rr(1,mx),c=rr(1,mx);let eqs,perg,resp,expl;
     if(o<=1){eqs=[A+' + '+A+' = '+(2*a),A+' + '+B+' = '+(a+b)];perg=B+' = ?';resp=b;expl=A+' = '+a+' (porque '+a+' + '+a+' = '+(2*a)+'). Então '+B+' = '+(a+b)+' − '+a+' = '+b+'.'}
     else if(o<=2){eqs=[A+' + '+A+' + '+A+' = '+(3*a),A+' + '+B+' = '+(a+b),B+' + '+C+' = '+(b+c)];perg=C+' = ?';resp=c;expl=A+' = '+a+', '+B+' = '+b+', então '+C+' = '+(b+c)+' − '+b+' = '+c+'.'}
     else if(o<=3){if(b<c)[b,c]=[c,b];if(b===c)b++;eqs=[A+' + '+A+' = '+(2*a),A+' × '+B+' = '+(a*b),B+' − '+C+' = '+(b-c)];perg=A+' + '+B+' + '+C+' = ?';resp=a+b+c;expl=A+' = '+a+', '+B+' = '+b+', '+C+' = '+c+'. Soma: '+(a+b+c)+'.'}
@@ -2740,7 +2741,7 @@ function cardEmojis(el,fim){
 
 /* ---------- 2. Próximo da Sequência ---------- */
 function cardSeqNum(el,fim){
-  const nv=jgNvCard('seqnum'),o=NV16(nv,[1,1,1,2,2,2,3,3,3,4,4,4,5,5,5,5]),R=NV16(nv,[2,3,3,2,3,3,2,3,3,3,3,4,3,3,4,4]);let rod=0,acertos=0,ultimaExp='';
+  const nv=jgNvCard('seqnum'),o=NV16(nv,[1,1,1,2,2,2,3,3,3,4,4,4,5,5,5,5],[5,5,5,5,5,5,5,5]),R=NV16(nv,[2,3,3,2,3,3,2,3,3,3,3,4,3,3,4,4],[4,4,5,5,5,5,6,6]);let rod=0,acertos=0,ultimaExp='';
   jgCab(el,'🔢','Próximo da Sequência',nv,jgXP(nv));const J=el.querySelector('.jogo');
   const gerar=()=>{const t=pick(o<=1?['soma','sub']:o<=2?['soma','sub','dobro','alt']:o<=3?['dobro','alt','quad','cresc']:o<=4?['fib','cresc','quad','mult','alt2']:['fib','mult','alt2','primo','cubo','cresc2']);let a,s=[],exp;
     if(t==='soma'){const k=rr(2,9);a=rr(1,20);for(let i=0;i<5;i++)s.push(a+i*k);exp='Soma '+k+' a cada passo.'}
@@ -2764,7 +2765,7 @@ function cardSeqNum(el,fim){
 
 /* ---------- 3. Robô Programador ---------- */
 function cardRobo(el,fim){
-  const nv=jgNvCard('robo'),N=NV16(nv,[4,4,4,5,5,5,5,6,6,6,6,7,7,7,8,8]),nParede=NV16(nv,[2,3,4,4,5,6,7,7,8,9,10,11,12,13,15,17]),folga=NV16(nv,[4,3,3,3,2,2,1,1,1,0,0,0,0,0,0,0]),dMin=NV16(nv,[3,4,4,5,5,6,6,7,7,8,8,9,9,10,11,12]);
+  const nv=jgNvCard('robo'),N=NV16(nv,[4,4,4,5,5,5,5,6,6,6,6,7,7,7,8,8],[8,8,9,9,9,10,10,10]),nParede=NV16(nv,[2,3,4,4,5,6,7,7,8,9,10,11,12,13,15,17],[18,19,21,22,24,26,28,30]),folga=NV16(nv,[4,3,3,3,2,2,1,1,1,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0]),dMin=NV16(nv,[3,4,4,5,5,6,6,7,7,8,8,9,9,10,11,12],[12,13,13,14,15,15,16,17]);
   jgCab(el,'🤖','Robô Programador',nv,jgXP(nv));const J=el.querySelector('.jogo');
   const D={'↑':[-1,0],'→':[0,1],'↓':[1,0],'←':[0,-1]};let mapa,ini,alvo,dist,tent=0,acabou=false,cmds=[];
   for(let t=0;t<200;t++){const p=new Set(embaralhar([...Array(N*N).keys()]).slice(0,nParede)),livres=[...Array(N*N).keys()].filter(i=>!p.has(i));if(livres.length<2)continue;
@@ -2790,7 +2791,7 @@ function cardRobo(el,fim){
 
 /* ---------- 4. Quadrado Mágico ---------- */
 function cardMagico(el,fim){
-  const nv=jgNvCard('magico'),vazios=NV16(nv,[2,3,3,4,4,5,5,5,6,6,6,7,7,8,8,9]),maxErr=nv>=13?2:3;
+  const nv=jgNvCard('magico'),vazios=NV16(nv,[2,3,3,4,4,5,5,5,6,6,6,7,7,8,8,9]),maxErr=nv>=17?1:nv>=13?2:3;
   jgCab(el,'🔮','Quadrado Mágico',nv,jgXP(nv));const J=el.querySelector('.jogo');
   const base=[2,7,6,9,5,1,4,3,8],rot=a=>[a[6],a[3],a[0],a[7],a[4],a[1],a[8],a[5],a[2]],esp=a=>[a[2],a[1],a[0],a[5],a[4],a[3],a[8],a[7],a[6]];
   let sol=base;for(let i=rr(0,3);i>0;i--)sol=rot(sol);if(Math.random()<.5)sol=esp(sol);
@@ -2812,7 +2813,7 @@ function cardMagico(el,fim){
 
 /* ---------- 5. Separe as Cores ---------- */
 function cardBolas(el,fim){
-  const nv=jgNvCard('bolas'),k=NV16(nv,[3,3,3,4,4,4,5,5,5,6,6,6,7,7,7,7]),mixF=NV16(nv,[12,25,45,15,30,45,20,35,45,25,40,45,30,45,45,45]),CAP=4,T=k+(nv>=15?1:2),COR=['#ef4444','#3b82f6','#22c55e','#f59e0b','#a855f7','#ec4899','#14b8a6'];
+  const nv=jgNvCard('bolas'),k=NV16(nv,[3,3,3,4,4,4,5,5,5,6,6,6,7,7,7,7],[7,7,8,8,8,9,9,9]),mixF=NV16(nv,[12,25,45,15,30,45,20,35,45,25,40,45,30,45,45,45],[45,45,45,45,45,45,45,45]),CAP=4,T=k+(nv>=15?1:2),COR=['#ef4444','#3b82f6','#22c55e','#f59e0b','#a855f7','#ec4899','#14b8a6','#84cc16','#64748b'];
   jgCab(el,'🧪','Separe as Cores',nv,jgXP(nv));const J=el.querySelector('.jogo');
   let tb=[...Array(T)].map((_,i)=>i<k?Array(CAP).fill(i):[]);
   const resolvido=x=>x.every(t=>!t.length||(t.length===CAP&&t.every(c=>c===t[0])));
@@ -2850,7 +2851,7 @@ const geoPool=nv=>GEO_PAISES.filter(p=>p[2]<=(nv<=1?1:nv<=3?2:3));
 /* ---------- Bandeiras do mundo ---------- */
 function cardBandeiras(el,fim){
   /* [tiers possíveis, nº de opções, distratores: mix=qualquer, cont=mesmo continente, sim=bandeiras parecidas, rodadas] */
-  const nv=jgNvCard('bandeiras'),CF=NV16(nv,[[[1],3,'mix',3],[[1],4,'mix',3],[[1],4,'cont',3],[[1,2],4,'mix',3],[[2],4,'mix',3],[[1,2],4,'cont',3],[[2],4,'cont',3],[[1,2,3],4,'mix',3],[[3],4,'mix',3],[[2,3],4,'cont',3],[[3],4,'cont',3],[[2,3],6,'cont',4],[[3],6,'cont',4],[[1,2,3],4,'sim',4],[[1,2,3],6,'sim',4],[[2,3],6,'sim',5]]),R=CF[3],nOp=CF[1];
+  const nv=jgNvCard('bandeiras'),CF=NV16(nv,[[[1],3,'mix',3],[[1],4,'mix',3],[[1],4,'cont',3],[[1,2],4,'mix',3],[[2],4,'mix',3],[[1,2],4,'cont',3],[[2],4,'cont',3],[[1,2,3],4,'mix',3],[[3],4,'mix',3],[[2,3],4,'cont',3],[[3],4,'cont',3],[[2,3],6,'cont',4],[[3],6,'cont',4],[[1,2,3],4,'sim',4],[[1,2,3],6,'sim',4],[[2,3],6,'sim',5]],[[[2,3],6,'sim',5],[[3],6,'sim',5],[[3],6,'cont',6],[[3],6,'sim',6],[[2,3],6,'sim',7],[[3],6,'sim',7],[[3],6,'sim',8],[[3],6,'sim',8]]),R=CF[3],nOp=CF[1];
   let rod=0,ac=0;const usados=new Set();
   jgCab(el,'🏳️','Bandeiras do Mundo',nv,jgXP(nv));const J=el.querySelector('.jogo');
   const grupo=c=>BAND_SIM.find(g=>g.includes(c));
@@ -2927,7 +2928,7 @@ function cardMapa(el,fim){
 const GEO_MAPA={"br":[275,569.3,98.3],"ar":[261.6,636.9,90.7],"cl":[251.2,637,110.5],"pe":[224.3,558,48.1],"co":[228,520.7,45.3],"ve":[245.2,515.4,31.5],"uy":[279.5,619.3,13.7],"py":[268.3,594.7,20.4],"bo":[253.6,576.1,35.6],"ec":[215.5,537.1,15.4],"gy":[263.3,520.1,18.9],"sr":[270.6,521.9,10.6],"us":[193.3,419,133.1],"ca":[218.8,333.3,180.9],"mx":[166.7,462.1,65.7],"cu":[217.4,473.4,23.1],"jm":[220.9,482.1,4.8],"pa":[212.2,508.7,15.4],"cr":[201.1,506.3,8],"gt":[188.5,488.6,12.3],"hn":[198.3,493.2,12.7],"ni":[200.5,496.9,10.5],"sv":[191.3,495,4.4],"do":[238.4,481,8],"ht":[231.8,480.5,6.6],"bs":[225.4,463.8,13.4],"tt":[258.6,504.5,3.9],"bz":[193.4,484.1,4.6],"pt":[388.4,428.7,14],"es":[401.1,426.2,28.2],"fr":[412.8,407.8,31.1],"it":[435.3,420.7,30.1],"de":[429.8,392.8,23.2],"gb":[400.6,382,30.1],"ie":[389.1,384.9,11.8],"nl":[418.3,388.8,8.5],"be":[417.2,394.4,7.4],"ch":[424.8,406,9.6],"at":[436.8,403.1,13.5],"se":[440.9,354,49],"no":[439.6,344.8,49.2],"fi":[457.2,342.9,37.3],"dk":[428.4,375.5,10.8],"is":[370.3,346.1,20],"pl":[447.9,388.7,20.2],"cz":[440.2,396.6,13.1],"sk":[449.7,399.9,12.1],"hu":[450.1,404.3,13.5],"ro":[462.4,408,19.6],"bg":[463,417.7,11.9],"gr":[460.2,430.8,19.9],"hr":[442.8,413.3,11.7],"rs":[452.6,413.2,11.9],"si":[439.6,407.4,6.3],"ba":[446.4,414.3,7.8],"al":[452.4,422.8,7.6],"mk":[455.8,421.1,4.3],"me":[449.9,418.2,3.1],"ua":[474.7,399,36.4],"by":[465.6,382.6,18.4],"lt":[456.1,378.7,12.1],"lv":[457.4,372.3,14.8],"ee":[456.6,366.2,12.4],"md":[468,403.9,7.8],"lu":[421.3,397,2.7],"mt":[440.3,439.5,2.3],"cy":[482.6,439.7,6],"ru":[615,336.1,308.4],"tr":[485.4,428.4,43.2],"cn":[635.2,419.2,125],"jp":[723.1,403.6,62.7],"kr":[698.3,417.4,13.9],"kp":[692.6,404.3,18.3],"in":[601.9,472.6,74.2],"pk":[569,447.8,41.1],"bd":[621.1,465.3,14.8],"id":[697.7,533.4,49],"th":[650.3,493.7,41.6],"vn":[661.2,485.2,41.7],"ph":[704.2,494.1,37.9],"my":[687.1,519.8,23.1],"sg":[659.4,527.4,2.2],"mn":[631.7,389.5,68.6],"np":[604.4,452.2,18.5],"lk":[605.2,509.7,9.7],"kh":[660.1,495.5,12.3],"la":[656.4,478.5,24.2],"mm":[636.8,476,51.2],"kz":[550.6,394.4,86.1],"uz":[550.1,417.5,41.3],"af":[560.8,439.9,29.8],"ir":[530.8,445,48.8],"iq":[507.9,443.8,23.9],"sa":[513.2,468.2,51.7],"ae":[534.4,467.2,12],"qa":[528.3,464.9,5.2],"kw":[517.6,454.3,5.2],"om":[540.7,476.7,22.3],"ye":[522.2,490.7,25.5],"jo":[491.4,450.6,10.4],"lb":[487.8,442.3,4.4],"sy":[494.6,440.1,14.7],"ge":[501.7,417.6,13],"am":[507.7,423.9,7.7],"az":[513.8,423,11.2],"eg":[478.6,461.9,27],"za":[464.8,605.5,40.3],"ng":[427.6,508.8,27.3],"ke":[499.6,530,23.8],"ma":[384.6,458.7,39.3],"dz":[411.4,459,48.7],"tn":[429.9,443.3,19.1],"ly":[447.9,463.3,36],"et":[505.8,508.5,35.5],"gh":[403.4,511.7,15.4],"sn":[372.5,495.4,14.7],"ci":[393.3,513.4,16.4],"cm":[437.6,512.8,26.2],"ao":[449.8,559.4,33.6],"mz":[493.8,578.7,39.2],"cv":[352,493.9,7.3],"gw":[370.5,502.5,4.6],"st":[423.9,529.5,4.6],"cd":[460.8,542.3,46.3],"tz":[492.7,546.8,26.5],"ug":[486.4,528.1,13],"rw":[480.4,535.3,4.7],"zm":[474,564.8,28.4],"zw":[477.3,579.6,17.8],"na":[450.7,590.3,31.1],"bw":[465.1,588.7,23.9],"mg":[520.8,579.2,35.9],"sd":[480.1,490.2,37.7],"ml":[397.3,486.9,39.4],"ne":[427.1,485.9,36.7],"td":[451.4,492.3,39.6],"so":[519.4,517.6,34.1],"au":[718.5,614.7,98.9],"nz":[791.8,678,44.5],"pg":[766.6,554.2,29.5]};
 /* ---------- Teste de Stroop ---------- */
 function cardStroop(el,fim){
-  const nv=jgNvCard('stroop'),N=10,lim=NV16(nv,[3000,2700,2500,2300,2100,1950,1800,1700,1600,1500,1400,1300,1200,1100,1000,900]),inc=NV16(nv,[.4,.5,.5,.6,.6,.65,.7,.7,.75,.8,.8,.85,.85,.9,.9,.95]);
+  const nv=jgNvCard('stroop'),N=10,lim=NV16(nv,[3000,2700,2500,2300,2100,1950,1800,1700,1600,1500,1400,1300,1200,1100,1000,900],[860,820,780,740,700,670,640,610]),inc=NV16(nv,[.4,.5,.5,.6,.6,.65,.7,.7,.75,.8,.8,.85,.85,.9,.9,.95],[.95,.95,1,1,1,1,1,1]);
   const C=[['AZUL','#3b82f6'],['VERMELHO','#ef4444'],['VERDE','#22c55e'],['AMARELO','#eab308'],['ROXO','#a855f7'],['LARANJA','#f97316']].slice(0,nv>=13?6:nv>=5?5:4);
   jgCab(el,'🎨','Teste de Stroop',nv,jgXP(nv));const J=el.querySelector('.jogo');let i=0,ac=0,tm,cor,acabou=false;
   J.innerHTML='<p class="ar-inst">Toque na <b class="cy">COR DA TINTA</b> da palavra, não no que está escrito. Ex.: <b style="color:#ef4444">AZUL</b> → vermelho. '+N+' palavras, '+(lim/1000).toFixed(1)+' s cada.</p><button class="btn" data-go>COMEÇAR</button>';
@@ -2940,7 +2941,7 @@ function cardStroop(el,fim){
 }
 /* ---------- Memória de dígitos ---------- */
 function cardDigitos(el,fim){
-  const nv=jgNvCard('digitos'),L=NV16(nv,[3,3,4,4,5,5,6,6,7,7,8,9,10,11,12,13]);let seq='',dig='',tent=0,acabou=false;
+  const nv=jgNvCard('digitos'),L=NV16(nv,[3,3,4,4,5,5,6,6,7,7,8,9,10,11,12,13],[14,14,15,15,16,16,17,18]);let seq='',dig='',tent=0,acabou=false;
   jgCab(el,'🔢','Memória de Dígitos',nv,jgXP(nv));const J=el.querySelector('.jogo');
   const inicio=()=>{J.innerHTML='<p class="ar-inst">Os números vão aparecer <b class="cy">um de cada vez</b>. Depois, digite a sequência inteira. Tamanho: <b>'+L+' dígitos</b>.'+(tent?' Última tentativa!':'')+'</p><button class="btn" data-go>MOSTRAR NÚMEROS</button>';J.querySelector('[data-go]').onclick=mostrar};
   const mostrar=()=>{seq='';for(let k=0;k<L;k++){let d;do{d=rr(0,9)}while(seq&&+seq[seq.length-1]===d);seq+=d}let k=0;
@@ -2955,7 +2956,7 @@ function cardDigitos(el,fim){
 /* ---------- Caça-palavras ---------- */
 const CACA_TEMAS={'Frutas':['MANGA','UVA','PERA','LIMAO','BANANA','KIWI','MELAO','CAJU','GOIABA','AMORA','COCO','FIGO','CEREJA','ABACAXI'],'Animais':['GATO','CAO','LEAO','URSO','TIGRE','ZEBRA','LOBO','PATO','SAPO','COBRA','RATO','FOCA','CAVALO','GIRAFA'],'Cores':['AZUL','VERDE','ROXO','ROSA','PRETO','BRANCO','CINZA','LARANJA','MARROM','BEGE','DOURADO'],'Países':['BRASIL','PERU','CHILE','CHINA','JAPAO','INDIA','CUBA','EGITO','ITALIA','FRANCA','MEXICO','CANADA'],'Corpo':['MAO','PE','OLHO','BOCA','NARIZ','PERNA','BRACO','DEDO','JOELHO','OMBRO','CABECA','UNHA'],'Esportes':['FUTEBOL','VOLEI','JUDO','TENIS','NATACAO','KARATE','SURFE','BOXE','REMO','GOLFE','CORRIDA'],'Profissões':['MEDICO','JUIZ','PADEIRO','PILOTO','ATOR','CHEF','PINTOR','DENTISTA','POLICIAL','ENGENHEIRO'],'Natureza':['RIO','MAR','LAGO','SOL','LUA','CHUVA','NUVEM','PEDRA','FLOR','ARVORE','VENTO','MONTE']};
 function cardCaca(el,fim){
-  const nv=jgNvCard('caca'),N=NV16(nv,[7,7,7,8,8,8,9,9,9,10,10,10,11,11,12,12]),qtd=NV16(nv,[3,4,4,4,5,5,5,6,6,6,7,7,7,8,8,9]),dirs=[[0,1],[1,0]].concat(nv>=5?[[1,1]]:[],nv>=9?[[0,-1],[-1,0],[-1,-1],[1,-1]]:[]);
+  const nv=jgNvCard('caca'),N=NV16(nv,[7,7,7,8,8,8,9,9,9,10,10,10,11,11,12,12],[12,13,13,13,14,14,14,14]),qtd=NV16(nv,[3,4,4,4,5,5,5,6,6,6,7,7,7,8,8,9],[9,10,10,11,11,12,12,13]),dirs=[[0,1],[1,0]].concat(nv>=5?[[1,1]]:[],nv>=9?[[0,-1],[-1,0],[-1,-1],[1,-1]]:[]);
   jgCab(el,'🔍','Caça-palavras',nv,jgXP(nv));const J=el.querySelector('.jogo');
   const tema=pick(Object.keys(CACA_TEMAS));let G,pals,pos;
   for(let t=0;t<40;t++){G=[...Array(N*N)].map(()=>'');pals=[];pos={};let ok=true;
@@ -3362,7 +3363,7 @@ function cardDuelo(el,fim){
 /* ============ MAIS 5 JOGOS DE LÓGICA ============ */
 /* ---------- 1. Balança ---------- */
 function cardBalanca(el,fim){
-  const nv=jgNvCard('balanca'),CF=NV16(nv,[[3,[0],0,0,2],[3,[0,1],0,0,2],[4,[0],0,0,2],[4,[0,1],0,0,3],[4,[0,1],1,0,3],[4,[0,1,2],1,0,3],[5,[0,1],1,0,3],[5,[0,1,2],1,1,3],[6,[0,1],1,0,3],[6,[0,1,2],1,1,3],[6,[0,1,2,3],1,1,3],[6,[2,3],1,1,4],[7,[0,1,2,3],1,1,3],[7,[2,3],1,1,4],[8,[0,1,2,3],1,1,4],[8,[2,3],1,1,5]]),R=CF[4];let rod=0,ac=0;jgCab(el,'⚖️','Qual Pesa Mais?',nv,jgXP(nv));const J=el.querySelector('.jogo');
+  const nv=jgNvCard('balanca'),CF=NV16(nv,[[3,[0],0,0,2],[3,[0,1],0,0,2],[4,[0],0,0,2],[4,[0,1],0,0,3],[4,[0,1],1,0,3],[4,[0,1,2],1,0,3],[5,[0,1],1,0,3],[5,[0,1,2],1,1,3],[6,[0,1],1,0,3],[6,[0,1,2],1,1,3],[6,[0,1,2,3],1,1,3],[6,[2,3],1,1,4],[7,[0,1,2,3],1,1,3],[7,[2,3],1,1,4],[8,[0,1,2,3],1,1,4],[8,[2,3],1,1,5]],[[8,[2,3],0,1,5],[8,[0,1,2,3],0,1,5],[8,[2,3],0,1,6],[8,[2,3],0,1,6],[8,[2,3],0,1,7],[8,[2,3],0,1,7],[8,[2,3],0,1,8],[8,[2,3],0,1,8]]),R=CF[4];let rod=0,ac=0;jgCab(el,'⚖️','Qual Pesa Mais?',nv,jgXP(nv));const J=el.querySelector('.jogo');
   const nova=()=>{const n=CF[0],itens=embaralhar(['🔴','🔵','🟢','🟡','🟣','🟠','⚫','⚪']).slice(0,n),ord=embaralhar(itens.slice());/* ord[0] = mais pesado */
     let fatos=[];for(let i=0;i<n-1;i++)fatos.push([ord[i],ord[i+1]]);if(CF[2]){const a=rr(0,n-3);fatos.push([ord[a],ord[a+2]])}fatos=embaralhar(fatos);
     const txt=f=>CF[3]&&Math.random()<.5?f[1]+' é mais leve que '+f[0]:f[0]+' é mais pesado que '+f[1];
@@ -3400,7 +3401,7 @@ function cardQuem(el,fim){
 }
 /* ---------- 3. Nim dos Palitos ---------- */
 function cardNim(el,fim){
-  const nv=jgNvCard('nim'),max=NV16(nv,[2,3,3,3,3,3,4,4,4,4,4,4,5,5,5,5]),mod=max+1,esperto=NV16(nv,[.3,.3,.45,.55,.6,.65,.7,.75,.8,.85,.9,.93,.95,1,1,1]);jgCab(el,'🥢','Palitos (Nim)',nv,jgXP(nv));const J=el.querySelector('.jogo');
+  const nv=jgNvCard('nim'),max=NV16(nv,[2,3,3,3,3,3,4,4,4,4,4,4,5,5,5,5],[5,6,6,6,7,7,7,8]),mod=max+1,esperto=NV16(nv,[.3,.3,.45,.55,.6,.65,.7,.75,.8,.85,.9,.93,.95,1,1,1]);jgCab(el,'🥢','Palitos (Nim)',nv,jgXP(nv));const J=el.querySelector('.jogo');
   let n;do{n=rr(nv<=2?7:10,nv>=13?30:nv>=7?21:17)}while(n%mod===0);let vez='voce',acabou=false,log=[];
   const draw=msg=>{J.innerHTML='<p class="ar-inst">Cada um, na sua vez, tira de 1 a '+max+' palitos. <b class="cy">Quem tirar o último palito vence.</b> Você começa.</p><div class="nm">'+'<i></i>'.repeat(n)+'</div><div class="nm-n">'+n+' palito'+(n!==1?'s':'')+'</div>'+
     (acabou?'':'<div class="nm-b">'+[...Array(max).keys()].map(k=>'<button data-k="'+(k+1)+'"'+(vez!=='voce'||k+1>n?' disabled':'')+'>Tirar '+(k+1)+'</button>').join('')+'</div>')+'<p class="ar-msg">'+(msg||log.slice(-2).join(' · '))+'</p>';
@@ -3458,7 +3459,7 @@ function cardEngrenagens(el,fim){
   /* [modo, nº de engrenagens na corrente, galhos extras, pergunta sobre engrenagem qualquer (0/1), chance de travar]
      modo d = sentido · modo v = voltas · modo vd = voltas e sentido; nos modos v/vd o 3º número é o nº de pares no mesmo eixo */
   const nv=jgNvCard('engr'),CF=NV16(nv,[['d',3,0,0,0],['d',4,0,0,0],['d',5,0,0,0],['d',6,0,0,0],['d',6,1,1,0],['d',7,2,1,0],['d',6,1,1,.5],['d',8,2,1,.5],
-    ['v',2,0],['v',3,0],['v',4,0],['v',3,1],['vd',4,0],['vd',4,1],['vd',5,1],['vd',5,2]]);
+    ['v',2,0],['v',3,0],['v',4,0],['v',3,1],['vd',4,0],['vd',4,1],['vd',5,1],['vd',5,2]],[['vd',5,2],['vd',6,1],['vd',6,2],['vd',6,2],['vd',7,2],['vd',7,3],['vd',7,3],['vd',8,3]]);
   jgCab(el,'⚙️','Engrenagens',nv,jgXP(nv));const J=el.querySelector('.jogo');const LET='ABCDEFGHIJKLMN';
   let svg,perg,ops,certa,expl,giros;   // giros: [{g:id, w:velocidade com sinal}] ou null se travado
   if(CF[0]==='d'){
@@ -3520,7 +3521,7 @@ function canoSVG(m,agua){const c=agua?'#3b9ae1':'#9aa8a6',L=[];if(m&1)L.push('M5
   return '<svg viewBox="0 0 100 100" width="100%" height="100%"><path d="'+L.join('')+'" stroke="'+c+'" stroke-width="26" stroke-linecap="butt" fill="none"/>'+(m?'<circle cx="50" cy="50" r="13" fill="'+c+'"/>':'')+'</svg>'}
 function cardCanos(el,fim){
   /* [lado da grade, fração de canos-isca fora do caminho, comprimento mínimo do caminho (× lado), segundos (0 = sem tempo)] */
-  const nv=jgNvCard('canos'),[N,ISCA,CMP,SEG]=NV16(nv,[[4,0,1,0],[4,.4,1.2,0],[5,0,1.3,0],[5,.5,1.4,0],[5,.8,1.6,0],[6,.5,1.5,0],[6,.8,1.8,0],[6,1,2,0],[7,.7,1.8,0],[7,1,2.1,0],[7,1,2.4,0],[7,1,2.7,0],[7,1,2.4,150],[8,1,2.5,150],[8,1,2.8,120],[8,1,3,100]]);
+  const nv=jgNvCard('canos'),[N,ISCA,CMP,SEG]=NV16(nv,[[4,0,1,0],[4,.4,1.2,0],[5,0,1.3,0],[5,.5,1.4,0],[5,.8,1.6,0],[6,.5,1.5,0],[6,.8,1.8,0],[6,1,2,0],[7,.7,1.8,0],[7,1,2.1,0],[7,1,2.4,0],[7,1,2.7,0],[7,1,2.4,150],[8,1,2.5,150],[8,1,2.8,120],[8,1,3,100]],[[8,1,3,90],[8,1,3.2,85],[8,1,3.3,80],[9,1,3,110],[9,1,3.2,100],[9,1,3.4,90],[9,1,3.5,85],[9,1,3.6,80]]);
   const rot=m=>((m<<1)|(m>>3))&15,D=[[-1,0,1,4],[0,1,2,8],[1,0,4,1],[0,-1,8,2]];
   let G,sr,er,cam;
   for(let t=0;t<500;t++){sr=rr(0,N-1);cam=[[sr,0]];const vis=new Set([sr+',0']);let ok=false;
@@ -3565,7 +3566,7 @@ function cmResolve(W,H,mina,ab0){ // tenta resolver só com lógica; devolve tru
       if(rd===0){dif.forEach(abrir);mud=true}else if(rd===dif.length){dif.forEach(j=>fl.add(j));mud=true}if(mud)break}if(mud)break}}
   return ab.size>=seguros}
 function cardMinado(el,fim){
-  const nv=jgNvCard('minado'),[W,H,M]=NV16(nv,[[5,5,3],[5,5,4],[6,6,5],[6,6,6],[7,7,7],[7,7,8],[7,7,9],[8,8,10],[8,8,11],[8,8,12],[9,9,13],[9,9,14],[9,9,15],[9,10,17],[9,11,19],[9,12,21]]);
+  const nv=jgNvCard('minado'),[W,H,M]=NV16(nv,[[5,5,3],[5,5,4],[6,6,5],[6,6,6],[7,7,7],[7,7,8],[7,7,9],[8,8,10],[8,8,11],[8,8,12],[9,9,13],[9,9,14],[9,9,15],[9,10,17],[9,11,19],[9,12,21]],[[9,12,22],[9,12,23],[9,13,24],[9,13,25],[9,14,26],[9,14,27],[9,14,28],[9,15,29]]);
   const viz=i=>{const r=Math.floor(i/W),c=i%W,o=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){if(!a&&!b)continue;const x=r+a,y=c+b;if(x>=0&&y>=0&&x<H&&y<W)o.push(x*W+y)}return o};
   let mina,ini;
   for(let t=0;t<600;t++){ini=rr(0,W*H-1);const proib=new Set([ini].concat(viz(ini)));mina=new Set();while(mina.size<M){const i=rr(0,W*H-1);if(!proib.has(i))mina.add(i)}
@@ -3753,7 +3754,7 @@ function cardMetaQuiz(el,fim){
 
 function cardJarras(el,fim){
   /* [nº de jarras, tem torneira, passos mínimos (de, até), capacidade máxima] */
-  const nv=jgNvCard('jarras'),CF=NV16(nv,[[2,1,2,2,5],[2,1,2,3,5],[2,1,3,4,6],[2,1,4,4,7],[2,1,4,5,7],[2,1,5,6,8],[2,1,6,6,9],[2,1,6,7,9],[2,1,7,8,11],[3,1,4,6,9],[2,1,8,10,13],[3,1,6,7,10],[3,0,6,8,10],[3,0,8,10,12],[3,1,8,10,12],[3,0,10,16,14]]);
+  const nv=jgNvCard('jarras'),CF=NV16(nv,[[2,1,2,2,5],[2,1,2,3,5],[2,1,3,4,6],[2,1,4,4,7],[2,1,4,5,7],[2,1,5,6,8],[2,1,6,6,9],[2,1,6,7,9],[2,1,7,8,11],[3,1,4,6,9],[2,1,8,10,13],[3,1,6,7,10],[3,0,6,8,10],[3,0,8,10,12],[3,1,8,10,12],[3,0,10,16,14]],[[3,1,10,14,15],[3,0,10,16,15],[3,0,11,16,15],[3,1,11,18,16],[3,0,12,18,16],[3,0,13,20,18],[3,1,13,20,18],[3,0,14,22,20]]);
   const [NJ,TOR]=CF;let cap,ini,alvo,sol=null;
   for(let t=0;t<900&&!sol;t++){const fx=t>600?3:t>300?1:0;const cs=new Set();while(cs.size<NJ)cs.add(rr(2,CF[4]));cap=[...cs].sort((a,b)=>a-b);
     ini=TOR?cap.map(()=>0):cap.map((c,i)=>i===NJ-1?c:0);alvo=rr(1,cap[NJ-1]-1);if(cap.includes(alvo))continue;
@@ -3849,7 +3850,7 @@ function cardVerdade(el,fim){
 }
 /* ---------- 5. Matriz Numérica ---------- */
 function cardMatrizNum(el,fim){
-  const nv=jgNvCard('matnum'),o=NV16(nv,[1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4]),R=NV16(nv,[2,2,3,3,2,2,3,3,2,3,3,3,2,3,3,4]);let rod=0,ac=0;jgCab(el,'🧩','Matriz Numérica',nv,jgXP(nv));const J=el.querySelector('.jogo');
+  const nv=jgNvCard('matnum'),o=NV16(nv,[1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4]),R=NV16(nv,[2,2,3,3,2,2,3,3,2,3,3,3,2,3,3,4],[4,4,4,5,5,5,5,5]);let rod=0,ac=0;jgCab(el,'🧩','Matriz Numérica',nv,jgXP(nv));const J=el.querySelector('.jogo');
   const gerar=()=>{const t=pick(o<=1?['soma','pa']:o<=2?['soma','pa','col']:o<=3?['soma','pa','col','prod','dobro']:['prod','dobro','sub','quad','pa2']);let M,exp;
     if(t==='soma'){M=[0,1,2].map(()=>{const a=rr(1,12),b=rr(1,12);return[a,b,a+b]});exp='Em cada linha, o 3º número é a soma dos dois primeiros.'}
     else if(t==='pa'){const d=rr(2,7);M=[0,1,2].map(()=>{const a=rr(1,20);return[a,a+d,a+2*d]});exp='Em cada linha, soma-se '+d+' de um número para o outro.'}
@@ -3869,9 +3870,9 @@ function cardMatrizNum(el,fim){
 /* ---------- 6. Tabela de Schulte ---------- */
 function cardSchulte(el,fim){
   /* [lado da grade, segundos para terminar, segundos perdidos por toque errado] */
-  const nv=jgNvCard('schulte'),[N,LIM,PEN]=NV16(nv,[[3,30,0],[3,20,0],[4,45,0],[4,34,0],[4,26,1],[5,55,1],[5,44,1],[5,36,1],[5,30,2],[6,60,2],[6,50,2],[6,42,2],[7,75,2],[7,64,3],[7,55,3],[7,48,3]]),M=N*N,nums=embaralhar([...Array(M)].map((_,i)=>i+1));
+  const nv=jgNvCard('schulte'),[N,LIM,PEN]=NV16(nv,[[3,30,0],[3,20,0],[4,45,0],[4,34,0],[4,26,1],[5,55,1],[5,44,1],[5,36,1],[5,30,2],[6,60,2],[6,50,2],[6,42,2],[7,75,2],[7,64,3],[7,55,3],[7,48,3]],[[7,44,3],[7,40,3],[8,72,3],[8,64,3],[8,58,3],[8,52,4],[8,48,4],[8,44,4]]),M=N*N,nums=embaralhar([...Array(M)].map((_,i)=>i+1));
   let prox=1,t0=0,err=0,pen=0,acabou=false,tm;
-  jgCab(el,'🔢','Tabela de Schulte',nv,jgXP(nv));const J=el.querySelector('.jogo');const fs=[0,0,0,30,26,22,19,16][N];
+  jgCab(el,'🔢','Tabela de Schulte',nv,jgXP(nv));const J=el.querySelector('.jogo');const fs=[0,0,0,30,26,22,19,16,14][N];
   J.innerHTML='<p class="ar-inst">Toque nos números de <b class="cy">1 a '+M+'</b>, em ordem. Você tem <b class="gd">'+LIM+' s</b>'+(PEN?' e cada toque errado tira <b class="rd">'+PEN+' s</b>':'')+'.</p>'+
     '<div style="position:relative"><div class="sh" style="grid-template-columns:repeat('+N+',1fr);gap:'+(N>5?5:8)+'px;visibility:hidden">'+nums.map(v=>'<button class="sh-c" data-v="'+v+'" style="font-size:'+fs+'px">'+v+'</button>').join('')+'</div>'+
     '<button class="btn" data-ini style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:auto;padding:14px 26px">▶ COMEÇAR</button></div>'+
@@ -3890,7 +3891,7 @@ function cardSchulte(el,fim){
 }
 /* ---------- 7. Senha secreta (Mastermind) ---------- */
 function cardSenha(el,fim){
-  const nv=jgNvCard('senha'),cfg=NV16(nv,[[3,4,0,10],[3,4,0,8],[3,5,0,8],[4,5,0,10],[4,5,0,8],[4,6,0,9],[4,6,1,10],[4,6,1,9],[5,6,0,10],[5,6,1,10],[5,7,1,10],[5,7,1,9],[5,8,1,10],[6,7,1,10],[6,8,1,10],[6,8,1,9]]),[P,C,rep,T]=cfg;
+  const nv=jgNvCard('senha'),cfg=NV16(nv,[[3,4,0,10],[3,4,0,8],[3,5,0,8],[4,5,0,10],[4,5,0,8],[4,6,0,9],[4,6,1,10],[4,6,1,9],[5,6,0,10],[5,6,1,10],[5,7,1,10],[5,7,1,9],[5,8,1,10],[6,7,1,10],[6,8,1,10],[6,8,1,9]],[[6,8,1,8],[6,8,1,7],[7,8,1,10],[7,8,1,9],[7,8,1,8],[7,8,1,8],[8,8,1,10],[8,8,1,9]]),[P,C,rep,T]=cfg;
   const COR=['#ef4444','#f59e0b','#22c55e','#3b82f6','#a855f7','#ec4899','#14b8a6','#78350f'];
   let cod=[];if(rep)cod=[...Array(P)].map(()=>rr(0,C-1));else cod=embaralhar([...Array(C).keys()]).slice(0,P);
   const hist=[];let cur=[],acabou=false;jgCab(el,'🔐','Senha Secreta',nv,jgXP(nv));const J=el.querySelector('.jogo');
@@ -3910,7 +3911,7 @@ function cardSenha(el,fim){
 }
 /* ---------- 8. Nonograma ---------- */
 function cardNonograma(el,fim){
-  const nv=jgNvCard('nono'),N=NV16(nv,[4,4,4,5,5,5,6,6,6,7,7,7,8,8,9,10]);let A;do{A=[...Array(N*N)].map(()=>Math.random()<.58?1:0)}while(A.filter(Boolean).length<N*1.5);
+  const nv=jgNvCard('nono'),N=NV16(nv,[4,4,4,5,5,5,6,6,6,7,7,7,8,8,9,10],[10,10,10,11,11,11,11,11]);let A;do{A=[...Array(N*N)].map(()=>Math.random()<.58?1:0)}while(A.filter(Boolean).length<N*1.5);
   const pistas=v=>{const r=[];let k=0;v.forEach(x=>{if(x)k++;else if(k){r.push(k);k=0}});if(k)r.push(k);return r.length?r:[0]};
   const lin=(G,i)=>G.slice(i*N,i*N+N),col=(G,j)=>[...Array(N)].map((_,i)=>G[i*N+j]);
   const PL=[...Array(N)].map((_,i)=>pistas(lin(A,i))),PC=[...Array(N)].map((_,j)=>pistas(col(A,j)));
@@ -3926,7 +3927,7 @@ function cardNonograma(el,fim){
 }
 /* ---------- 9. Soma alvo ---------- */
 function cardSoma(el,fim){
-  const nv=jgNvCard('soma'),N=NV16(nv,[3,3,3,3,4,4,4,4,4,5,5,5,5,5,6,6]),mx=NV16(nv,[6,9,9,12,9,12,15,18,20,20,25,25,25,30,30,35]),k=NV16(nv,[2,2,3,3,3,3,3,4,4,4,4,5,5,5,5,6]),R=3;let rod=0,acabou=false,nums,alvo,sel;
+  const nv=jgNvCard('soma'),N=NV16(nv,[3,3,3,3,4,4,4,4,4,5,5,5,5,5,6,6],[6,6,7,7,7,7,7,7]),mx=NV16(nv,[6,9,9,12,9,12,15,18,20,20,25,25,25,30,30,35],[40,45,45,50,55,60,70,80]),k=NV16(nv,[2,2,3,3,3,3,3,4,4,4,4,5,5,5,5,6],[6,6,7,7,7,8,8,8]),R=3;let rod=0,acabou=false,nums,alvo,sel;
   jgCab(el,'➕','Soma Alvo',nv,jgXP(nv));const J=el.querySelector('.jogo');
   const nova=()=>{nums=[...Array(N*N)].map(()=>rr(1,mx));alvo=embaralhar([...Array(N*N).keys()]).slice(0,k).reduce((a,i)=>a+nums[i],0);sel=new Set()};
   const soma=()=>[...sel].reduce((a,i)=>a+nums[i],0);
@@ -3975,7 +3976,7 @@ const ERROS_TEMAS=[
  [['🕐','🕜','🕑','🕝','🕒','🕞'],['😀','😃','😄','😁','🙂','😊'],['◐','◑','◒','◓','◔','◕'],['▲','△','▶','▷','▼','▽']]
 ];
 function cardErros(el,fim){
-  const nv=jgNvCard('erros'),L=NV16(nv,[[4,4,2],[5,4,3],[5,5,3],[5,5,4],[6,5,4],[6,5,5],[6,6,5],[6,6,6],[6,7,6],[6,7,7],[7,7,7],[7,7,8],[7,8,8],[7,8,9],[8,8,9],[8,8,10]]),[C,Rw,ND]=L,N=C*Rw;
+  const nv=jgNvCard('erros'),L=NV16(nv,[[4,4,2],[5,4,3],[5,5,3],[5,5,4],[6,5,4],[6,5,5],[6,6,5],[6,6,6],[6,7,6],[6,7,7],[7,7,7],[7,7,8],[7,8,8],[7,8,9],[8,8,9],[8,8,10]],[[8,8,11],[8,8,12],[8,8,13],[8,9,13],[8,9,14],[8,9,15],[8,9,16],[8,9,17]]),[C,Rw,ND]=L,N=C*Rw;
   const set=pick(ERROS_TEMAS[NV16(nv,[1,1,1,2,2,2,3,3,3,4,4,4,5,5,5,5])-1]),a=[...Array(N)].map(()=>pick(set)),b=a.slice(),dif=embaralhar([...Array(N).keys()]).slice(0,ND);
   dif.forEach(i=>{if(nv>=7&&Math.random()<.25)b[i]='';else{let x;do{x=pick(set)}while(x===a[i]);b[i]=x}});
   const achou=new Set();let erros=0,acabou=false;jgCab(el,'🔍','Jogo dos Erros',nv,jgXP(nv));
@@ -6877,7 +6878,7 @@ function cardCientista(el,fim){
     salvar();renderSaber();fim(ok)});
 }
 /* ---------- Feed sempre aleatório (com pesos e sem repetir em sequência) ---------- */
-const ARENA_PESO={saber:6,logica:4,cientista:3,livro:2,idioma:2,leitura:1,biblia:1,xadrez:1,sudoku9:1,sudoku4:1,memoria:1,erros:1,calculo:1,fisico:1,respira:1,financas:1,alvos:1,reacao:1,simon:1,vainao:1,hanoi:1,luzes:1,desliza:1,labirinto:1,matriz:1,schulte:1,senha:1,nono:1,soma:1,conta:1};
+const ARENA_PESO={saber:6,logica:4,cientista:3,livro:2,idioma:2,leitura:1,biblia:1,xadrez:2,sudoku9:1,sudoku4:1,memoria:1,erros:1,calculo:1,fisico:1,respira:1,financas:1,alvos:1,reacao:1,simon:1,vainao:1,hanoi:1,luzes:1,desliza:1,labirinto:1,matriz:1,schulte:1,senha:1,nono:1,soma:1,conta:1};
 /* Foco do momento: filtros só da sessão (somem ao fechar o app) */
 const FOCO={mat:new Set(),idi:new Set(),grp:new Set()};
 const FOCO_GRUPOS={
@@ -6899,7 +6900,7 @@ const arenaVistos={};   // distribuição: quanto mais um tipo apareceu na sess�
 const ARENA_CATS={
   perguntas:{w:3,t:{saber:4,cientista:1,financas:1,mito:1,dinmito:1,socorro:1,duelo:6}},
   logica:{w:2.4,t:{logica:3,calculo:1,conta:1,soma:1,sudoku4:1,sudoku9:.5,senha:1,nono:1,emojis:1,seqnum:1,robo:1,magico:1,bolas:1,balanca:1,quem:1,nim:1,travessia:1,matnum:1,jarras:1,figuras:1,verdade:1.3,engr:1,canos:1,minado:1,estac:1}},
-  jogos:{w:2.2,t:{memoria:1,erros:1,hanoi:1,luzes:1,desliza:1,labirinto:1,matriz:1,schulte:1,xadrez:1,bandeiras:1.3,mapa:1.3,stroop:1,digitos:1,caca:1,dicas:1.3}},
+  jogos:{w:2.2,t:{memoria:1,erros:1,hanoi:1,luzes:1,desliza:1,labirinto:1,matriz:1,schulte:1,xadrez:2.5,bandeiras:1.3,mapa:1.3,stroop:1,digitos:1,caca:1,dicas:1.3}},
   reflexo:{w:1.3,t:{alvos:1,reacao:1,simon:1,vainao:1,fisico:1}},
   idiomas:{w:1.3,t:{idioma:1}},
   acoes:{w:1.6,t:{acaoEsp:1,acaoRec:1,acaoCom:1,metaMonte:.8,metaRevisa:.9,metaQuiz:.5}},
@@ -7107,8 +7108,9 @@ function erroAbrir(el,tipo){const T=ARENA_TIPOS[tipo]||{nome:'Desafio',ico:'🔍
   if(L.length){h+='<div class="h rd" style="font-size:12px;letter-spacing:.1em;margin-bottom:6px">❌ ONDE VOCÊ ERROU</div>'+L.map(x=>'<div class="card" style="margin-bottom:10px;font-size:14.5px;line-height:1.5">'+(x.q?'<div style="font-weight:700;margin-bottom:6px">'+esc(x.q)+'</div>':'')+
       '<div class="rd">✗ Você marcou: <b>'+esc(x.sua)+'</b></div>'+(x.certa?'<div class="cy">✓ Certo: <b>'+esc(x.certa)+'</b></div>':'')+(x.ex?'<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">💡 '+x.ex+'</div>':'')+'</div>').join('')}
   else if(msgs.length)h+='<div class="h rd" style="font-size:12px;letter-spacing:.1em;margin-bottom:6px">❌ O QUE ACONTECEU</div><div class="card" style="margin-bottom:10px;font-size:14.5px;line-height:1.5">'+msgs[msgs.length-1]+'</div>';
-  const C=COMO[tipo]||COMO_QUIZ;
-  h+='<div class="h gd" style="font-size:12px;letter-spacing:.1em;margin:4px 0 6px">🧠 COMO RESOLVER DA PRÓXIMA VEZ</div><ol style="padding-left:20px;font-size:14.5px;line-height:1.55;margin-bottom:14px">'+C.map(t=>'<li style="margin-bottom:6px">'+t+'</li>').join('')+'</ol><button class="btn" id="erOk">ENTENDI</button>';
+  const C=!L.length&&COMO[tipo]&&COMO[tipo]!==COMO_QUIZ&&COMO[tipo]!==COMO.mito?COMO[tipo]:null;
+  if(C)h+='<div class="h gd" style="font-size:12px;letter-spacing:.1em;margin:4px 0 6px">🧩 COMO FUNCIONA ESTE JOGO</div><ol style="padding-left:20px;font-size:14.5px;line-height:1.55;margin-bottom:14px">'+C.map(t=>'<li style="margin-bottom:6px">'+t+'</li>').join('')+'</ol>';
+  h+='<button class="btn" id="erOk">ENTENDI</button>';
   abrir(h);$('#erOk').onclick=fechar}
 function aoVer(el,fn){if(!arObs||el._visivel){setTimeout(()=>{if(!arObs||el._visivel)fn()},350);return}el._aoVer=fn}
 function arenaCard(forcar){
@@ -7128,7 +7130,8 @@ function arenaCard(forcar){
     T.run(el,(ok,mult=1,pilar)=>{if(feito)return;if(el._leve){mult*=jgXP(el._leve.r)/jgXP(el._leve.e);JG_LEVE.delete(el._leve.id)}
       const res=el.querySelector('.ar-res');try{erroGuardar(el,el.querySelector('.jogo'))}catch(e){}
       if(ok){feito=true;arenaTravar(null);const q=arenaGanhar(xpA(T.xp*mult),pilar!=null?pilar:T.pilar,T.nome);res.innerHTML=q?'<div class="ar-ok">✓ +'+q+' XP'+(tentativas?' · venceu na '+(tentativas+1)+'ª tentativa':'')+'</div>':'<div class="ar-no">✓ Concluído</div>';if(el._erros&&el._erros.length)erroBotao(el,tipo);return}
-      if(podeRepetir){tentativas++;parado=true;arenaTravar(null);res.innerHTML='<div class="ar-no">Não foi dessa vez.</div><button class="btn" data-retry style="margin-top:8px">↻ TENTAR DE NOVO</button>';erroBotao(el,tipo);
+      let desceu='';try{if(!el._leve&&S.jg&&S.jg[tipo]){const G=S.jg[tipo];G.perd=(G.perd||0)+1;if(G.perd>=2&&G.nv>1){G.nv--;G.perd=0;desceu='<div class="mut" style="font-size:13px;margin-top:4px">📉 Duas derrotas seguidas: na próxima, o nível volta para o '+G.nv+'.</div>'}salvar()}}catch(x){}
+      if(podeRepetir){tentativas++;parado=true;arenaTravar(null);res.innerHTML='<div class="ar-no">Não foi dessa vez.</div>'+desceu+'<button class="btn" data-retry style="margin-top:8px">↻ TENTAR DE NOVO</button>';erroBotao(el,tipo);
         res.querySelector('[data-retry]').onclick=e=>{e.stopPropagation();if(!ARENA_SEM_TRAVA.includes(tipo))arenaTravar(el);rodar();try{el.scrollIntoView({block:'start'})}catch(x){}};return}
       feito=true;arenaTravar(null);arenaDia().feitos++;salvar();res.innerHTML='<div class="ar-no">Não foi dessa vez. Bora para o próximo!</div>';erroBotao(el,tipo)})};
   rodar();
