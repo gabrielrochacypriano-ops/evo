@@ -2600,7 +2600,7 @@ function cardXadrez(el,fim){
   const mostraSolucao=txt=>{acabou=true;S.xadrez.vistos.push(nv+'-'+qi);salvar();
     const linha=pz.pv||(tipo==='mn'?xzLinha(pz.fen,N):[sols[0]]);set(XZ.ler(pz.fen));draw(txt);J.querySelector('.xb').style.display='none';
     if(linha&&linha.length)xzVisor(J,pz.fen,linha);if(pz.dica)J.insertAdjacentHTML('beforeend','<p class="mut" style="font-size:13.5px;margin-top:6px">💡 '+pz.dica+'</p>');
-    J.insertAdjacentHTML('beforeend','<div class="row" style="margin-top:10px"><button class="btn" data-mesma>↻ REFAZER ESTA</button><button class="btn ghost" data-outra>🎲 OUTRA POSIÇÃO</button></div><p class="mut" style="font-size:12px;text-align:center;margin-top:4px">Refazer depois de ver a solução vale 40% do XP.</p>');
+    J.insertAdjacentHTML('beforeend','<div class="row" style="margin-top:10px"><button class="btn" data-mesma>↻ REFAZER ESTA</button><button class="btn ghost" data-outra>🎲 OUTRA POSIÇÃO</button></div><p class="mut" style="font-size:12px;text-align:center;margin-top:4px">Depois de ver a solução, refazer é só para treinar: não vale XP. Para ganhar XP, tente outra posição.</p>');
     J.querySelector('[data-mesma]').onclick=e=>{e.stopPropagation();viuSol=true;tent=0;lance=0;sel=null;acabou=false;set(XZ.ler(pz.fen));const r=el.querySelector('.ar-res');if(r)r.innerHTML='';draw()};
     J.querySelector('[data-outra]').onclick=e=>{e.stopPropagation();const b=el.querySelector('[data-retry]');if(b)b.click()};
     fim(false)};
@@ -2614,7 +2614,7 @@ function cardXadrez(el,fim){
       const legal=XZ.legais(bd,true).some(m=>m[0]===sel[0]&&m[1]===sel[1]&&m[2]===r&&m[3]===c);
       if(!legal){sel=null;draw('Essa peça não pode ir para essa casa.');return}
       const nvA=xzNivel();
-      const ganhou=()=>{acabou=true;if(!viuSol)S.xadrez.ac++;S.xadrez.vistos.push(nv+'-'+qi);salvar();try{SFX.certo()}catch(e){}draw(tipo==='cap'?'✓ Peça capturada em segurança!':'♚ XEQUE-MATE!');fim(true,XZ_XP[nv-1]/ARENA_TIPOS.xadrez.xp*(viuSol?.4:1));
+      const ganhou=()=>{acabou=true;if(!viuSol)S.xadrez.ac++;S.xadrez.vistos.push(nv+'-'+qi);salvar();try{SFX.certo()}catch(e){}draw((tipo==='cap'?'✓ Peça capturada em segurança!':'♚ XEQUE-MATE!')+(viuSol?' <span class="mut">Treino concluído (sem XP, porque você viu a solução).</span>':''));fim(true,viuSol?0:XZ_XP[nv-1]/ARENA_TIPOS.xadrez.xp);
         const nvD=xzNivel();if(nvD>nvA)setTimeout(()=>sistema('XADREZ · NOVO NÍVEL','<span style="font-size:44px">♞</span><br>Agora: <b class="gd">'+XZ_NOMES[nvD-1]+'</b>.'),900)};
       if(tipo==='mn'){const de=sq(sel[0],sel[1]),pa=sq(r,c);set(XZ.mover(bd,sel[0],sel[1],r,c));sel=null;lance++;
         if(XZ.mate(bd))return ganhou();
@@ -7287,7 +7287,7 @@ function arenaCard(forcar){
   const rodar=()=>{parado=false;el._erros=[];const J=el.querySelector('.jogo');J.innerHTML='';J._t=0;J._trava=0;J._rodando=0;el.querySelector('.ar-res').innerHTML='';
     T.run(el,(ok,mult=1,pilar)=>{if(feito)return;if(el._leve){mult*=jgXP(el._leve.r)/jgXP(el._leve.e);JG_LEVE.delete(el._leve.id)}
       const res=el.querySelector('.ar-res');try{erroGuardar(el,el.querySelector('.jogo'))}catch(e){}
-      if(ok){feito=true;arenaTravar(null);const q=arenaGanhar(xpA(T.xp*mult),pilar!=null?pilar:T.pilar,T.nome);res.innerHTML=q?'<div class="ar-ok">✓ +'+q+' XP'+(tentativas?' · venceu na '+(tentativas+1)+'ª tentativa':'')+'</div>':'<div class="ar-no">✓ Concluído</div>';if(el._erros&&el._erros.length)erroBotao(el,tipo);return}
+      if(ok){feito=true;arenaTravar(null);const q=mult<=0?0:arenaGanhar(xpA(T.xp*mult),pilar!=null?pilar:T.pilar,T.nome);res.innerHTML=q?'<div class="ar-ok">✓ +'+q+' XP'+(tentativas?' · venceu na '+(tentativas+1)+'ª tentativa':'')+'</div>':'<div class="ar-no">✓ Concluído'+(mult<=0?' · treino sem XP':'')+'</div>';if(el._erros&&el._erros.length)erroBotao(el,tipo);return}
       let desceu='';try{if(!el._leve&&S.jg&&S.jg[tipo]){const G=S.jg[tipo];G.perd=(G.perd||0)+1;if(G.perd>=2&&G.nv>1){G.nv--;G.perd=0;desceu='<div class="mut" style="font-size:13px;margin-top:4px">📉 Duas derrotas seguidas: na próxima, o nível volta para o '+G.nv+'.</div>'}salvar()}}catch(x){}
       if(podeRepetir){tentativas++;parado=true;arenaTravar(null);res.innerHTML='<div class="ar-no">Não foi dessa vez.</div>'+desceu+'<button class="btn" data-retry style="margin-top:8px">↻ TENTAR DE NOVO</button>';erroBotao(el,tipo);
         res.querySelector('[data-retry]').onclick=e=>{e.stopPropagation();if(!ARENA_SEM_TRAVA.includes(tipo))arenaTravar(el);rodar();try{el.scrollIntoView({block:'start'})}catch(x){}};return}
