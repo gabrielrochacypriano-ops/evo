@@ -2530,7 +2530,7 @@ function cardXadrez(el,fim){
   const chave=(b,m)=>{const n=XZ.mover(b,...m);if(XZ.mate(n))return true;const rs=XZ.legais(n,false);return rs.length>0&&rs.every(r=>mate1(XZ.mover(n,...r)))};
   let fase=1,bd0=null;   // mate em 2: fase 1 = lance-chave, fase 2 = dar o mate depois da resposta das pretas
   const sols=tipo==='m2'?null:XZ.legais(bd,true).filter(([r,c,a,b])=>XZ.valido(bd,tipo,r,c,a,b));
-  const inst=tipo==='m2'?'Brancas jogam e dão <b class="cy">xeque-mate em 2 lances</b>, contra qualquer defesa. Ninguém está em xeque agora: você começa, as pretas respondem e você dá o mate.':tipo==='cap'?'Brancas jogam e <b class="cy">capturam uma peça preta desprotegida</b> (que não pode ser recapturada). Toque na sua peça e depois na casa.':'Brancas jogam e dão <b class="cy">xeque-mate em 1 lance</b>. Toque na peça e depois na casa.';
+  const inst=tipo==='m2'?'Brancas jogam e dão <b class="cy">xeque-mate em 2 lances</b>, contra qualquer defesa. Ninguém está em xeque agora. Mova livremente: você faz o 1º lance, as pretas respondem com a melhor defesa e, se o seu 2º lance for mate, você vence.':tipo==='cap'?'Brancas jogam e <b class="cy">capturam uma peça preta desprotegida</b> (que não pode ser recapturada). Toque na sua peça e depois na casa.':'Brancas jogam e dão <b class="cy">xeque-mate em 1 lance</b>. Toque na peça e depois na casa.';
   const draw=msg=>{
     el.querySelector('.jogo').innerHTML='<p class="ar-inst">'+inst+'</p><div class="xb">'+
       bd.map((row,r)=>row.map((p,c)=>'<button class="xq '+((r+c)%2?'esc':'cla')+(sel&&sel[0]===r&&sel[1]===c?' sel':'')+'" data-r="'+r+'" data-c="'+c+'"><span class="'+(p&&p===p.toUpperCase()?'pb':'pp')+'">'+(p?PECA[p]+'︎':'')+'</span></button>').join('')).join('')+'</div>'+
@@ -2541,6 +2541,19 @@ function cardXadrez(el,fim){
       const ok=tipo==='m2'?(fase===1?chave(bd,[sel[0],sel[1],r,c]):XZ.mate(XZ.mover(bd,sel[0],sel[1],r,c))):XZ.valido(bd,tipo,sel[0],sel[1],r,c),legal=XZ.legais(bd,true).some(m=>m[0]===sel[0]&&m[1]===sel[1]&&m[2]===r&&m[3]===c);
       if(!legal){sel=null;draw('Essa peça não pode ir para essa casa. Tentativas: '+tent+'/3');return}
       const nvA=xzNivel();
+      if(tipo==='m2'){   // jogo livre: 2 lances seus; se o 2º for mate, ganhou
+        const de=sq(sel[0],sel[1]),pa=sq(r,c),n=XZ.mover(bd,sel[0],sel[1],r,c);sel=null;bd.forEach((row,i)=>row.forEach((_,j)=>bd[i][j]=n[i][j]));
+        const falhou=txt=>{tent++;S.xadrez.er++;try{SFX.erro()}catch(e){}const ini=XZ.ler(pz.fen);bd.forEach((row,i)=>row.forEach((_,j)=>bd[i][j]=ini[i][j]));fase=1;
+          if(tent>=3){acabou=true;const sl=XZ.legais(bd,true).find(m=>chave(bd,m));S.xadrez.vistos.push(nv+'-'+qi);salvar();draw(txt+'<br>Solução: o 1º lance é <b class="cy">'+sq(sl[0],sl[1])+' → '+sq(sl[2],sl[3])+'</b>. '+pz.dica);fim(false);return}
+          draw(txt+' O tabuleiro voltou ao início. '+(tent===2?'Dica: '+pz.dica:'Tentativas: '+tent+'/3'))};
+        if(XZ.mate(bd)){acabou=true;S.xadrez.ac++;S.xadrez.vistos.push(nv+'-'+qi);salvar();try{SFX.certo()}catch(e){}draw('♚ XEQUE-MATE!');fim(true,XZ_XP[nv-1]/ARENA_TIPOS.xadrez.xp);return}
+        if(fase===2){draw('Você jogou '+de+' → '+pa+'.');setTimeout(()=>falhou('❌ <b class="rd">Não foi xeque-mate</b> no 2º lance.'),900);acabou=true;setTimeout(()=>{if(tent<3)acabou=false},950);return}
+        const rs=XZ.legais(bd,false);
+        if(!rs.length){draw('Você jogou '+de+' → '+pa+'.');acabou=true;setTimeout(()=>{acabou=false;falhou('❌ As pretas ficaram sem lances e sem estar em xeque: isso é <b>afogamento (empate)</b>.')},900);return}
+        acabou=true;draw('Você jogou <b>'+de+' → '+pa+'</b>. As pretas estão pensando…');
+        setTimeout(()=>{let melhor=rs[0],mn=1e9;rs.forEach(m=>{const x=XZ.mover(bd,...m);const k=XZ.legais(x,true).filter(w=>XZ.mate(XZ.mover(x,...w))).length;if(k<mn){mn=k;melhor=m}});
+          const x=XZ.mover(bd,...melhor);bd.forEach((row,i)=>row.forEach((_,j)=>bd[i][j]=x[i][j]));fase=2;acabou=false;
+          draw('Pretas responderam <b>'+sq(melhor[0],melhor[1])+' → '+sq(melhor[2],melhor[3])+'</b>. Seu 2º lance: <b class="cy">dê o xeque-mate!</b>')},800);return}
       if(ok&&tipo==='m2'&&fase===1){const n=XZ.mover(bd,sel[0],sel[1],r,c);const de=sq(sel[0],sel[1]),pa=sq(r,c);sel=null;
         if(XZ.mate(n)){bd.forEach((row,i)=>row.forEach((_,j)=>bd[i][j]=n[i][j]));fase=3}
         else{bd.forEach((row,i)=>row.forEach((_,j)=>bd[i][j]=n[i][j]));fase=2;acabou=true;draw('✓ Bom lance ('+de+' → '+pa+'). As pretas estão pensando…');try{SFX.certo()}catch(e){}
