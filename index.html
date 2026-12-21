@@ -575,6 +575,7 @@ body.duo-on{overflow:hidden}
 .ar-dest{font-size:11.5px;font-weight:800;letter-spacing:.04em;color:#b7791f;background:rgba(245,197,66,.15);border:1px solid rgba(245,197,66,.45);border-radius:8px;padding:4px 8px;margin:-2px 0 8px;display:inline-block}
 .vz{margin-top:10px;padding:8px;border-radius:12px;background:#fff;border:1px solid var(--line)}.vz-cap{font-size:13.5px;line-height:1.5;margin-top:6px;color:var(--ink,#1d2b36)}
 .xz-vis .xq{cursor:default}.xb-v{max-width:min(330px,100%)}
+.escbtn{min-height:38px;padding:6px 14px;font-size:13px;margin:8px 0 2px;width:auto;display:inline-block}
 </style>
 </head>
 <body class="scan">
@@ -1982,7 +1983,7 @@ function renderMissoes(){
   const xp=Math.round(XP_MISSAO*MODOS[S.modo].mult);
   const rest=trocasRestantes();
   const card=(m,i)=>{const ok=d.feitas.includes(m.id);
-    return'<div class="mis'+(ok?' done':' tap')+'" data-mid="'+m.id+'"><div class="chk">'+(ok?'✓':'')+'</div><div style="flex:1;min-width:0"><div class="mt">'+esc(m.t)+'</div>'+dicaHtml(m)+'<div class="ms">'+(m.foco?'🧬 '+m.foco.toUpperCase()+' · ':m.minha?'✍️ MINHA · ':'')+(m.meta?'🎯 META · ':'')+(m.cls?CLASSES[m.cls].ico+' CLASSE · ':'')+PIL[m.p]+' · ⏱ '+ESF_NOME[esfDe(m)]+' · +'+xpDe(m)+' XP'+(valorPilar(m.p)?' <span class="gd">★</span>':'')+'</div></div>'+(ok&&G.gid&&!m.meta?'<button class="valbtn" data-v="'+i+'" aria-label="Pedir validação">'+(S.valPed[k+'|'+m.id]?'🛡️':'🙋')+'</button>':'')+(ok||m.meta||m.cls||m.minha?'':'<button class="swap" data-i="'+i+'" aria-label="Trocar">⇄</button>')+'</div>'};
+    return'<div class="mis'+(ok?' done':' tap')+'" data-mid="'+m.id+'"><div class="chk">'+(ok?'✓':'')+'</div><div style="flex:1;min-width:0"><div class="mt">'+esc(m.t)+'</div>'+dicaHtml(m)+(!ok&&escritaDe(m)?'<button class="btn escbtn" data-esc="'+m.id+'">✍️ ESCREVER AGORA</button>':'')+'<div class="ms">'+(m.foco?'🧬 '+m.foco.toUpperCase()+' · ':m.minha?'✍️ MINHA · ':'')+(m.meta?'🎯 META · ':'')+(m.cls?CLASSES[m.cls].ico+' CLASSE · ':'')+PIL[m.p]+' · ⏱ '+ESF_NOME[esfDe(m)]+' · +'+xpDe(m)+' XP'+(valorPilar(m.p)?' <span class="gd">★</span>':'')+'</div></div>'+(ok&&G.gid&&!m.meta?'<button class="valbtn" data-v="'+i+'" aria-label="Pedir validação">'+(S.valPed[k+'|'+m.id]?'🛡️':'🙋')+'</button>':'')+(ok||m.meta||m.cls||m.minha?'':'<button class="swap" data-i="'+i+'" aria-label="Trocar">⇄</button>')+'</div>'};
   const pend=lista.map((m,i)=>[m,i]).filter(([m])=>!d.feitas.includes(m.id)),feitasL=lista.map((m,i)=>[m,i]).filter(([m])=>d.feitas.includes(m.id));
   const ml=minhasLimite();
   $('#misList').innerHTML=(pend.length?pend.map(([m,i])=>card(m,i)).join(''):'<div class="card" style="text-align:center;margin-bottom:10px"><div style="font-size:30px">🏆</div><b class="cy">Todas as missões de hoje concluídas!</b></div>')+
@@ -1991,13 +1992,53 @@ function renderMissoes(){
     ((S.minhas||[]).length?'<button class="h mut" id="minhaVer" style="display:block;margin:6px auto 2px;font-size:11px;letter-spacing:.1em">GERENCIAR MINHAS MISSÕES</button>':'')+
     '<p class="mut" style="font-size:13px;text-align:center;margin:4px 0 0">⇄ Trocas restantes hoje: <b class="cy">'+(rest>50?'ilimitadas':rest)+'</b> · lesões não contam</p>';
   $('#misList').querySelectorAll('.swap').forEach(b=>b.onclick=e=>{e.stopPropagation();trocar(+b.dataset.i)});
+  $('#misList').querySelectorAll('[data-esc]').forEach(b=>b.onclick=e=>{e.stopPropagation();escreverMissao(b.dataset.esc)});
   /* check-in direto: toque na missão; 2,5 s para desfazer antes de confirmar */
   $('#misList').querySelectorAll('.mis.tap').forEach(el=>el.onclick=e=>{if(e.target.closest('button,a,details,summary,.dica'))return;const id=el.dataset.mid;
+    {const mm=(S.dias[hoje()].lista||[]).find(x=>x.id===id);if(escritaDe(mm)&&!misPend[id]){escreverMissao(id);return}}
     if(misPend[id]){clearTimeout(misPend[id]);delete misPend[id];el.classList.remove('pend');el.querySelector('.chk').textContent='';return}
     el.classList.add('pend');el.querySelector('.chk').textContent='✓';try{SFX.certo()}catch(e){}
     misPend[id]=setTimeout(()=>{delete misPend[id];concluirMissoes([...(S.dias[hoje()].feitas||[]),id],false)},2500)});
   $('#minhaNova').onclick=()=>minhaEditar(null);if($('#minhaVer'))$('#minhaVer').onclick=minhasTela;
   $('#misList').querySelectorAll('.valbtn').forEach(b=>b.onclick=()=>pedirValidacao(+b.dataset.v));
+}
+/* ---------- Missões de escrita: campos na tela, vão para o Diário e concluem a missão ---------- */
+const ESCRITA={
+ 'e-gratidao':{ico:'🙏',tit:'Gratidão do dia',c:['1ª coisa (ex.: o café com minha mãe)','2ª coisa','3ª coisa'],min:3},
+ 'e-revisar':{ico:'🪞',tit:'Revisão do dia',c:['O que fiz bem hoje','O que vou melhorar amanhã'],min:2},
+ 'e-diario':{ico:'📔',tit:'Página do diário',area:'Como foi o seu dia? Escreva livremente.',minC:60},
+ 'e-soltar':{ico:'🎈',tit:'Soltar o que incomoda',c:['O que está me incomodando','1 ação para resolver (ou "decidi deixar para lá")'],min:2},
+ 'm-planejar':{ico:'🗓️',tit:'Prioridades de amanhã',c:['1ª prioridade (faço antes de tudo)','2ª prioridade','3ª prioridade'],min:3},
+ 'm-ideias':{ico:'💡',tit:'Ideias para um problema',c:['Qual é o problema','Ideia 1','Ideia 2','Ideia 3'],min:4},
+ 'm-resumo':{ico:'📝',tit:'Resumo do que li ou ouvi',area:'Com suas palavras: o que você leu ou ouviu e o que achou importante.',minC:80},
+ 'm-aprender':{ico:'🧠',tit:'O que aprendi',c:['O que estudei','1 coisa que aprendi'],min:2},
+ 'm-curso':{ico:'🎓',tit:'Aula do curso',c:['Qual aula/curso','Ponto 1','Ponto 2','Ponto 3'],min:4},
+ 'r-gastos':{ico:'💸',tit:'Gastos de hoje',area:'Um gasto por linha. Ex.: Café 8,00',minC:5},
+ 'r-renda':{ico:'💰',tit:'Formas de aumentar a renda',c:['Forma 1 e o 1º passo','Forma 2 e o 1º passo','Forma 3 e o 1º passo'],min:3}
+};
+const ESC_NUM={um:1,uma:1,dois:2,duas:2,'três':3,tres:3,quatro:4,cinco:5};
+function escritaDe(m){if(!m||!m.t)return null;if(ESCRITA[m.id])return ESCRITA[m.id];
+  const t=m.t.trim();if(!/^(escrever|anotar|listar|liste|anote|escreva)\b/i.test(t)||/livro|página de um livro/i.test(t)&&!/diário/i.test(t))return null;
+  const g=t.match(/\b(\d+|uma?|duas|dois|três|tres|quatro|cinco)\s+(coisas|ideias|gratidões|prioridades|formas|pontos|motivos|metas|frases|objetivos|razões|perguntas|aprendizados|vitórias|ações)/i);
+  let n=g?(+g[1]||ESC_NUM[g[1].toLowerCase()]||0):0;if(/linhas/i.test(t))n=0;
+  if(n>=2&&n<=10)return{ico:'✍️',tit:t,c:Array.from({length:n},(_,i)=>(i+1)+'.'),min:n};
+  return{ico:'✍️',tit:t,area:'Escreva aqui...',minC:10}}
+function escreverMissao(id){const k=hoje(),d=S.dias[k],m=(d.lista||[]).find(x=>x.id===id);const E=escritaDe(m);if(!m||!E)return;
+  abrir('<h3 class="cy">'+E.ico+' '+esc(E.tit)+'</h3><p class="mut" style="font-size:13.5px;margin:-4px 0 12px">'+esc(m.t)+'</p>'+
+    (E.area?'<div class="field"><textarea id="escA" rows="7" placeholder="'+esc(E.area)+'" style="width:100%;min-height:150px"></textarea></div>':
+     E.c.map((c,i)=>'<div class="field" style="margin-bottom:8px"><input id="escC'+i+'" maxlength="200" placeholder="'+esc(c)+'"></div>').join(''))+
+    '<button class="btn" id="escOk" style="margin-top:6px">✓ SALVAR NO DIÁRIO E CONCLUIR</button>'+
+    '<button class="btn ghost" id="escX" style="margin-top:8px">CANCELAR</button>'+
+    '<button class="h mut" id="escSem" style="display:block;margin:12px auto 0;font-size:11px;letter-spacing:.08em">JÁ FIZ NO PAPEL · SÓ CONCLUIR</button>');
+  const f=$('#sheet').querySelector('input,textarea');if(f)setTimeout(()=>f.focus(),250);
+  $('#escX').onclick=fechar;
+  $('#escSem').onclick=()=>{fechar();concluirMissoes([...(S.dias[hoje()].feitas||[]),id],false)};
+  $('#escOk').onclick=()=>{let txt;
+    if(E.area){txt=$('#escA').value.trim();if(txt.length<E.minC){toast(E.minC>20?'Escreva um pouco mais':'Escreva algo antes de salvar');return}}
+    else{const v=E.c.map((_,i)=>$('#escC'+i).value.trim());if(v.filter(Boolean).length<E.min){toast('Preencha os '+E.min+' campos');return}
+      txt=E.c.map((c,i)=>v[i]?(E.c.length>1&&/^\d+\.$/.test(c)?c+' ':c.replace(/\s*\(.*\)$/,'')+': ')+v[i]:'').filter(Boolean).join('\n')}
+    S.diario=S.diario||[];S.diario.unshift({d:Date.now(),h:null,t:E.ico+' '+E.tit+':\n'+txt,mis:id});S.diario=S.diario.slice(0,365);
+    fechar();concluirMissoes([...(S.dias[hoje()].feitas||[]),id],false);toast('📔 Guardado no Diário')};
 }
 /* XP por esforço: 1 leve (até 15 min) · 2 média (15–45 min) · 3 pesada (mais de 45 min) */
 const XP_ESF={1:12,2:22,3:35},ESF_NOME={1:'LEVE',2:'MÉDIA',3:'PESADA'},ESF_DESC={1:'Leve · até 15 min',2:'Média · 15 a 45 min',3:'Pesada · mais de 45 min'};
