@@ -2645,6 +2645,16 @@ function xzDefesa(b,rest){const rs=XZ.legais(b,false),t0=Date.now();let melhor=n
   return melhor}
 function xzLinha(fen,n){const b=XZ.ler(fen),L=[];let cur=b;for(let d=n;d>=1;d--){let m;try{m=xzMateEm(cur,d,{n:0,max:60000})}catch(e){m=null}if(!m)break;L.push(m);cur=XZ.mover(cur,...m);if(XZ.mate(cur))break;const r=xzDefesa(cur,d-1);if(!r)break;L.push(r);cur=XZ.mover(cur,...r)}return L}
 /* ---- visor da solução: tabuleiro com setas, passo a passo ---- */
+/* explica por que o último lance não foi mate e devolve uma defesa das pretas para mostrar no tabuleiro */
+const XZ_NOME={k:'o rei',q:'a dama',r:'a torre',b:'o bispo',n:'o cavalo',p:'o peão'};
+function xzPorqueNaoMate(bd){const sq=(r,c)=>'abcdefgh'[c]+(8-r);
+  if(!XZ.xeque(bd,false))return{txt:'Esse lance <b>não deu xeque</b> no rei preto.',curto:'o último lance não deu xeque'};
+  const L=XZ.legais(bd,false);let rei=null,cap=null,blo=null;
+  for(const m of L){const p=bd[m[0]][m[1]],alvo=bd[m[2]][m[3]];if(p==='k'&&!rei)rei=m;else if(alvo&&!cap)cap=m;else if(!alvo&&!blo)blo=m}
+  const m=rei||cap||blo,p=bd[m[0]][m[1]],nome=XZ_NOME[p]||'uma peça';
+  const txt=rei?'Era xeque, mas <b>o rei preto escapa</b> para '+sq(m[2],m[3])+' (mostrado no tabuleiro).':cap?'Era xeque, mas <b>'+nome+' preto captura</b> a sua peça em '+sq(m[2],m[3])+' (mostrado no tabuleiro).':'Era xeque, mas <b>'+nome+' preto se coloca na frente</b> ('+sq(m[0],m[1])+' → '+sq(m[2],m[3])+'), bloqueando o xeque (mostrado no tabuleiro).';
+  const curto=rei?'o rei escapava para '+sq(m[2],m[3]):cap?nome+' preto capturava em '+sq(m[2],m[3]):nome+' preto bloqueava em '+sq(m[2],m[3]);
+  return{m,txt,curto}}
 function xzVisor(J,fen,linha){const sq=(r,c)=>'abcdefgh'[c]+(8-r);const pos=[XZ.ler(fen)];linha.forEach(m=>pos.push(XZ.mover(pos[pos.length-1],...m)));let i=0;
   const box=document.createElement('div');box.className='xz-vis';J.appendChild(box);
   const nome=k=>{const m=linha[k],br=k%2===0;return(br?'⚪ Brancas':'⚫ Pretas')+': '+sq(m[0],m[1])+' → '+sq(m[2],m[3])+(k===linha.length-1&&XZ.mate(pos[k+1])?' <b class="cy">#xeque-mate</b>':'')};
@@ -2693,13 +2703,17 @@ function cardXadrez(el,fim){
         const falhou=txt=>{tent++;S.xadrez.er++;try{SFX.erro()}catch(e){}if(tent>=3)return mostraSolucao(txt);set(XZ.ler(pz.fen));lance=0;acabou=false;draw(txt+' O tabuleiro voltou ao início. '+(tent===2&&pz.dica?'Dica: '+pz.dica:'Tentativas: '+tent+'/3'))};
         acabou=true;
         if(!XZ.legais(bd,false).length){draw('Você jogou '+de+' → '+pa+'.');setTimeout(()=>falhou('🤝 <b class="gd">Afogamento (empate), não mate.</b> O rei preto não pode se mexer, mas <b>não está em xeque</b>. Para ser xeque-mate, o rei precisa estar sendo atacado e não ter como escapar. Sem xeque e sem lances é empate.'),800);return}
-        if(lance>=N){draw('Você jogou '+de+' → '+pa+'.');setTimeout(()=>falhou('❌ <b class="rd">Não houve xeque-mate</b> em '+N+' lances.'),800);return}
+        if(lance>=N){const por=xzPorqueNaoMate(bd);
+          if(por.m){const ant=bd;set(XZ.mover(bd,...por.m));sel=[por.m[2],por.m[3]];draw('Você jogou '+de+' → '+pa+'. '+por.txt);sel=null;
+            setTimeout(()=>falhou('❌ <b class="rd">Não houve xeque-mate</b> em '+N+' lances: '+por.curto+'.'),2600)}
+          else{draw('Você jogou '+de+' → '+pa+'. '+por.txt);setTimeout(()=>falhou('❌ <b class="rd">Não houve xeque-mate</b> em '+N+' lances: '+por.curto+'.'),1600)}
+          return}
         draw('Você jogou <b>'+de+' → '+pa+'</b>. As pretas estão pensando…');
         setTimeout(()=>{const m=xzDefesa(bd,N-lance);set(XZ.mover(bd,...m));acabou=false;
           draw('Pretas responderam <b>'+sq(m[0],m[1])+' → '+sq(m[2],m[3])+'</b>'+(XZ.xeque(bd,true)?' e deram <b class="rd">xeque no seu rei!</b> Saia do xeque primeiro.':'.')+' Seu '+(lance+1)+'º lance'+(lance+1===N?': <b class="cy">dê o xeque-mate!</b>':'.'))},300);return}
       if(XZ.valido(bd,tipo,sel[0],sel[1],r,c)){set(XZ.mover(bd,sel[0],sel[1],r,c));sel=null;return ganhou()}
-      tent++;sel=null;S.xadrez.er++;try{SFX.erro()}catch(e){}
-      const pq=tipo==='cap'?'Essa captura deixa sua peça ser recapturada, ou não captura nada.':'Esse lance não é mate.';
+      tent++;const s0=sel;sel=null;S.xadrez.er++;try{SFX.erro()}catch(e){}
+      const pq=tipo==='cap'?'Essa captura deixa sua peça ser recapturada, ou não captura nada.':'Esse lance não é mate: '+xzPorqueNaoMate(XZ.mover(bd,s0[0],s0[1],r,c)).curto+'.';
       if(tent>=3)return mostraSolucao('❌ '+pq);
       draw(pq+' '+(tent===2?'Dica: '+pz.dica:'Tente de novo.'))});
   };draw();
