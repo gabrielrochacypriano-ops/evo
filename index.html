@@ -648,7 +648,7 @@ body.zen .jg-alvo{background:rgba(42,143,132,.6)}body.zen .jg-cap{border-color:r
     <button class="btn" id="btnIniciar">📊 COMEÇAR TESTE DE STATUS</button>
     <div style="height:14px"></div>
     <button class="btn ghost" id="btnRecomecar" style="display:none">RECOMEÇAR DO ZERO</button>
-    <button class="btn ghost" id="btnGoogleIni" style="margin-top:2px">☁️ JÁ TENHO CONTA · ENTRAR COM GOOGLE</button>
+    <p class="mut" style="font-size:12.5px;margin:-4px 0 6px">☁️ Para começar, entre com sua conta Google: seu progresso fica salvo nela e volta em qualquer celular.</p>
     <button class="h mut" style="font-size:12px;margin-top:16px;padding:8px" id="btnTenhoBk">JÁ TENHO UM BACKUP</button>
     <div class="card" style="text-align:left;margin-top:22px;font-size:14px;line-height:1.45">
       <div class="h cy" style="font-size:12px;margin-bottom:8px">SUA JORNADA</div>
@@ -1815,11 +1815,11 @@ function prepararDespertar(){
     $('#btnIniciar').textContent='▶ CONTINUAR ('+pr.qi+'/'+PERGUNTAS.length+')';$('#btnRecomecar').style.display='block';
   }else{$('#btnIniciar').textContent='📊 COMEÇAR TESTE DE STATUS';$('#btnRecomecar').style.display='none'}
 }
-$('#btnIniciar').onclick=()=>{const pr=lerProg();
+$('#btnIniciar').onclick=()=>exigirGoogle(()=>{const pr=lerProg();
   if(pr&&pr.resp&&pr.resp.length===PERGUNTAS.length){qi=Math.min(pr.qi,PERGUNTAS.length-1);resp=pr.resp}else{qi=0;resp=Array(PERGUNTAS.length).fill(0)}
-  quest()};
-$('#btnTenhoBk').onclick=()=>restaurar();$('#btnGoogleIni').onclick=()=>entrarGoogle();
-$('#btnRecomecar').onclick=()=>{limparProg();qi=0;resp=Array(PERGUNTAS.length).fill(0);quest()};
+  quest()});
+$('#btnTenhoBk').onclick=()=>restaurar();
+$('#btnRecomecar').onclick=()=>exigirGoogle(()=>{limparProg();qi=0;resp=Array(PERGUNTAS.length).fill(0);quest()});
 
 /* ============ 2. QUESTIONÁRIO ============ */
 let qi=0, resp=Array(PERGUNTAS.length).fill(0);
@@ -1866,7 +1866,7 @@ $('#btnEgo').onclick=()=>{
   S.nome=nome;S.realAuto=calcularReal();S.real=S.realAuto.slice();S.ego=egoTmp.slice();_extKey='';
   S.avaliacoes.push({d:Date.now(),real:S.realAuto.slice(),ego:S.ego.slice(),tipo:'completo'});limparProg();
   registrar(zerar?'♻️ Perfil redefinido. Um novo começo para '+nome+'.':'🌀 Despertar concluído. O Sistema reconhece '+nome+'.');
-  processarDias();salvar();iniciar();
+  processarDias();salvar();iniciar();try{nvSalvar(true)}catch(e){}
   const dis=dissonancia();
   setTimeout(()=>sistema('DESPERTAR CONCLUÍDO','Bem-vindo, <b class="cy">'+esc(nome)+'</b>.<br><br>Dissonância do ego: <b class="'+(dis>=20?'rd':'cy')+'">'+N(dis)+'</b> pontos.<br>'+(dis>=20?'Sua percepção está acima da sua realidade. O Sistema vai te corrigir.':'Sua percepção está alinhada com a realidade. Bom começo.')),400);
 };
@@ -8525,10 +8525,11 @@ async function nvLer(uid){const base='usuarios/'+uid;const m=await FB.F.getDoc(F
 function nvAplicar(remoto){const novo=migrar(Object.assign(novoEstado(),remoto));try{localStorage.setItem(LS,JSON.stringify(novo))}catch(e){}NV.ultimo='';location.reload()}
 const nvData=t=>{const d=new Date(t);return d.toLocaleDateString('pt-BR')+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})};
 /* interativo: o usuário acabou de entrar. automático: abertura do app */
-async function nvSincronizar(interativo){const u=contaGoogle();if(!u)return;let r=null;
+async function nvSincronizar(interativo,semProgresso){const u=contaGoogle();if(!u)return;let r=null;
   try{r=await nvLer(u.uid)}catch(e){console.error(e);if(interativo)nvErroAviso(e);return}
   const temLocal=S&&S.nome;
   if(!r){if(temLocal){const ok=await nvSalvar(true);if(interativo)ok?sistema('☁️ CONTA CONECTADA','Pronto! Seu progresso agora é salvo <b class="cy">automaticamente</b> na conta <b>'+esc(u.email||'Google')+'</b>.<br><br>Se trocar de celular ou o app perder os dados, é só tocar em <b>Entrar com Google</b> na tela inicial.'):nvErroAviso(NV.erro)}
+    else if(semProgresso){toast('☁️ Conectado como '+(u.email||'Google'));semProgresso()}
     else if(interativo)sistema('CONTA SEM PROGRESSO','Ainda não há progresso salvo na conta <b>'+esc(u.email||'')+'</b>. Faça o teste de status: a partir daí tudo será salvo automaticamente nessa conta.');return}
   if(!temLocal){nvAplicar(r.S);return}
   const at=r.meta.at||0,loc=S.atualizado||0;
@@ -8541,7 +8542,7 @@ async function nvSincronizar(interativo){const u=contaGoogle();if(!u)return;let 
   const ok=await nvSalvar(true);if(interativo)ok?sistema('☁️ CONTA CONECTADA','Seu progresso foi salvo na conta <b>'+esc(u.email||'')+'</b> e agora é salvo automaticamente.'):nvErroAviso(NV.erro)}
 function nvErroAviso(e){const t=String(e&&e.code||e&&e.message||e||'');
   sistema('NÃO FOI POSSÍVEL SALVAR NA NUVEM',/permission/i.test(t)?'O servidor ainda não permite salvar o progresso das contas. (Ajuste pendente nas regras do Firebase.) Seus dados continuam neste aparelho.':'Verifique a internet e tente de novo. Seus dados continuam neste aparelho.<br><small class="mut">'+esc(t).slice(0,120)+'</small>',true)}
-async function entrarGoogle(){
+async function entrarGoogle(semProgresso){
   toast('Conectando…');
   try{if(!await fbGarantir())throw new Error('Firebase indisponível')}catch(e){sistema('SEM CONEXÃO','Não foi possível conectar. Verifique a internet e tente de novo.',true);return}
   const{auth,A}=FB,prov=new A.GoogleAuthProvider();prov.setCustomParameters({prompt:'select_account'});
@@ -8552,8 +8553,10 @@ async function entrarGoogle(){
   catch(e){if(e&&(e.code==='auth/popup-closed-by-user'||e.code==='auth/cancelled-popup-request'))return;
     sistema('LOGIN NÃO CONCLUÍDO',e&&e.code==='auth/operation-not-allowed'?'O login com Google ainda não foi ativado no Firebase.':e&&e.code==='auth/popup-blocked'?'O navegador bloqueou a janela de login. Permita pop-ups para este site e tente de novo.':'Não foi possível entrar com o Google. Tente de novo.<br><small class="mut">'+esc(String(e&&e.code||e))+'</small>',true);return}
   G.uid=auth.currentUser.uid;if(G.db)G.db.uid=G.uid;if(S&&S.guilda&&S.guilda.gid&&G.gid)gSyncMembro(true);
-  await nvSincronizar(true);try{if($('#sheet')&&$('#nvBox'))nvBoxDesenhar()}catch(e){}}
+  await nvSincronizar(true,semProgresso);try{if($('#sheet')&&$('#nvBox'))nvBoxDesenhar()}catch(e){}}
 async function sairGoogle(){if(!FB)return;await nvSalvar(true);try{await FB.A.signOut(FB.auth)}catch(e){}try{localStorage.removeItem('evo_nuvem_em')}catch(e){}toast('Você saiu da conta. O progresso continua neste aparelho.');setTimeout(()=>location.reload(),900)}
+/* para começar do zero é obrigatório entrar com o Google (exceto em teste local/artifact) */
+function exigirGoogle(cb){const mock=/mock/.test(location.hash)||window.EVO_MOCK;if(mock||!HOSTED||!FIREBASE_CONFIG||contaGoogle())return cb();entrarGoogle(cb)}
 function nvBoxHtml(){const u=contaGoogle();
   if(u)return'<div class="card" id="nvBox" style="margin-top:12px;padding:12px 14px"><div class="h cy" style="font-size:11px;letter-spacing:.1em">☁️ CONTA E NUVEM</div><p style="font-size:14px;margin:6px 0">Conectado como <b>'+esc(u.email||u.displayName||'Google')+'</b>.<br><span class="mut" style="font-size:12.5px">Salvamento automático ligado'+(NV.em?' · último: '+nvData(NV.em):'')+'</span></p><div class="row"><button class="btn ghost" id="nvAgora">SALVAR AGORA</button><button class="btn ghost" id="nvSair">SAIR DA CONTA</button></div></div>';
   return'<div class="card" id="nvBox" style="margin-top:12px;padding:12px 14px;border-color:var(--gold)"><div class="h gd" style="font-size:11px;letter-spacing:.1em">⚠️ PROGRESSO SÓ NESTE APARELHO</div><p style="font-size:13.5px;margin:6px 0 10px">Entre com sua conta Google para salvar tudo automaticamente na nuvem e recuperar em qualquer celular.</p><button class="btn" id="nvEntrar">ENTRAR COM GOOGLE</button></div>'}
