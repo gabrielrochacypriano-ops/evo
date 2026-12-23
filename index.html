@@ -2648,13 +2648,18 @@ function xzLinha(fen,n){const b=XZ.ler(fen),L=[];let cur=b;for(let d=n;d>=1;d--)
 /* explica por que o último lance não foi mate e devolve uma defesa das pretas para mostrar no tabuleiro */
 const XZ_NOME={k:'o rei',q:'a dama',r:'a torre',b:'o bispo',n:'o cavalo',p:'o peão'};
 function xzPorqueNaoMate(bd){const sq=(r,c)=>'abcdefgh'[c]+(8-r);
-  if(!XZ.xeque(bd,false))return{txt:'Esse lance <b>não deu xeque</b> no rei preto.',curto:'o último lance não deu xeque'};
+  if(!XZ.xeque(bd,false)){const L0=XZ.legais(bd,false);const m0=L0.find(x=>bd[x[0]][x[1]]==='k')||L0[0];
+    return{m:m0,txt:'Esse lance <b>não deu xeque</b> no rei preto.',curto:'o último lance não deu xeque',visual:m0?'Pretas: <b>'+(XZ_NOME[bd[m0[0]][m0[1]]]||'').replace(/^o |^a /,'').replace(/^./,x=>x.toUpperCase())+' '+sq(m0[0],m0[1])+' → '+sq(m0[2],m0[3])+'</b>. Seu lance <b>não deu xeque</b>, então as pretas jogaram normalmente.':''}}
   const L=XZ.legais(bd,false);let rei=null,cap=null,blo=null;
   for(const m of L){const p=bd[m[0]][m[1]],alvo=bd[m[2]][m[3]];if(p==='k'&&!rei)rei=m;else if(alvo&&!cap)cap=m;else if(!alvo&&!blo)blo=m}
   const m=rei||cap||blo,p=bd[m[0]][m[1]],nome=XZ_NOME[p]||'uma peça';
   const txt=rei?'Era xeque, mas <b>o rei preto escapa</b> para '+sq(m[2],m[3])+' (mostrado no tabuleiro).':cap?'Era xeque, mas <b>'+nome+' preto captura</b> a sua peça em '+sq(m[2],m[3])+' (mostrado no tabuleiro).':'Era xeque, mas <b>'+nome+' preto se coloca na frente</b> ('+sq(m[0],m[1])+' → '+sq(m[2],m[3])+'), bloqueando o xeque (mostrado no tabuleiro).';
   const curto=rei?'o rei escapava para '+sq(m[2],m[3]):cap?nome+' preto capturava em '+sq(m[2],m[3]):nome+' preto bloqueava em '+sq(m[2],m[3]);
-  return{m,txt,curto}}
+  const N2=nome.charAt(2).toUpperCase()+nome.slice(3);
+  const visual=rei?'Pretas: <b>Rei '+sq(m[0],m[1])+' → '+sq(m[2],m[3])+'</b>. O rei <b>foge do xeque</b>, então não foi mate.':cap?'Pretas: <b>'+N2+' '+sq(m[0],m[1])+' → '+sq(m[2],m[3])+'</b>. Captura a peça que dava xeque, então não foi mate.':'Pretas: <b>'+N2+' '+sq(m[0],m[1])+' → '+sq(m[2],m[3])+'</b>. Fica na frente e <b>bloqueia o xeque</b>, então não foi mate.';
+  return{m,txt,curto,visual}}
+function xzSetaSvg(m,cor){const c=x=>x*12.5+6.25;let x1=c(m[1]),y1=c(m[0]),x2=c(m[3]),y2=c(m[2]);const d=Math.hypot(x2-x1,y2-y1)||1,k=5/d;x2-=(x2-x1)*k;y2-=(y2-y1)*k;x1+=(x2-x1)*2.5/d;y1+=(y2-y1)*2.5/d;
+  return'<svg viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"><defs><marker id="xzS" markerWidth="3" markerHeight="3" refX="1.5" refY="1.5" orient="auto"><path d="M0,0 L3,1.5 L0,3 z" fill="'+cor+'"/></marker></defs><line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+cor+'" stroke-width="1.8" stroke-linecap="round" marker-end="url(#xzS)" opacity=".8"/></svg>'}
 function xzVisor(J,fen,linha){const sq=(r,c)=>'abcdefgh'[c]+(8-r);const pos=[XZ.ler(fen)];linha.forEach(m=>pos.push(XZ.mover(pos[pos.length-1],...m)));let i=0;
   const box=document.createElement('div');box.className='xz-vis';J.appendChild(box);
   const nome=k=>{const m=linha[k],br=k%2===0;return(br?'⚪ Brancas':'⚫ Pretas')+': '+sq(m[0],m[1])+' → '+sq(m[2],m[3])+(k===linha.length-1&&XZ.mate(pos[k+1])?' <b class="cy">#xeque-mate</b>':'')};
@@ -2686,9 +2691,10 @@ function cardXadrez(el,fim){
     J.querySelector('[data-mesma]').onclick=e=>{e.stopPropagation();viuSol=true;tent=0;lance=0;sel=null;acabou=false;set(XZ.ler(pz.fen));const r=el.querySelector('.ar-res');if(r)r.innerHTML='';draw()};
     J.querySelector('[data-outra]').onclick=e=>{e.stopPropagation();const b=el.querySelector('[data-retry]');if(b)b.click()};
     fim(false)};
+  let seta=null;
   const draw=msg=>{const xqB=XZ.xeque(bd,true);
-    J.innerHTML='<p class="ar-inst">'+inst+'</p><div class="xb">'+
-      bd.map((row,r)=>row.map((p,c)=>'<button class="xq '+((r+c)%2?'esc':'cla')+(sel&&sel[0]===r&&sel[1]===c?' sel':'')+(p==='K'&&xqB?' xqx':'')+'" data-r="'+r+'" data-c="'+c+'"><span class="'+(p&&p===p.toUpperCase()?'pb':'pp')+'">'+(p?PECA[p]+'︎':'')+'</span></button>').join('')).join('')+'</div>'+
+    J.innerHTML='<p class="ar-inst">'+inst+'</p><div class="xb" style="position:relative">'+
+      bd.map((row,r)=>row.map((p,c)=>'<button class="xq '+((r+c)%2?'esc':'cla')+(sel&&sel[0]===r&&sel[1]===c?' sel':'')+(p==='K'&&xqB?' xqx':'')+(seta&&((seta[0]===r&&seta[1]===c)||(seta[2]===r&&seta[3]===c))?' ult':'')+'" data-r="'+r+'" data-c="'+c+'"><span class="'+(p&&p===p.toUpperCase()?'pb':'pp')+'">'+(p?PECA[p]+'︎':'')+'</span></button>').join('')).join('')+(seta?xzSetaSvg(seta,'#e0a030'):'')+'</div>'+
       '<p class="ar-msg">'+(msg||(tipo==='mn'?'Lance '+(lance+1)+' de '+N+' · ':'')+'Tentativas: '+tent+'/3')+'</p>';
     J.querySelectorAll('.xq').forEach(b=>b.onclick=()=>{if(acabou)return;const r=+b.dataset.r,c=+b.dataset.c,p=bd[r][c];
       if(p&&p===p.toUpperCase()){sel=[r,c];draw();return}
@@ -2698,21 +2704,26 @@ function cardXadrez(el,fim){
       const nvA=xzNivel();
       const ganhou=()=>{acabou=true;if(!viuSol)S.xadrez.ac++;salvar();try{SFX.certo()}catch(e){}draw((tipo==='cap'?'✓ Peça capturada em segurança!':'♚ XEQUE-MATE!')+(viuSol?' <span class="mut">Treino concluído (sem XP, porque você viu a solução).</span>':''));fim(true,viuSol?0:XZ_XP[nv-1]/ARENA_TIPOS.xadrez.xp);
         const nvD=xzNivel();if(nvD>nvA)setTimeout(()=>sistema('XADREZ · NOVO NÍVEL','<span style="font-size:44px">♞</span><br>Agora: <b class="gd">'+XZ_NOMES[nvD-1]+'</b>.'),900)};
-      if(tipo==='mn'){const de=sq(sel[0],sel[1]),pa=sq(r,c);set(XZ.mover(bd,sel[0],sel[1],r,c));sel=null;lance++;
+      if(tipo==='mn'){seta=null;const de=sq(sel[0],sel[1]),pa=sq(r,c);set(XZ.mover(bd,sel[0],sel[1],r,c));sel=null;lance++;
         if(XZ.mate(bd))return ganhou();
         const falhou=txt=>{tent++;S.xadrez.er++;try{SFX.erro()}catch(e){}if(tent>=3)return mostraSolucao(txt);set(XZ.ler(pz.fen));lance=0;acabou=false;draw(txt+' O tabuleiro voltou ao início. '+(tent===2&&pz.dica?'Dica: '+pz.dica:'Tentativas: '+tent+'/3'))};
         acabou=true;
         if(!XZ.legais(bd,false).length){draw('Você jogou '+de+' → '+pa+'.');setTimeout(()=>falhou('🤝 <b class="gd">Afogamento (empate), não mate.</b> O rei preto não pode se mexer, mas <b>não está em xeque</b>. Para ser xeque-mate, o rei precisa estar sendo atacado e não ter como escapar. Sem xeque e sem lances é empate.'),800);return}
-        if(lance>=N){const por=xzPorqueNaoMate(bd);
-          if(por.m){const ant=bd;set(XZ.mover(bd,...por.m));sel=[por.m[2],por.m[3]];draw('Você jogou '+de+' → '+pa+'. '+por.txt);sel=null;
-            setTimeout(()=>falhou('❌ <b class="rd">Não houve xeque-mate</b> em '+N+' lances: '+por.curto+'.'),2600)}
-          else{draw('Você jogou '+de+' → '+pa+'. '+por.txt);setTimeout(()=>falhou('❌ <b class="rd">Não houve xeque-mate</b> em '+N+' lances: '+por.curto+'.'),1600)}
+        if(lance>=N){const por=xzPorqueNaoMate(bd);draw('Você jogou <b>'+de+' → '+pa+'</b>.');
+          setTimeout(()=>{if(por.m){set(XZ.mover(bd,...por.m));seta=por.m}
+            draw((por.m?'⚫ '+por.visual:'❌ '+por.txt)+'<br><button class="btn" data-denovo style="margin-top:8px">'+(tent>=2?'VER A SOLUÇÃO':'↻ TENTAR DE NOVO')+'</button>');
+            J.querySelector('[data-denovo]').onclick=e=>{e.stopPropagation();seta=null;falhou('❌ <b class="rd">Não houve xeque-mate</b> em '+N+' lances: '+por.curto+'.')}},800);
           return}
         draw('Você jogou <b>'+de+' → '+pa+'</b>. As pretas estão pensando…');
-        setTimeout(()=>{const m=xzDefesa(bd,N-lance);set(XZ.mover(bd,...m));acabou=false;
+        setTimeout(()=>{const m=xzDefesa(bd,N-lance);set(XZ.mover(bd,...m));seta=m;acabou=false;
           draw('Pretas responderam <b>'+sq(m[0],m[1])+' → '+sq(m[2],m[3])+'</b>'+(XZ.xeque(bd,true)?' e deram <b class="rd">xeque no seu rei!</b> Saia do xeque primeiro.':'.')+' Seu '+(lance+1)+'º lance'+(lance+1===N?': <b class="cy">dê o xeque-mate!</b>':'.'))},300);return}
       if(XZ.valido(bd,tipo,sel[0],sel[1],r,c)){set(XZ.mover(bd,sel[0],sel[1],r,c));sel=null;return ganhou()}
       tent++;const s0=sel;sel=null;S.xadrez.er++;try{SFX.erro()}catch(e){}
+      if(tipo==='mate'){const n1=XZ.mover(bd,s0[0],s0[1],r,c),por=xzPorqueNaoMate(n1);acabou=true;set(n1);seta=[s0[0],s0[1],r,c];draw('Você jogou <b>'+sq(s0[0],s0[1])+' → '+sq(r,c)+'</b>.');
+        setTimeout(()=>{if(por.m){set(XZ.mover(bd,...por.m));seta=por.m}
+          draw((por.m?'⚫ '+por.visual:'❌ '+por.txt)+'<br><button class="btn" data-denovo style="margin-top:8px">'+(tent>=3?'VER A SOLUÇÃO':'↻ TENTAR DE NOVO')+'</button>');
+          J.querySelector('[data-denovo]').onclick=e=>{e.stopPropagation();seta=null;const pq='Esse lance não é mate: '+por.curto+'.';if(tent>=3)return mostraSolucao('❌ '+pq);set(XZ.ler(pz.fen));acabou=false;draw(pq+' '+(tent===2?'Dica: '+pz.dica:'Tentativas: '+tent+'/3'))}},700);
+        return}
       const pq=tipo==='cap'?'Essa captura deixa sua peça ser recapturada, ou não captura nada.':'Esse lance não é mate: '+xzPorqueNaoMate(XZ.mover(bd,s0[0],s0[1],r,c)).curto+'.';
       if(tent>=3)return mostraSolucao('❌ '+pq);
       draw(pq+' '+(tent===2?'Dica: '+pz.dica:'Tente de novo.'))});
