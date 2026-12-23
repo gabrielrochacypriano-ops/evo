@@ -2620,8 +2620,8 @@ function cardXadrez(el,fim){
         if(XZ.mate(bd))return ganhou();
         const falhou=txt=>{tent++;S.xadrez.er++;try{SFX.erro()}catch(e){}if(tent>=3)return mostraSolucao(txt);set(XZ.ler(pz.fen));lance=0;acabou=false;draw(txt+' O tabuleiro voltou ao início. '+(tent===2&&pz.dica?'Dica: '+pz.dica:'Tentativas: '+tent+'/3'))};
         acabou=true;
+        if(!XZ.legais(bd,false).length){draw('Você jogou '+de+' → '+pa+'.');setTimeout(()=>falhou('🤝 <b class="gd">Afogamento (empate), não mate.</b> O rei preto não pode se mexer, mas <b>não está em xeque</b>. Para ser xeque-mate, o rei precisa estar sendo atacado e não ter como escapar. Sem xeque e sem lances é empate.'),800);return}
         if(lance>=N){draw('Você jogou '+de+' → '+pa+'.');setTimeout(()=>falhou('❌ <b class="rd">Não houve xeque-mate</b> em '+N+' lances.'),800);return}
-        if(!XZ.legais(bd,false).length){draw('Você jogou '+de+' → '+pa+'.');setTimeout(()=>falhou('❌ As pretas ficaram sem lances e sem estar em xeque: <b>afogamento (empate)</b>.'),800);return}
         draw('Você jogou <b>'+de+' → '+pa+'</b>. As pretas estão pensando…');
         setTimeout(()=>{const m=xzDefesa(bd,N-lance);set(XZ.mover(bd,...m));acabou=false;
           draw('Pretas responderam <b>'+sq(m[0],m[1])+' → '+sq(m[2],m[3])+'</b>. Seu '+(lance+1)+'º lance'+(lance+1===N?': <b class="cy">dê o xeque-mate!</b>':'.'))},300);return}
