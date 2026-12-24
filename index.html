@@ -635,6 +635,13 @@ body.zen .jg-alvo{background:rgba(42,143,132,.6)}body.zen .jg-cap{border-color:r
 .go-ult{fill:#e0303e}.go-tp{fill:#151515}.go-tb{fill:#fff;stroke:#000;stroke-width:.3}
 .go-pt{position:absolute;width:10.7%;height:10.7%;transform:translate(-50%,-50%);border-radius:50%;padding:0}
 .xz-msg{min-height:92px}.jogo:has(.xz-op) .xz-msg,.jogo:has(.xz-vis) .xz-msg{min-height:0}.xz-msg .btn{min-height:42px;margin-top:8px!important}.xz-op .btn{min-height:44px}
+.cfg-sec{font-family:var(--fh,inherit);font-size:11.5px;letter-spacing:.14em;color:var(--cyan);margin:20px 2px 8px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.cfg-sec.rd{color:var(--red)}
+.cfg-risco .btn{border-color:rgba(255,46,77,.55);color:var(--red);font-size:12.5px;min-height:48px}
+.cfg-rodape{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));margin:16px -18px calc(-24px - env(safe-area-inset-bottom));padding:12px 18px calc(14px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line);z-index:2}
+body.zen .cfg-rodape{background:#fff}
+#fab{width:56px;height:56px;bottom:86px}
+#pgMis{padding-bottom:110px}
 </style>
 </head>
 <body class="scan">
@@ -2333,25 +2340,26 @@ function renderLog(){
 $('#btnCfg').onclick=()=>{
   let modo=S.modo;
   abrir('<h3 class="cy">CONFIGURAÇÕES</h3>'+nvBoxHtml()+
+    '<div class="cfg-sec">👤 PERFIL</div>'+
     '<div class="field"><label>NOME</label><input id="cn" maxlength="24" value="'+esc(S.nome)+'"></div>'+
-    '<div class="field"><label>LINK DO APP PARA CONVITES (OPCIONAL)</label><input id="cl" placeholder="'+ART_URL+'" value="'+esc(S.linkBase||'')+'"><p class="mut" style="font-size:12px;margin-top:6px">Use se você hospedar o app em outro endereço.</p></div>'+
     '<div class="field"><label>DIFICULDADE</label><div class="seg" id="cm">'+Object.entries(MODOS).map(([k,m])=>'<button data-k="'+k+'" class="'+(k===modo?'on':'')+'">'+m.nome+'</button>').join('')+'</div>'+
     '<p class="mut" style="font-size:13px;margin-top:8px" id="cmInfo"></p></div>'+
-    '<div class="row"><button class="btn ghost" id="cX">FECHAR</button><button class="btn" id="cOk">SALVAR</button></div>'+
     (instalarEvt?'<button class="btn" style="margin-top:10px" id="cInst">📲 INSTALAR NO CELULAR</button>':'')+
-    '<div class="field" style="margin-top:14px"><label>ÁUDIO E VIBRAÇÃO</label><div class="card" style="padding:4px 14px">'+
+    '<div class="cfg-sec">🔊 ÁUDIO E VIBRAÇÃO</div><div class="field"><div class="card" style="padding:4px 14px">'+
       '<div class="sw"><span>🎵 Música de fundo<small>Trilha original do EVO</small></span><button class="tg'+(AUD.musica?' on':'')+'" data-tg="musica"></button></div>'+
       '<div class="sw" style="display:block"><span style="font-size:13px" class="mut">Trilha</span><div class="seg" id="fxs" style="grid-template-columns:repeat(3,1fr);margin-top:8px">'+[['jupiter','🌟 JÚPITER'],['marte','⚔️ MARTE'],['alternar','🔁 ALTERNAR']].map(([k,n])=>'<button data-fx="'+k+'" class="'+(AUD.faixa===k?'on':'')+'" style="font-size:12px">'+n+'</button>').join('')+'</div></div>'+
       '<div class="sw" style="display:block"><span style="font-size:13px" class="mut">Volume da música</span><input type="range" id="volM" min="0" max="100" value="'+Math.round(AUD.volM*100)+'" style="margin:10px 0 4px"></div>'+
       '<div class="sw"><span>🔔 Sons de interação<small>Avisos, conquistas, toques</small></span><button class="tg'+(AUD.sons?' on':'')+'" data-tg="sons"></button></div>'+
       '<div class="sw"><span>📳 Vibração<small>Funciona no Android</small></span><button class="tg'+(AUD.vib?' on':'')+'" data-tg="vib"></button></div></div>'+
       '<p class="mut" style="font-size:11px;margin-top:6px;line-height:1.4">Músicas: Holst, <i>Os Planetas</i> (U.S. Air Force Band). Zona de Penalidade: Dvořák, <i>Sinfonia do Novo Mundo</i> (Musopen). Tambores: VSCO 2 CE. Todas as gravações em domínio público.</p></div>'+
-    '<button class="btn ghost" style="margin-top:10px" id="cPf">PREFERÊNCIAS DE MISSÕES</button>'+
-    '<div class="row" style="margin-top:10px"><button class="btn ghost" id="cBk">BACKUP</button><button class="btn ghost" id="cRs">RESTAURAR</button></div>'+
-    '<button class="btn ghost" style="margin-top:10px" id="cRe">REFAZER O DESPERTAR</button>'+
-    '<button class="btn ghost" style="margin-top:10px" id="cZr">♻️ REDEFINIR PERFIL</button>'+
+    '<div class="cfg-sec">🧩 MISSÕES E DADOS</div>'+
+    '<button class="btn ghost" id="cPf">⚔️ PREFERÊNCIAS DE MISSÕES</button>'+
+    '<div class="row" style="margin-top:10px"><button class="btn ghost" id="cBk">💾 BACKUP</button><button class="btn ghost" id="cRs">📥 RESTAURAR</button></div>'+
     '<button class="btn ghost" style="margin-top:10px" id="cCod">🔑 CÓDIGO ESPECIAL</button>'+
-    '<p class="mut" style="font-size:12px;margin-top:14px;text-align:center">'+(contaGoogle()?'☁ Progresso salvo automaticamente na sua conta Google':ref?'☁ Progresso salvo na sua conta Claude':'💾 Progresso salvo só neste aparelho — entre com Google ou faça backup')+'</p>');nvBoxLigar();
+    '<div class="cfg-sec rd">⚠️ ZONA DE RISCO</div>'+
+    '<div class="row cfg-risco"><button class="btn ghost" id="cRe">🔁 REFAZER O DESPERTAR</button><button class="btn ghost" id="cZr">♻️ REDEFINIR PERFIL</button></div>'+
+    '<p class="mut" style="font-size:12px;margin-top:14px;text-align:center">'+(contaGoogle()?'☁ Progresso salvo automaticamente na sua conta Google':ref?'☁ Progresso salvo na sua conta Claude':'💾 Progresso salvo só neste aparelho — entre com Google ou faça backup')+'</p>'+
+    '<div class="row cfg-rodape"><button class="btn ghost" id="cX">FECHAR</button><button class="btn" id="cOk">SALVAR</button></div>');nvBoxLigar();
   const info=()=>{const m=MODOS[modo];$('#cmInfo').textContent=m.qtd+' missões/dia · XP ×'+m.mult+' · mínimo '+Math.round(m.limite*100)+'% para evitar penalidade'+(modo!==S.modo?' · vale a partir de amanhã':'')};info();
   $('#cm').querySelectorAll('button').forEach(b=>b.onclick=()=>{modo=b.dataset.k;$('#cm').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));info()});
   $('#sheet').querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{const k=b.dataset.tg;AUD[k]=!AUD[k];b.classList.toggle('on',AUD[k]);audSalvar();if(k==='musica')AUD.musica?MUS.play():MUS.stop();if(k==='vib'&&AUD.vib)vibrar(40);if(k==='sons'&&AUD.sons)SFX.ping()});
@@ -2360,7 +2368,7 @@ $('#btnCfg').onclick=()=>{
   $('#sheet').querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{AUD.faixa=b.dataset.fx;audSalvar();$('#sheet').querySelectorAll('[data-fx]').forEach(x=>x.classList.toggle('on',x===b));MUS.trocar();if(!MUS.on&&AUD.musica)MUS.play();toast('🎵 '+MUS.faixa.nome)});
   $('#cPf').onclick=prefsTela;$('#cBk').onclick=backup;$('#cRs').onclick=restaurar;if($('#cInst'))$('#cInst').onclick=instalar;
   $('#cX').onclick=fechar;
-  $('#cOk').onclick=()=>{S.nome=$('#cn').value.trim()||S.nome;S.linkBase=$('#cl').value.trim();if(modo!==S.modo){S.modo=modo;registrar('⚙️ Dificuldade alterada para '+MODOS[modo].nome)}fechar();salvar();render()};
+  $('#cOk').onclick=()=>{S.nome=$('#cn').value.trim()||S.nome;if(modo!==S.modo){S.modo=modo;registrar('⚙️ Dificuldade alterada para '+MODOS[modo].nome)}fechar();salvar();render()};
   $('#cCod').onclick=codigoTela;
   $('#cZr').onclick=()=>abrir('<h3 class="rd">♻️ REDEFINIR PERFIL</h3><p style="font-size:15px;line-height:1.5;margin:8px 0 12px">Você vai começar do zero e refazer o teste do Despertar.</p>'+
     '<div class="card" style="font-size:14px;line-height:1.6;margin-bottom:10px"><b class="rd">Será apagado:</b> nível, rank, XP, status, sequência, metas, tarefas, conquistas, títulos, histórico, progresso da Arena, das matérias, da lógica e dos idiomas.</div>'+
@@ -3646,6 +3654,7 @@ function xjPensar(fen,opt,hist){return new Promise(ok=>{
       xjWorker=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));xjWorker._cb={};xjWorker.onmessage=e=>{const f=xjWorker._cb[e.data.id];delete xjWorker._cb[e.data.id];if(f)f(e.data.m)}}
     const id=++xjPedido;xjWorker._cb[id]=ok;xjWorker.postMessage({id,fen,opt:Object.assign({hist},opt)})}
   catch(e){setTimeout(()=>ok(CH.pensar(fen,Object.assign({hist},opt))),30)}})}
+function xjPlacar(v,e,d){return(v||e||d)?'🏆 '+v+' · 🤝 '+e+' · 💀 '+d:'Nenhuma partida ainda'}
 function xjStats(){S.xjStats=S.xjStats||{robo:{},rapido:{},corr:{v:0,e:0,d:0}};return S.xjStats}
 /* ---------- abrir a tela ---------- */
 function xjPagina(html){let pg=$('#jgPg');if(!pg){pg=document.createElement('div');pg.id='jgPg';pg.className='jg-pg';document.body.appendChild(pg)}
@@ -3660,9 +3669,9 @@ function xjHub(){XJ={tela:'hub'};const st=xjStats(),P=S.xjPartida;
   const r=tot(st.robo),q=tot(st.rapido),c=st.corr,pend=xjPendentes();
   xjPagina('<div class="card jg-card"><div class="jg-tit">♞ Xadrez</div><p class="mut" style="font-size:13.5px;margin:2px 0 12px">Partida completa com todas as regras: roque, en passant, promoção e empates.</p>'+
     (P?'<button class="btn" id="jgRes" style="margin-bottom:10px">▶ CONTINUAR PARTIDA '+(P.modo==='rapido'?'RÁPIDA 3+0':'CONTRA O ROBÔ')+'</button>':'')+
-    '<button class="btn ghost jg-op" id="jgRobo"><b>🤖 Contra o Robô</b><span>Sem relógio, no seu ritmo. 8 níveis.</span><i>'+r[0]+'V · '+r[2]+'E · '+r[1]+'D</i></button>'+
-    '<button class="btn ghost jg-op" id="jgRap"><b>⚡ Xadrez Rápido 3+0</b><span>3 minutos para cada lado, sem acréscimo.</span><i>'+q[0]+'V · '+q[2]+'E · '+q[1]+'D</i></button>'+
-    '<button class="btn ghost jg-op" id="jgCorr"><b>✉️ Por correspondência'+(pend?' <span class="jg-dot">'+pend+'</span>':'')+'</b><span>Contra alguém da sua guilda, um lance de cada vez. A partida pode durar dias.</span><i>'+c.v+'V · '+c.d+'E · '+c.e+'D</i></button></div><div class="card jg-card" style="margin-top:12px"><div class="jg-tit">🎮 Outros jogos contra o robô</div><p class="mut" style="font-size:13.5px;margin:2px 0 12px">Partidas mais longas de estratégia. A partida fica salva se você sair.</p>'+xjCards2()+'</div>');
+    '<button class="btn ghost jg-op" id="jgRobo"><b>🤖 Contra o Robô</b><span>Sem relógio, no seu ritmo. 8 níveis.</span><i>'+xjPlacar(r[0],r[1],r[2])+'</i></button>'+
+    '<button class="btn ghost jg-op" id="jgRap"><b>⚡ Xadrez Rápido 3+0</b><span>3 minutos para cada lado, sem acréscimo.</span><i>'+xjPlacar(q[0],q[1],q[2])+'</i></button>'+
+    '<button class="btn ghost jg-op" id="jgCorr"><b>✉️ Por correspondência'+(pend?' <span class="jg-dot">'+pend+'</span>':'')+'</b><span>Contra alguém da sua guilda, um lance de cada vez. A partida pode durar dias.</span><i>'+xjPlacar(c.v,c.e,c.d)+'</i></button></div><div class="card jg-card" style="margin-top:12px"><div class="jg-tit">🎮 Outros jogos contra o robô</div><p class="mut" style="font-size:13.5px;margin:2px 0 12px">Partidas mais longas de estratégia. A partida fica salva se você sair.</p>'+xjCards2()+'</div>');
   if($('#jgRes'))$('#jgRes').onclick=()=>xjRetomar();
   $('#jgRobo').onclick=()=>xjConfig('robo');$('#jgRap').onclick=()=>xjConfig('rapido');$('#jgCorr').onclick=xjCorrLista;$('#jgC').querySelectorAll('[data-jg2]').forEach(b=>b.onclick=()=>xjConfig2(b.dataset.jg2))}
 function xjAbrir(){xjHub()}
@@ -3965,7 +3974,7 @@ function xjFim2(j,nv,r,motivo){const s=xjStat2(j,nv);s[r===1?'v':r===.5?'e':'d']
   try{r===1?SFX.sucesso():r===.5?SFX.ping():SFX.erro()}catch(e){}
   return(r===1?'🏆 <b class="gd">Você venceu!</b>':r===.5?'🤝 <b class="cy">Empate</b>':'💀 <b class="rd">Você perdeu</b>')+' · '+motivo+(xp?' · <b class="cy">+'+xp+' XP</b>':'')}
 function xjCards2(){return Object.entries(XJ_JOGOS).map(([k,J])=>{const t=xjTot2(k),at=S.xjAt&&S.xjAt[k];
-  return'<button class="btn ghost jg-op" data-jg2="'+k+'"><b>'+J.ico+' '+J.nome+(at?' <span class="jg-dot" style="background:var(--cyan)">▶</span>':'')+'</b><span>'+J.desc+'</span><i>'+t[0]+'V · '+t[1]+'E · '+t[2]+'D</i></button>'}).join('')}
+  return'<button class="btn ghost jg-op" data-jg2="'+k+'"><b>'+J.ico+' '+J.nome+(at?' <span class="jg-dot" style="background:var(--cyan)">▶</span>':'')+'</b><span>'+J.desc+'</span><i>'+xjPlacar(t[0],t[1],t[2])+'</i></button>'}).join('')}
 function xjConfig2(j){const J=XJ_JOGOS[j];S.xjAt=S.xjAt||{};if(S.xjAt[j])return XJ_RUN[j](S.xjAt[j]);
   S.xjNv2=S.xjNv2||{};let nv=S.xjNv2[j]||Math.min(2,J.niveis.length),cor='a';const temCor=j==='damas'||j==='go';
   const draw=()=>{XJ={tela:'cfg'};xjPagina('<div class="card jg-card"><div class="jg-tit">'+J.ico+' '+J.nome+'</div><p class="mut" style="font-size:13.5px;margin:2px 0 12px">'+J.desc+'</p>'+
@@ -7708,7 +7717,7 @@ const FOCO_GRUPOS={
   reflexos:['⚡ Reflexos',['alvos','reacao','simon','vainao','fisico']],
   leituras:['📖 Leituras e livros',['trecho','leitura','livro','biblia','cientista']],
   acoes:['🌱 Ações reais (Espírito, Recursos, Comunidade)',['acaoEsp','acaoRec','acaoCom']],
-  financas:['💰 Finanças',['financas','calculo']],
+  financas:['🧮 Quiz de finanças e cálculo',['financas','calculo']],
   metas:['🎯 Metas (montar, revisar e aprender)',['metaMonte','metaRevisa','metaQuiz']],
   xadrez:['♞ Xadrez (mate em 1, 2, 3 e 4)',['xadrez']]
 };
@@ -8749,7 +8758,7 @@ function sairGuilda(){
   $('#sX').onclick=fechar;
   $('#sOk').onclick=async()=>{const gid=G.gid;try{await G.db.set('guildas/'+gid+'/membros/'+G.uid,{saiu:Date.now()},true)}catch(e){}fechar();sairLocal();toast('Você saiu da guilda')};
 }
-function linkGuilda(){const base=(S.linkBase||(HOSTED?location.origin+location.pathname:ART_URL)).split('#')[0];return base+'#guilda-'+(G.guild?G.guild.codigo:'')}
+function linkGuilda(){const base=(HOSTED?location.origin+location.pathname:(S.linkBase||ART_URL)).split('#')[0];return base+'#guilda-'+(G.guild?G.guild.codigo:'')}
 /* Validação por pares */
 function pedirValidacao(i){
   const k=hoje(),d=S.dias[k],m=d.lista[i];if(!m)return;const key=k+'|'+m.id;
@@ -8840,7 +8849,7 @@ function decodificar(token,code){
   return{eid,r:r2};
 }
 function linkConvite(){
-  const base=(S.linkBase||(HOSTED?location.origin+location.pathname:ART_URL)).split('#')[0];
+  const base=(HOSTED?location.origin+location.pathname:(S.linkBase||ART_URL)).split('#')[0];
   return base+'#avaliar-'+S.token+'-'+hexDe(S.nome.slice(0,24));
 }
 function msgConvite(){
