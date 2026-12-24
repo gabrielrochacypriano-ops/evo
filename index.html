@@ -634,7 +634,7 @@ body.zen .jg-alvo{background:rgba(42,143,132,.6)}body.zen .jg-cap{border-color:r
 .go-pedra{stroke:#000;stroke-width:.3}.go-p{fill:#151515}.go-b{fill:#f6f6f2}.go-morta{opacity:.35}
 .go-ult{fill:#e0303e}.go-tp{fill:#151515}.go-tb{fill:#fff;stroke:#000;stroke-width:.3}
 .go-pt{position:absolute;width:10.7%;height:10.7%;transform:translate(-50%,-50%);border-radius:50%;padding:0}
-.xz-msg{min-height:128px}
+.xz-msg{min-height:92px}.jogo:has(.xz-op) .xz-msg,.jogo:has(.xz-vis) .xz-msg{min-height:0}.xz-msg .btn{min-height:42px;margin-top:8px!important}.xz-op .btn{min-height:44px}
 </style>
 </head>
 <body class="scan">
@@ -2671,7 +2671,7 @@ function xzVisor(J,fen,linha){const sq=(r,c)=>'abcdefgh'[c]+(8-r);const pos=[XZ.
   const draw=()=>{const b=pos[i],m=i>0?linha[i-1]:null;const c=x=>x*12.5+6.25;
     box.innerHTML='<div class="h gd" style="font-size:12px;letter-spacing:.1em;margin:12px 0 6px">🖼️ A SOLUÇÃO, LANCE A LANCE</div><div class="xb xb-v" style="position:relative">'+
       b.map((row,r)=>row.map((p,cc)=>'<div class="xq '+((r+cc)%2?'esc':'cla')+(m&&((m[0]===r&&m[1]===cc)||(m[2]===r&&m[3]===cc))?' sel':'')+'"><span class="'+(p&&p===p.toUpperCase()?'pb':'pp')+'">'+(p?PECA[p]+'︎':'')+'</span></div>').join('')).join('')+
-      (m?'<svg viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"><defs><marker id="xzA" markerWidth="4" markerHeight="4" refX="2" refY="2" orient="auto"><path d="M0,0 L4,2 L0,4 z" fill="'+(i%2?'#e0a030':'#e63946')+'"/></marker></defs><line x1="'+c(m[1])+'" y1="'+c(m[0])+'" x2="'+c(m[3])+'" y2="'+c(m[2])+'" stroke="'+(i%2?'#e0a030':'#e63946')+'" stroke-width="2.6" stroke-linecap="round" marker-end="url(#xzA)" opacity=".9"/></svg>':'')+'</div>'+
+      (m?xzSetaSvg(m,i%2?'#e0a030':'#e63946'):'')+'</div>'+
       '<p style="text-align:center;font-size:14.5px;margin:8px 0 6px">'+(i===0?'Posição inicial':(Math.ceil(i/2))+'º lance · '+nome(i-1))+'</p>'+
       '<div class="row"><button class="btn ghost" data-v="-1"'+(i===0?' disabled':'')+'>◀ VOLTAR</button><button class="btn" data-v="1"'+(i===linha.length?' disabled':'')+'>AVANÇAR ▶</button></div>';
     box.querySelectorAll('[data-v]').forEach(bt=>bt.onclick=e=>{e.stopPropagation();i=Math.max(0,Math.min(linha.length,i+ +bt.dataset.v));draw()})};
@@ -2690,14 +2690,14 @@ function cardXadrez(el,fim){
   const inst=tipo==='mn'?'Brancas jogam e dão <b class="cy">xeque-mate em '+N+' lances</b>, contra qualquer defesa. Ninguém está em xeque agora. Mova livremente: as pretas respondem com a melhor defesa e, se você der mate em até '+N+' lances, vence.':tipo==='cap'?'Brancas jogam e <b class="cy">capturam uma peça preta desprotegida</b> (que não pode ser recapturada). Toque na sua peça e depois na casa.':'Brancas jogam e dão <b class="cy">xeque-mate em 1 lance</b>. Toque na peça e depois na casa.';
   const set=n=>bd.forEach((row,i)=>row.forEach((_,j)=>bd[i][j]=n[i][j]));
   const opcoes=(nota)=>{J.insertAdjacentHTML('beforeend','<div class="xz-op"><div class="row" style="margin-top:10px"><button class="btn" data-mesma>↻ REFAZER ESTA</button><button class="btn ghost" data-outra>🎲 OUTRA POSIÇÃO</button></div>'+(viuSol?'':'<button class="btn ghost" data-versol style="margin-top:8px">🖼️ VER A SOLUÇÃO</button>')+'<p class="mut" style="font-size:12px;text-align:center;margin-top:6px">'+nota+'</p></div>');
-    J.querySelector('[data-mesma]').onclick=e=>{e.stopPropagation();if(!viuSol)refez=true;tent=0;lance=0;sel=null;seta=null;acabou=false;set(XZ.ler(pz.fen));const r=el.querySelector('.ar-res');if(r)r.innerHTML='';draw()};
-    J.querySelector('[data-outra]').onclick=e=>{e.stopPropagation();const b=el.querySelector('[data-retry]');if(b)b.click()};
+    J.querySelector('[data-mesma]').onclick=e=>{e.stopPropagation();const ar=el.querySelector('.ar-res');if(ar){ar.innerHTML='';ar.style.display=''}if(!viuSol)refez=true;tent=0;lance=0;sel=null;seta=null;acabou=false;set(XZ.ler(pz.fen));const r=el.querySelector('.ar-res');if(r)r.innerHTML='';draw()};
+    J.querySelector('[data-outra]').onclick=e=>{e.stopPropagation();const ar=el.querySelector('.ar-res');const b=ar&&ar.querySelector('[data-retry]');if(ar)ar.style.display='';if(b)b.click()};
     const vs=J.querySelector('[data-versol]');if(vs)vs.onclick=e=>{e.stopPropagation();viuSol=true;const op=J.querySelector('.xz-op');if(op)op.remove();J.querySelector('.xb').style.display='none';
       const linha=pz.pv||(tipo==='mn'?xzLinha(pz.fen,N):[sols[0]]);if(linha&&linha.length)xzVisor(J,pz.fen,linha);if(pz.dica)J.insertAdjacentHTML('beforeend','<p class="mut" style="font-size:13.5px;margin-top:6px">💡 '+pz.dica+'</p>');
-      opcoes('Depois de ver a solução, refazer é só treino: não vale XP. Para ganhar XP, tente outra posição.')}};
+      opcoes('Depois de ver a solução, refazer é só treino: não vale XP. Para ganhar XP, tente outra posição.');const v=J.querySelector('.xz-vis');if(v)try{v.scrollIntoView({block:'start',behavior:'smooth'})}catch(x){}}};
   const mostraSolucao=txt=>{acabou=true;seta=null;salvar();set(XZ.ler(pz.fen));draw(txt);
     opcoes('Refazer <b>sem ver a solução</b> vale metade do XP. Depois de ver a solução, refazer é só treino.');
-    fim(false)};
+    fim(false);const ar=el.querySelector('.ar-res');if(ar)ar.style.display='none'};
   let seta=null;
   const draw0=msg=>{const xqB=XZ.xeque(bd,true);
     J.innerHTML='<p class="ar-inst">'+inst+'</p><div class="xb" style="position:relative">'+
