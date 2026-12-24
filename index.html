@@ -8067,6 +8067,14 @@ function arenaIniciar(){arenaMedir();
   for(let i=0;i<4;i++)f.appendChild(arenaCard());arenaTopo();try{rotAviso()}catch(e){}
   f.addEventListener('scroll',()=>{if(f.scrollTop+f.clientHeight*2.2>f.scrollHeight)for(let i=0;i<3;i++)f.appendChild(arenaCard());
     const i=Math.round(f.scrollTop/f.clientHeight);if(i!==f._i){f._i=i;try{SFX.tick()}catch(e){}}},{passive:true});
+  /* cartões mais altos que a tela rolam por dentro; quando o cartão já está no fim (ou no topo),
+     um deslize curto passa direto para o próximo (ou anterior) em vez de "voltar" pelo encaixe */
+  let t0=null;
+  f.addEventListener('touchstart',e=>{if(arenaPreso||e.touches.length!==1){t0=null;return}const c=e.target.closest('.ar-card');if(!c||e.target.closest('svg,canvas,.es-v,input,textarea')){t0=null;return}
+    t0={y:e.touches[0].clientY,t:Date.now(),c,fim:c.scrollTop+c.clientHeight>=c.scrollHeight-4,topo:c.scrollTop<=2}},{passive:true});
+  f.addEventListener('touchend',e=>{const st=t0;t0=null;if(!st||arenaPreso)return;const dy=e.changedTouches[0].clientY-st.y,dt=Date.now()-st.t;if(dt>900||Math.abs(dy)<45)return;
+    const cs=[...f.children],idx=cs.indexOf(st.c);if(idx<0)return;const alvo=dy<0&&st.fim?cs[idx+1]:dy>0&&st.topo?cs[idx-1]:null;
+    if(alvo)setTimeout(()=>f.scrollTo({top:alvo.offsetTop,behavior:'smooth'}),40)},{passive:true});
 }
 
 /* Backup / restauração */
