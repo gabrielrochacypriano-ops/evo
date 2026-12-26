@@ -594,6 +594,9 @@ body.duo-on{overflow:hidden}
 .jg-nv{border:1px solid var(--line);border-radius:8px;padding:8px 2px;display:grid;gap:1px;text-align:center}.jg-nv b{font-size:18px}.jg-nv span{font-size:10.5px;color:var(--mut)}.jg-nv i{font-style:normal;font-size:10px;color:var(--gold)}
 .jg-nv.on,.jg-cor.on{border-color:var(--cyan);background:var(--cyan-d);color:var(--cyan)}
 .jg-cor{min-height:44px;font-size:14px}
+.jg-regra{font-size:12px;color:var(--gold);text-align:center;margin:0 0 6px;letter-spacing:.02em}
+.xz-regra{display:flex;gap:6px;margin:8px 0 0}.xz-regra button{flex:1;min-height:34px;border:1px solid var(--line);border-radius:8px;font-size:12.5px;font-weight:700;color:var(--mut);background:transparent}
+.xz-regra button.on{border-color:var(--cyan);color:var(--cyan);background:var(--cyan-d)}
 .jg-jogo{max-width:440px;margin:0 auto}
 .jg-xb{max-width:min(440px,100%)!important;position:relative}
 .jg-xb .xq{position:relative}
@@ -2653,14 +2656,18 @@ function xzNivel(){const X=S.xadrez||{},a=X.ac||0;let n=1;XZ_NIVEIS.forEach((v,i
 
 const PECA={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
 /* ---- busca de mate (com limite de tempo) e defesa das pretas ---- */
+/* modo sem empate dos desafios: afogar as pretas também vence */
+const xzSE=()=>!!(S.xadrez&&S.xadrez.se);
 function xzMateEm(b,k,ctx){if(++ctx.n>ctx.max)throw 0;
   const ms=XZ.legais(b,true).map(m=>{const n=XZ.mover(b,...m);return[m,n,XZ.xeque(n,false)?0:1]}).sort((a,c)=>a[2]-c[2]);
-  for(const [m,n] of ms){const rs=XZ.legais(n,false);if(!rs.length){if(XZ.xeque(n,false))return m;continue}
+  for(const [m,n] of ms){const rs=XZ.legais(n,false);if(!rs.length){if(XZ.xeque(n,false)||xzSE())return m;continue}
     if(k>1&&rs.every(r=>xzMateEm(XZ.mover(n,...r),k-1,ctx)))return m}
   return null}
 function xzDefesa(b,rest){const rs=XZ.legais(b,false),t0=Date.now();let melhor=null,nota=-1e9;
   for(const r of rs){const x=XZ.mover(b,...r);let s;
     try{s=xzMateEm(x,1,{n:0,max:4000})?-100:0;if(s===0&&rest>1&&Date.now()-t0<1200)s=xzMateEm(x,rest,{n:0,max:rest>2?700:4000})?-50:0}catch(e){s=-10}
+    /* lance preto que deixa as brancas sem lances: mate nas brancas (ou afogamento, que empata ou vence no modo sem empate) */
+    if(!XZ.legais(x,true).length)s=XZ.xeque(x,true)||xzSE()?1000:500;
     const kM=XZ.legais(x,false).length;s+=Math.min(kM,30)/100;if(s>nota){nota=s;melhor=r}}
   return melhor}
 function xzLinha(fen,n){const b=XZ.ler(fen),L=[];let cur=b;for(let d=n;d>=1;d--){let m;try{m=xzMateEm(cur,d,{n:0,max:60000})}catch(e){m=null}if(!m)break;L.push(m);cur=XZ.mover(cur,...m);if(XZ.mate(cur))break;const r=xzDefesa(cur,d-1);if(!r)break;L.push(r);cur=XZ.mover(cur,...r)}return L}
@@ -2668,7 +2675,7 @@ function xzLinha(fen,n){const b=XZ.ler(fen),L=[];let cur=b;for(let d=n;d>=1;d--)
 /* explica por que o último lance não foi mate e devolve uma defesa das pretas para mostrar no tabuleiro */
 const XZ_NOME={k:'o rei',q:'a dama',r:'a torre',b:'o bispo',n:'o cavalo',p:'o peão'};
 function xzPorqueNaoMate(bd){const sq=(r,c)=>'abcdefgh'[c]+(8-r);
-  if(!XZ.xeque(bd,false)){const L0=XZ.legais(bd,false);const m0=L0.find(x=>bd[x[0]][x[1]]==='k')||L0[0];
+  if(!XZ.xeque(bd,false)){const L0=XZ.legais(bd,false);if(!L0.length)return{m:null,txt:'<b class="gd">Afogamento:</b> sem xeque e sem lances = empate.',curto:'as pretas ficaram afogadas (empate)',visual:''};const m0=L0.find(x=>bd[x[0]][x[1]]==='k')||L0[0];
     return{m:m0,txt:'Não foi xeque.',curto:'não foi xeque',visual:m0?'<b>'+sq(m0[0],m0[1])+' → '+sq(m0[2],m0[3])+'</b>: seu lance não foi xeque.':''}}
   const L=XZ.legais(bd,false);let rei=null,cap=null,blo=null;
   for(const m of L){const p=bd[m[0]][m[1]],alvo=bd[m[2]][m[3]];if(p==='k'&&!rei)rei=m;else if(alvo&&!cap)cap=m;else if(!alvo&&!blo)blo=m}
@@ -2717,19 +2724,25 @@ function cardXadrez(el,fim){
   const draw0=msg=>{const xqB=XZ.xeque(bd,true);
     J.innerHTML='<p class="ar-inst">'+inst+'</p><div class="xb" style="position:relative">'+
       bd.map((row,r)=>row.map((p,c)=>'<button class="xq '+((r+c)%2?'esc':'cla')+(sel&&sel[0]===r&&sel[1]===c?' sel':'')+(p==='K'&&xqB?' xqx':'')+(seta&&((seta[0]===r&&seta[1]===c)||(seta[2]===r&&seta[3]===c))?' ult':'')+'" data-r="'+r+'" data-c="'+c+'"><span class="'+(p&&p===p.toUpperCase()?'pb':'pp')+'">'+(p?PECA[p]+'︎':'')+'</span></button>').join('')).join('')+(seta?xzSetaSvg(seta,'#e0a030'):'')+'</div>'+
-      '<p class="ar-msg xz-msg">'+(msg||(tipo==='mn'?'Lance '+(lance+1)+'/'+N+' · ':'')+'Erros '+tent+'/3')+'</p>';
+      '<p class="ar-msg xz-msg">'+(msg||(tipo==='mn'?'Lance '+(lance+1)+'/'+N+' · ':'')+'Erros '+tent+'/3'+
+        /* regra do empate: escolhe antes do primeiro lance; depois fica só a indicação */
+        (tipo==='cap'?'':!acabou&&!tent&&!lance?'<span class="xz-regra"><button data-xse="0"'+(xzSE()?'':' class="on"')+'>🤝 Com empate</button><button data-xse="1"'+(xzSE()?' class="on"':'')+'>⚔️ Sem empate</button></span>':xzSE()?' · <span class="gd">⚔️ sem empate</span>':''))+'</p>';
+    J.querySelectorAll('[data-xse]').forEach(b=>b.onclick=e=>{e.stopPropagation();const v=b.dataset.xse==='1';if(v===xzSE())return;S.xadrez.se=v;salvar();
+      document.querySelectorAll('.xz-regra [data-xse]').forEach(x=>x.classList.toggle('on',(x.dataset.xse==='1')===v));try{SFX.tick()}catch(x){}
+      toast(v?'⚔️ Sem empate: afogar as pretas também vence':'🤝 Com empate: afogamento empata')});
     J.querySelectorAll('.xq').forEach(b=>b.onclick=()=>{if(acabou)return;const r=+b.dataset.r,c=+b.dataset.c,p=bd[r][c];
       if(p&&p===p.toUpperCase()){sel=[r,c];draw();return}
       if(!sel)return;
       const legal=XZ.legais(bd,true).some(m=>m[0]===sel[0]&&m[1]===sel[1]&&m[2]===r&&m[3]===c);
       if(!legal){const emX=XZ.xeque(bd,true),geo=XZ.lancesPeca(bd,sel[0],sel[1]).some(([a,b])=>a===r&&b===c);sel=null;draw(emX?'♚ <b class="rd">Seu rei está em xeque.</b> Saia do xeque.':geo?'Isso deixaria seu rei em xeque.':'Lance inválido.');return}
       const nvA=xzNivel();
-      const ganhou=()=>{acabou=true;if(!viuSol)S.xadrez.ac++;salvar();try{SFX.certo()}catch(e){}draw((tipo==='cap'?'✓ Peça capturada em segurança!':'♚ XEQUE-MATE!')+(viuSol?' <span class="mut">Treino (sem XP).</span>':refez?' <span class="mut">Metade do XP.</span>':''));fim(true,viuSol?0:XZ_XP[nv-1]/ARENA_TIPOS.xadrez.xp*(refez?.5:1));
+      const ganhou=txt=>{acabou=true;if(!viuSol)S.xadrez.ac++;salvar();try{SFX.certo()}catch(e){}draw((txt||(tipo==='cap'?'✓ Peça capturada em segurança!':'♚ XEQUE-MATE!'))+(viuSol?' <span class="mut">Treino (sem XP).</span>':refez?' <span class="mut">Metade do XP.</span>':''));fim(true,viuSol?0:XZ_XP[nv-1]/ARENA_TIPOS.xadrez.xp*(refez?.5:1));
         const nvD=xzNivel();if(nvD>nvA)setTimeout(()=>sistema('XADREZ · NOVO NÍVEL','<span style="font-size:44px">♞</span><br>Agora: <b class="gd">'+XZ_NOMES[nvD-1]+'</b>.'),900)};
       if(tipo==='mn'){seta=null;const de=sq(sel[0],sel[1]),pa=sq(r,c);set(XZ.mover(bd,sel[0],sel[1],r,c));sel=null;lance++;
         if(XZ.mate(bd))return ganhou();
         const falhou=txt=>{tent++;S.xadrez.er++;try{SFX.erro()}catch(e){}if(tent>=3)return mostraSolucao(txt);set(XZ.ler(pz.fen));lance=0;acabou=false;draw(txt+' '+(tent===2&&pz.dica?'💡 '+pz.dica:'Tente de novo.'))};
         acabou=true;
+        if(!XZ.legais(bd,false).length&&xzSE())return ganhou('⚔️ <b class="cy">Pretas sem lances: vitória!</b> (sem empate)');
         if(!XZ.legais(bd,false).length){draw('Você jogou '+de+' → '+pa+'.');setTimeout(()=>falhou('🤝 <b class="gd">Afogamento:</b> sem xeque e sem lances = empate.'),800);return}
         if(lance>=N){const por=xzPorqueNaoMate(bd);draw('');
           setTimeout(()=>{if(por.m){set(XZ.mover(bd,...por.m));seta=por.m}
@@ -2738,8 +2751,11 @@ function cardXadrez(el,fim){
           return}
         draw('Pretas pensando…');
         setTimeout(()=>{const m=xzDefesa(bd,N-lance);set(XZ.mover(bd,...m));seta=m;acabou=false;
+          if(!XZ.legais(bd,true).length){acabou=true;const xm=XZ.xeque(bd,true);draw('⚫ <b>'+sq(m[0],m[1])+' → '+sq(m[2],m[3])+'</b>');
+            setTimeout(()=>{seta=null;falhou(xm?'💀 <b class="rd">Xeque-mate nas brancas.</b>':xzSE()?'💀 <b class="rd">Você ficou sem lances:</b> derrota (sem empate).':'🤝 <b class="gd">Afogamento:</b> você ficou sem lances = empate.')},1100);return}
           draw('⚫ <b>'+sq(m[0],m[1])+' → '+sq(m[2],m[3])+'</b>'+(XZ.xeque(bd,true)?' · <b class="rd">xeque!</b>':'')+(lance+1===N?' · <b class="cy">dê o mate!</b>':''))},300);return}
       if(XZ.valido(bd,tipo,sel[0],sel[1],r,c)){set(XZ.mover(bd,sel[0],sel[1],r,c));sel=null;return ganhou()}
+      if(tipo==='mate'&&xzSE()){const n1=XZ.mover(bd,sel[0],sel[1],r,c);if(!XZ.legais(n1,false).length&&!XZ.xeque(n1,false)){set(n1);sel=null;return ganhou('⚔️ <b class="cy">Pretas sem lances: vitória!</b> (sem empate)')}}
       tent++;const s0=sel;sel=null;S.xadrez.er++;try{SFX.erro()}catch(e){}
       if(tipo==='mate'){const n1=XZ.mover(bd,s0[0],s0[1],r,c),por=xzPorqueNaoMate(n1);acabou=true;set(n1);seta=[s0[0],s0[1],r,c];draw('');
         setTimeout(()=>{if(por.m){set(XZ.mover(bd,...por.m));seta=por.m}
@@ -3590,9 +3606,11 @@ function legais(s){return pseudo(s).filter(m=>{const n=mover(s,m);return !atacad
 function semMaterial(s){const l=[];for(let i=0;i<64;i++){const p=s.b[i];if(p&&tp(p)!==K){if(tp(p)===P||tp(p)===R||tp(p)===Q)return false;l.push([tp(p),((i>>3)+(i&7))%2])}}
   if(l.length<=1)return true;if(l.every(x=>x[0]===B)&&l.every(x=>x[1]===l[0][1]))return true;return false}
 /* hist: lista de chaves de posição (para repetição) */
-function situacao(s,hist){const L=legais(s);
-  if(!L.length)return emXeque(s)?{fim:1,res:s.t?'1-0':'0-1',motivo:'Xeque-mate'}:{fim:1,res:'½-½',motivo:'Afogamento'};
-  if(semMaterial(s))return{fim:1,res:'½-½',motivo:'Material insuficiente'};
+/* se = modo sem empate: quem fica sem lances (afogado) perde; só os dois reis sozinhos ainda empatam */
+const soReis=s=>{for(let i=0;i<64;i++){const p=s.b[i];if(p&&tp(p)!==K)return false}return true};
+function situacao(s,hist,se){const L=legais(s);
+  if(!L.length)return emXeque(s)?{fim:1,res:s.t?'1-0':'0-1',motivo:'Xeque-mate'}:se?{fim:1,res:s.t?'1-0':'0-1',motivo:(s.t?'Pretas':'Brancas')+' sem lances (sem empate)'}:{fim:1,res:'½-½',motivo:'Afogamento'};
+  if(se?soReis(s):semMaterial(s))return{fim:1,res:'½-½',motivo:'Material insuficiente'};
   if(s.hm>=100)return{fim:1,res:'½-½',motivo:'Regra dos 50 lances'};
   if(hist){const k=chave(s);if(hist.filter(x=>x===k).length>=3)return{fim:1,res:'½-½',motivo:'Repetição tripla'}}
   return{fim:0,xeque:emXeque(s),L}}
@@ -3637,7 +3655,7 @@ function pensar(fenStr,opt){/* opt: {tempo ms, prof max, ruido cp, hist[]} */
     let n0=0,bv=-1e9,bm=null;const a0=a;
     for(const m of ordenar(pseudo(s),best)){const n=mover(s,m);if(atacada(n.b,reiDe(n.b,s.t),n.t))continue;n0++;
       const v=-busca(n,d-1,-b,-a,ply+1);if(parar)return 0;if(v>bv){bv=v;bm=m}if(v>a)a=v;if(a>=b)break}
-    if(!n0)return xq?-100000+ply:0;
+    if(!n0)return xq||opt.se?-100000+ply:0;
     TT.set(k,{d,v:bv,m:bm,f:bv<=a0?2:bv>=b?1:0});if(TT.size>200000)TT.clear();
     return bv}
   const raiz=legais(s0);if(!raiz.length)return null;if(raiz.length===1)return uci(raiz[0]);
@@ -3676,7 +3694,7 @@ function xjPendentes(){if(!G||!G.uid)return 0;return xjMinhasCorr().filter(g=>(g
 function xjHub(){XJ={tela:'hub'};const st=xjStats(),P=S.xjPartida;
   const tot=o=>Object.values(o).reduce((a,x)=>[a[0]+(x.v||0),a[1]+(x.e||0),a[2]+(x.d||0)],[0,0,0]);
   const r=tot(st.robo),q=tot(st.rapido),c=st.corr,pend=xjPendentes();
-  xjPagina('<div class="card jg-card"><div class="jg-tit">♞ Xadrez</div><p class="mut" style="font-size:13.5px;margin:2px 0 12px">Partida completa com todas as regras: roque, en passant, promoção e empates.</p>'+
+  xjPagina('<div class="card jg-card"><div class="jg-tit">♞ Xadrez</div><p class="mut" style="font-size:13.5px;margin:2px 0 12px">Partida completa: roque, en passant e promoção. Com ou sem empate.</p>'+
     (P?'<button class="btn" id="jgRes" style="margin-bottom:10px">▶ CONTINUAR PARTIDA '+(P.modo==='rapido'?'RÁPIDA 3+0':'CONTRA O ROBÔ')+'</button>':'')+
     '<button class="btn ghost jg-op" id="jgRobo"><b>🤖 Contra o Robô</b><span>Sem relógio, no seu ritmo. 8 níveis.</span><i>'+xjPlacar(r[0],r[1],r[2])+'</i></button>'+
     '<button class="btn ghost jg-op" id="jgRap"><b>⚡ Xadrez Rápido 3+0</b><span>3 minutos para cada lado, sem acréscimo.</span><i>'+xjPlacar(q[0],q[1],q[2])+'</i></button>'+
@@ -3686,18 +3704,22 @@ function xjHub(){XJ={tela:'hub'};const st=xjStats(),P=S.xjPartida;
 function xjAbrir(){xjHub()}
 /* ---------- configurar partida contra o robô ---------- */
 function xjConfig(modo){if(S.xjPartida){sistema('PARTIDA EM ANDAMENTO','Você já tem uma partida '+(S.xjPartida.modo==='rapido'?'rápida':'contra o robô')+' aberta. Termine ou desista dela antes de começar outra.');return}
-  const st=xjStats()[modo];let nv=S.xjNivel||3,cor='a';
+  const st=xjStats()[modo];let nv=S.xjNivel||3,cor='a',se=!!S.xjSE;
   const draw=()=>{xjPagina('<div class="card jg-card"><div class="jg-tit">'+(modo==='rapido'?'⚡ Xadrez Rápido 3+0':'🤖 Contra o Robô')+'</div>'+
     '<div class="field"><label>NÍVEL DO ROBÔ</label></div><div class="jg-niveis">'+XJ_NIVEIS.map((x,i)=>{const s=st[i+1]||{};return'<button class="jg-nv'+(nv===i+1?' on':'')+'" data-nv="'+(i+1)+'"><b>'+(i+1)+'</b><span>'+x.n+'</span>'+(s.v?'<i>✓'+s.v+'</i>':'')+'</button>'}).join('')+'</div>'+
     '<div class="field" style="margin-top:12px"><label>SUAS PEÇAS</label></div><div class="row">'+[['w','♔ Brancas'],['b','♚ Pretas'],['a','🎲 Sortear']].map(([k,t])=>'<button class="btn ghost jg-cor'+(cor===k?' on':'')+'" data-cor="'+k+'">'+t+'</button>').join('')+'</div>'+
-    '<p class="mut" style="font-size:13px;margin:10px 0">Vitória: até <b class="cy">+'+xjXp(modo,nv,1)+' XP</b> em Mente'+(modo==='rapido'?'. Se o seu tempo acabar, você perde.':'.')+'</p>'+
+    xjRegraHtml(se)+'<p class="mut" style="font-size:13px;margin:10px 0">Vitória: até <b class="cy">+'+xjXp(modo,nv,1)+' XP</b> em Mente'+(modo==='rapido'?'. Se o seu tempo acabar, você perde.':'.')+'</p>'+
     '<button class="btn" id="jgGo">COMEÇAR</button></div>');
     $('#jgC').querySelectorAll('[data-nv]').forEach(b=>b.onclick=()=>{nv=+b.dataset.nv;draw()});
     $('#jgC').querySelectorAll('[data-cor]').forEach(b=>b.onclick=()=>{cor=b.dataset.cor;draw()});
-    $('#jgGo').onclick=()=>{S.xjNivel=nv;const eu=cor==='a'?(Math.random()<.5?0:1):cor==='b'?1:0;
-      S.xjPartida={modo,nivel:nv,eu,moves:[],rel:modo==='rapido'?[180000,180000]:null,ts:Date.now(),ini:Date.now()};salvar();xjRetomar()};
+    $('#jgC').querySelectorAll('[data-se]').forEach(b=>b.onclick=()=>{se=b.dataset.se==='1';draw()});
+    $('#jgGo').onclick=()=>{S.xjNivel=nv;S.xjSE=se;const eu=cor==='a'?(Math.random()<.5?0:1):cor==='b'?1:0;
+      S.xjPartida={modo,nivel:nv,eu,se:se?1:0,moves:[],rel:modo==='rapido'?[180000,180000]:null,ts:Date.now(),ini:Date.now()};salvar();xjRetomar()};
     XJ={tela:'cfg'}};
   draw()}
+/* escolha da regra de empate (partidas completas) */
+function xjRegraHtml(se){return'<div class="field" style="margin-top:12px"><label>EMPATE</label></div><div class="row">'+[['0','🤝 Com empate'],['1','⚔️ Sem empate']].map(([k,t])=>'<button class="btn ghost jg-cor'+((se?'1':'0')===k?' on':'')+'" data-se="'+k+'">'+t+'</button>').join('')+'</div>'+
+  '<p class="mut" style="font-size:12.5px;margin-top:6px">'+(se?'Quem ficar sem lances <b class="gd">perde</b>.':'Sem lances e sem xeque = empate (regra oficial).')+'</p>'}
 function xjXp(modo,nv,res){const b=6+4*nv,m=modo==='rapido'?1.2:1;return Math.round(b*m*(res===1?1:res===.5?.5:0))}
 /* ---------- tabuleiro ---------- */
 function xjReplay(moves){let s=CH.ler(CH.INI);const hist=[CH.chave(s)],san=[];let ult=null;
@@ -3717,10 +3739,10 @@ function xjDesenhar(){const X=XJ;if(!X||X.tela!=='jogo')return;const{s,san}=X.po
   const lado=(cor,nome)=>'<div class="jg-lado'+(s.t===cor&&!X.fim?' vez':'')+'"><span class="jg-nome">'+(cor?'♚':'♔')+' '+esc(nome)+'</span><span class="jg-capt">'+xjCapturadas(s,1-cor)+'</span>'+(X.rel?'<span class="jg-rel'+(X.rel[cor]<20000?' baixo':'')+'" data-rel="'+cor+'">'+xjRel(X.rel[cor])+'</span>':'')+'</div>';
   let pares='';for(let i=0;i<san.length;i+=2)pares+='<span><b>'+(i/2+1)+'.</b> '+san[i]+(san[i+1]?' '+san[i+1]:'')+'</span>';
   const msg=X.fim?'<div class="jg-fim">'+X.fim+'</div>':X.msg?'<p class="jg-msg">'+X.msg+'</p>':'<p class="jg-msg">'+(s.t===eu?'<b class="cy">Sua vez.</b>':X.esperaTxt||'O robô está pensando…')+(sit&&sit.xeque?' <b class="rd">Xeque!</b>':'')+'</p>';
-  $('#jgC').innerHTML='<div class="jg-jogo">'+lado(1-eu,X.nomes[1-eu])+xjTab(X)+lado(eu,X.nomes[eu])+msg+
+  $('#jgC').innerHTML='<div class="jg-jogo">'+lado(1-eu,X.nomes[1-eu])+xjTab(X)+lado(eu,X.nomes[eu])+msg+(X.se&&!X.fim?'<p class="jg-regra">⚔️ Sem empate · sem lances = derrota</p>':'')+
     '<div class="jg-lances">'+(pares||'<span class="mut">Nenhum lance ainda.</span>')+'</div>'+
     '<div class="row" style="margin-top:8px">'+(X.fim?'<button class="btn" id="jgNova">'+(X.modo==='corr'?'↩ VOLTAR À LISTA':'↻ NOVA PARTIDA')+'</button>':
-      (X.modo==='corr'?'<button class="btn ghost" id="jgEmp">'+(X.g&&X.g.emp&&X.g.emp!==G.uid?'🤝 ACEITAR EMPATE':'🤝 PROPOR EMPATE')+'</button>':'')+'<button class="btn ghost" id="jgDes" style="border-color:var(--red);color:var(--red)">🏳 DESISTIR</button>')+'</div></div>';
+      (X.modo==='corr'&&!X.se?'<button class="btn ghost" id="jgEmp">'+(X.g&&X.g.emp&&X.g.emp!==G.uid?'🤝 ACEITAR EMPATE':'🤝 PROPOR EMPATE')+'</button>':'')+'<button class="btn ghost" id="jgDes" style="border-color:var(--red);color:var(--red)">🏳 DESISTIR</button>')+'</div></div>';
   const L=$('#jgC').querySelector('.jg-lances');if(L)L.scrollLeft=L.scrollWidth;
   $('#jgC').querySelectorAll('.jg-xb .xq').forEach(b=>b.onclick=()=>xjToque(+b.dataset.i));
   if($('#jgNova'))$('#jgNova').onclick=()=>{if(X.modo==='corr'){XJ=null;xjCorrLista()}else{XJ=null;xjConfig(X.modo)}};
@@ -3738,8 +3760,8 @@ function xjPromo(cor,cb){abrir('<h3 class="cy">PROMOÇÃO</h3><p class="mut" sty
 const xjResTxt=(res,eu)=>res==='½-½'?.5:(res==='1-0')===(eu===0)?1:0;
 /* ---------- partida contra o robô (normal ou 3+0) ---------- */
 function xjRetomar(){const P=S.xjPartida;if(!P)return xjHub();const L=XJ_NIVEIS[P.nivel-1];
-  const X={tela:'jogo',modo:P.modo,eu:P.eu,nomes:[],sel:null,alvos:[]};X.nomes[P.eu]=S.nome||'Você';X.nomes[1-P.eu]='Robô · '+L.n+' ('+P.nivel+')';
-  XJ=X;X.pos=xjReplay(P.moves);X.sit=CH.situacao(X.pos.s,X.pos.hist);
+  const X={tela:'jogo',modo:P.modo,eu:P.eu,se:!!P.se,nomes:[],sel:null,alvos:[]};X.nomes[P.eu]=S.nome||'Você';X.nomes[1-P.eu]='Robô · '+L.n+' ('+P.nivel+')';
+  XJ=X;X.pos=xjReplay(P.moves);X.sit=CH.situacao(X.pos.s,X.pos.hist,X.se);
   if(P.rel){/* o relógio de quem está na vez continuou correndo enquanto o app estava fechado */
     const vez=X.pos.s.t;if(vez===P.eu)P.rel[vez]-=Math.max(0,Date.now()-P.ts);P.ts=Date.now();X.rel=P.rel}
   let tick=null;
@@ -3748,10 +3770,10 @@ function xjRetomar(){const P=S.xjPartida;if(!P)return xjHub();const L=XJ_NIVEIS[
     let xp=0;try{const q=xjXp(X.modo,k,r);if(q)xp=arenaGanhar(q,1,'Xadrez '+(X.modo==='rapido'?'rápido ':'')+'contra o robô')}catch(e){}
     X.fim=(r===1?'🏆 <b class="gd">Você venceu!</b>':r===.5?'🤝 <b class="cy">Empate</b>':'💀 <b class="rd">Você perdeu</b>')+' · '+motivo+(xp?' · <b class="cy">+'+xp+' XP</b>':'');
     try{r===1?SFX.sucesso():r===.5?SFX.ping():SFX.erro()}catch(e){}xjDesenhar()};
-  const checar=()=>{X.sit=CH.situacao(X.pos.s,X.pos.hist);if(X.sit.fim){acabar(X.sit.res,X.sit.motivo);return true}return false};
+  const checar=()=>{X.sit=CH.situacao(X.pos.s,X.pos.hist,X.se);if(X.sit.fim){acabar(X.sit.res,X.sit.motivo);return true}return false};
   const robo=async()=>{if(X.fim)return;X.ocupado=true;xjDesenhar();const t0=Date.now();
     let tempo=L.t;if(X.rel)tempo=Math.min(tempo,Math.max(80,X.rel[1-X.eu]/30));
-    const u=await xjPensar(CH.fen(X.pos.s),{tempo,prof:L.p,ruido:L.r},X.pos.hist);
+    const u=await xjPensar(CH.fen(X.pos.s),{tempo,prof:L.p,ruido:L.r,se:X.se},X.pos.hist);
     if(XJ!==X||X.fim)return;
     const gasto=Math.max(Date.now()-t0,X.rel?500:450);
     const fazer=()=>{if(XJ!==X||X.fim)return;X.ocupado=false;if(X.rel){X.rel[1-X.eu]-=Math.max(Date.now()-t0,0);if(X.rel[1-X.eu]<=0)return acabar(X.eu?'0-1':'1-0','O tempo do robô acabou')}
@@ -3770,7 +3792,7 @@ function xjCorrOk(){if(!G||!G.db||!G.gid){sistema('PRECISA DE UMA GUILDA','Para 
 function xjCorrLista(){if(!xjCorrOk())return;XJ={tela:'corr'};const me=G.uid,L=xjMinhasCorr();
   const op=g=>g.w===me?g.bn:g.wn,corDe=g=>g.w===me?'♔ brancas':'♚ pretas';
   const quando=t=>{const m=Math.round((Date.now()-(t||0))/60000);return m<60?m+' min':m<1440?Math.round(m/60)+' h':Math.round(m/1440)+' d'};
-  const item=(g,acoes)=>'<div class="card jg-item"><div><b>'+esc(op(g))+'</b><div class="mut" style="font-size:12.5px">Você joga de '+corDe(g)+' · '+(g.moves||[]).length+' lances · há '+quando(g.at)+'</div></div><div class="jg-acoes">'+acoes+'</div></div>';
+  const item=(g,acoes)=>'<div class="card jg-item"><div><b>'+esc(op(g))+'</b><div class="mut" style="font-size:12.5px">Você joga de '+corDe(g)+(g.se?' · ⚔️ sem empate':'')+' · '+(g.moves||[]).length+' lances · há '+quando(g.at)+'</div></div><div class="jg-acoes">'+acoes+'</div></div>';
   const minhaVez=L.filter(g=>g.status==='jogo'&&(g.vez?g.b:g.w)===me),vezDele=L.filter(g=>g.status==='jogo'&&(g.vez?g.b:g.w)!==me),
     rec=L.filter(g=>g.status==='convite'&&g.de!==me),env=L.filter(g=>g.status==='convite'&&g.de===me),fins=L.filter(g=>g.status==='fim').sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,6);
   const sec=(t,l,f)=>l.length?'<div class="h cy jg-sec">'+t+'</div>'+l.map(f).join(''):'';
@@ -3788,30 +3810,32 @@ function xjCorrLista(){if(!xjCorrOk())return;XJ={tela:'corr'};const me=G.uid,L=x
   C.querySelectorAll('[data-ab]').forEach(b=>b.onclick=()=>xjCorrAbrir(b.dataset.ab))}
 function xjDesafiar(){const ms=(G.membros||[]).filter(m=>m.id!==G.uid&&!m.saiu);
   if(!ms.length){sistema('GUILDA VAZIA','Ainda não há outros membros na sua guilda para desafiar.');return}
-  let cor='a';
-  const draw=()=>abrir('<h3 class="cy">⚔️ DESAFIAR</h3><div class="field"><label>SUAS PEÇAS</label></div><div class="row" style="margin-bottom:12px">'+[['w','♔ Brancas'],['b','♚ Pretas'],['a','🎲 Sortear']].map(([k,t])=>'<button class="btn ghost jg-cor'+(cor===k?' on':'')+'" data-cor="'+k+'">'+t+'</button>').join('')+'</div><div class="field"><label>QUEM VOCÊ QUER DESAFIAR?</label></div>'+
+  let cor='a',se=!!S.xjSE;
+  const draw=()=>abrir('<h3 class="cy">⚔️ DESAFIAR</h3><div class="field"><label>SUAS PEÇAS</label></div><div class="row">'+[['w','♔ Brancas'],['b','♚ Pretas'],['a','🎲 Sortear']].map(([k,t])=>'<button class="btn ghost jg-cor'+(cor===k?' on':'')+'" data-cor="'+k+'">'+t+'</button>').join('')+'</div>'+xjRegraHtml(se)+'<div class="field" style="margin-top:12px"><label>QUEM VOCÊ QUER DESAFIAR?</label></div>'+
     ms.map(m=>'<button class="btn ghost" style="margin-bottom:8px;min-height:46px" data-m="'+m.id+'">'+esc(m.nome||'Membro')+' <span class="mut" style="font-size:13px">· nível '+(m.nivel||1)+'</span></button>').join('')+'<button class="btn ghost" id="dX" style="margin-top:6px">CANCELAR</button>');
   draw();const lig=()=>{$('#dX').onclick=fechar;
     $('#sheet').querySelectorAll('[data-cor]').forEach(b=>b.onclick=()=>{cor=b.dataset.cor;draw();lig()});
+    $('#sheet').querySelectorAll('[data-se]').forEach(b=>b.onclick=()=>{se=b.dataset.se==='1';draw();lig()});
     $('#sheet').querySelectorAll('[data-m]').forEach(b=>b.onclick=async()=>{const m=ms.find(x=>x.id===b.dataset.m);const euB=cor==='a'?Math.random()<.5:cor==='b';
       const me={id:G.uid,n:(S.nome||'Membro').slice(0,24)},ele={id:m.id,n:(m.nome||'Membro').slice(0,24)},W=euB?ele:me,Bk=euB?me:ele;
-      try{await G.db.add('guildas/'+G.gid+'/xadrez',{w:W.id,wn:W.n,b:Bk.id,bn:Bk.n,de:G.uid,moves:[],vez:0,status:'convite',at:Date.now(),emp:null});fechar();toast('Convite enviado para '+ele.n);xjCorrLista()}catch(e){gErro(e);toast('Não foi possível enviar o convite',true)}})};
+      S.xjSE=se;salvar();const doc={w:W.id,wn:W.n,b:Bk.id,bn:Bk.n,de:G.uid,moves:[],vez:0,status:'convite',at:Date.now(),emp:null};if(se)doc.se=true;
+      try{await G.db.add('guildas/'+G.gid+'/xadrez',doc);fechar();toast('Convite enviado para '+ele.n+(se?' · sem empate':''));xjCorrLista()}catch(e){gErro(e);toast('Não foi possível enviar o convite',true)}})};
   lig()}
 function xjCorrAbrir(id){const me=G.uid,D='guildas/'+G.gid+'/xadrez/'+id;const g0=xjMinhasCorr().find(x=>x.id===id);if(!g0)return;
-  const X={tela:'jogo',modo:'corr',id,eu:g0.b===me?1:0,nomes:[g0.wn,g0.bn],sel:null,alvos:[],esperaTxt:'Aguardando o lance do adversário. Você pode fechar o app.'};XJ=X;
-  const carregar=g=>{X.g=g;X.pos=xjReplay(g.moves||[]);X.sit=CH.situacao(X.pos.s,X.pos.hist);
+  const X={tela:'jogo',modo:'corr',id,eu:g0.b===me?1:0,se:!!g0.se,nomes:[g0.wn,g0.bn],sel:null,alvos:[],esperaTxt:'Aguardando o lance do adversário. Você pode fechar o app.'};XJ=X;
+  const carregar=g=>{X.g=g;X.pos=xjReplay(g.moves||[]);X.sit=CH.situacao(X.pos.s,X.pos.hist,X.se);
     if(g.status==='fim'){const r=xjResTxt(g.res,X.eu);X.fim=(r===1?'🏆 <b class="gd">Você venceu!</b>':r===.5?'🤝 <b class="cy">Empate</b>':'💀 <b class="rd">Você perdeu</b>')+' · '+esc(g.motivo||'');xjCorrPagar(g)}
     else X.msg=g.emp&&g.emp!==me?'🤝 <b class="gd">'+esc(X.nomes[1-X.eu])+' propôs empate.</b> Aceite no botão abaixo ou jogue para recusar.':g.emp===me?'Você propôs empate. Aguardando resposta.':null;
     xjDesenhar()};
   carregar(g0);X.atualizar=()=>{const g=xjMinhasCorr().find(x=>x.id===id);if(g&&XJ===X&&((g.moves||[]).length!==(X.g.moves||[]).length||g.status!==X.g.status||g.emp!==X.g.emp))carregar(g)};
   X.jogar=async u=>{const g=X.g;if(g.status!=='jogo')return;const moves=(g.moves||[]).concat(u);X.ocupado=true;
-    const P=xjReplay(moves),sit=CH.situacao(P.s,P.hist);const upd={moves,vez:P.s.t,at:Date.now(),emp:null};
+    const P=xjReplay(moves),sit=CH.situacao(P.s,P.hist,X.se);const upd={moves,vez:P.s.t,at:Date.now(),emp:null};
     if(sit.fim){upd.status='fim';upd.res=sit.res;upd.motivo=sit.motivo}
     X.g=Object.assign({},g,upd);X.pos=P;X.sit=sit;X.msg=null;xjDesenhar();
     try{await G.db.update(D,upd);try{SFX.certo()}catch(e){}if(sit.fim){carregar(X.g);xjCorrFeed(X.g)}}catch(e){gErro(e);toast('Não foi possível enviar o lance. Verifique a internet.',true);carregar(g)}
     X.ocupado=false};
   X.desistir=async()=>{const res=X.eu?'1-0':'0-1';try{await G.db.update(D,{status:'fim',res,motivo:(S.nome||'Jogador').slice(0,24)+' desistiu',at:Date.now()});X.g=Object.assign({},X.g,{status:'fim',res,motivo:'Você desistiu'});carregar(X.g);xjCorrFeed(X.g)}catch(e){gErro(e)}};
-  X.empate=async()=>{const g=X.g;try{if(g.emp&&g.emp!==me){await G.db.update(D,{status:'fim',res:'½-½',motivo:'Empate combinado',at:Date.now(),emp:null});X.g=Object.assign({},g,{status:'fim',res:'½-½',motivo:'Empate combinado'});carregar(X.g);xjCorrFeed(X.g)}
+  X.empate=async()=>{const g=X.g;if(X.se)return;try{if(g.emp&&g.emp!==me){await G.db.update(D,{status:'fim',res:'½-½',motivo:'Empate combinado',at:Date.now(),emp:null});X.g=Object.assign({},g,{status:'fim',res:'½-½',motivo:'Empate combinado'});carregar(X.g);xjCorrFeed(X.g)}
     else{await G.db.update(D,{emp:me,at:Date.now()});X.g=Object.assign({},g,{emp:me});carregar(X.g);toast('Proposta de empate enviada')}}catch(e){gErro(e)}}}
 function xjCorrFeed(g){try{gPostar(g.res==='½-½'?'♟ '+g.wn+' e '+g.bn+' empataram no xadrez por correspondência.':'♟ '+(g.res==='1-0'?g.wn:g.bn)+' venceu '+(g.res==='1-0'?g.bn:g.wn)+' no xadrez por correspondência!')}catch(e){}}
 function xjCorrPagar(g){if(!G||g.status!=='fim'||!(g.w===G.uid||g.b===G.uid)||!(g.moves||[]).length)return;S.xjPagos=S.xjPagos||[];if(S.xjPagos.includes(g.id))return;
