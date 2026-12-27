@@ -1,4 +1,4 @@
-const C='sn-202612270920';
+const C='sn-202612270924';
 const FONTES='evo-fontes-v1';
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'].map(u=>new Request(u,{cache:'reload'})))));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x!==FONTES).map(x=>caches.delete(x)))));self.clients.claim()});

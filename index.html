@@ -3714,6 +3714,8 @@ const XJ_GLIFO={1:'♙',2:'♘',3:'♗',4:'♖',5:'♕',6:'♔',9:'♟',10:'♞'
 const XJ_NIVEIS=[
  {n:'Iniciante',t:120,p:1,r:250,e:.30,q:1,x0:1},{n:'Aprendiz',t:150,p:1,r:400,e:.15},{n:'Casual',t:150,p:1,r:350,e:.12},{n:'Intermediário',t:200,p:1,r:300,e:.08},
  {n:'Experiente',t:250,p:1,r:220,e:.05},{n:'Avançado',t:400,p:2,r:200,e:.04},{n:'Expert',t:1200,p:3,r:40},{n:'Mestre',t:4000,p:40,r:0}];
+/* quantas jogadas dá para voltar por partida, nos níveis 1 a 4 */
+const XJ_VOLTAR=[4,3,2,1];
 let XJ=null;           /* partida aberta na tela */
 let xjWorker=null,xjPedido=0;
 function xjPensar(fen,opt,hist){return new Promise(ok=>{
@@ -3748,7 +3750,7 @@ function xjConfig(modo){if(S.xjPartida){sistema('PARTIDA EM ANDAMENTO','Você j�
   const draw=()=>{xjPagina('<div class="card jg-card"><div class="jg-tit">'+(modo==='rapido'?'⚡ Xadrez Rápido 3+0':'🤖 Contra o Robô')+'</div>'+
     '<div class="field"><label>NÍVEL DO ROBÔ</label></div><div class="jg-niveis">'+XJ_NIVEIS.map((x,i)=>{const s=st[i+1]||{};return'<button class="jg-nv'+(nv===i+1?' on':'')+'" data-nv="'+(i+1)+'"><b>'+(i+1)+'</b><span>'+x.n+'</span>'+(s.v?'<i>✓'+s.v+'</i>':'')+'</button>'}).join('')+'</div>'+
     '<div class="field" style="margin-top:12px"><label>SUAS PEÇAS</label></div><div class="row">'+[['w','♔ Brancas'],['b','♚ Pretas'],['a','🎲 Sortear']].map(([k,t])=>'<button class="btn ghost jg-cor'+(cor===k?' on':'')+'" data-cor="'+k+'">'+t+'</button>').join('')+'</div>'+
-    xjRegraHtml(se)+'<p class="mut" style="font-size:13px;margin:10px 0">Vitória: até <b class="cy">+'+xjXp(modo,nv,1)+' XP</b> em Mente'+(modo==='rapido'?'. Se o seu tempo acabar, você perde.':'.')+'</p>'+
+    xjRegraHtml(se)+'<p class="mut" style="font-size:13px;margin:10px 0">'+(XJ_VOLTAR[nv-1]?'↶ Pode voltar <b class="cy">'+XJ_VOLTAR[nv-1]+(XJ_VOLTAR[nv-1]>1?' jogadas':' jogada')+'</b> · ':'')+'Vitória: até <b class="cy">+'+xjXp(modo,nv,1)+' XP</b> em Mente'+(modo==='rapido'?'. Se o seu tempo acabar, você perde.':'.')+'</p>'+
     '<button class="btn" id="jgGo">COMEÇAR</button></div>');
     $('#jgC').querySelectorAll('[data-nv]').forEach(b=>b.onclick=()=>{nv=+b.dataset.nv;draw()});
     $('#jgC').querySelectorAll('[data-cor]').forEach(b=>b.onclick=()=>{cor=b.dataset.cor;draw()});
@@ -3782,12 +3784,14 @@ function xjDesenhar(){const X=XJ;if(!X||X.tela!=='jogo')return;const{s,san}=X.po
   $('#jgC').innerHTML='<div class="jg-jogo">'+lado(1-eu,X.nomes[1-eu])+xjTab(X)+lado(eu,X.nomes[eu])+msg+(X.se&&!X.fim?'<p class="jg-regra">⚔️ Sem empate · sem lances = derrota</p>':'')+
     '<div class="jg-lances">'+(pares||'<span class="mut">Nenhum lance ainda.</span>')+'</div>'+
     '<div class="row" style="margin-top:8px">'+(X.fim?'<button class="btn" id="jgNova">'+(X.modo==='corr'?'↩ VOLTAR À LISTA':'↻ NOVA PARTIDA')+'</button>':
+      (X.limVolta?'<button class="btn ghost" id="jgVolta"'+(X.podeVoltar()?'':' disabled style="opacity:.45"')+'>↶ VOLTAR ('+X.voltasRest()+')</button>':'')+
       (X.modo==='corr'&&!X.se?'<button class="btn ghost" id="jgEmp">'+(X.g&&X.g.emp&&X.g.emp!==G.uid?'🤝 ACEITAR EMPATE':'🤝 PROPOR EMPATE')+'</button>':'')+'<button class="btn ghost" id="jgDes" style="border-color:var(--red);color:var(--red)">🏳 DESISTIR</button>')+'</div></div>';
   const L=$('#jgC').querySelector('.jg-lances');if(L)L.scrollLeft=L.scrollWidth;
   $('#jgC').querySelectorAll('.jg-xb .xq').forEach(b=>b.onclick=()=>xjToque(+b.dataset.i));
   if($('#jgNova'))$('#jgNova').onclick=()=>{if(X.modo==='corr'){XJ=null;xjCorrLista()}else{XJ=null;xjConfig(X.modo)}};
   if($('#jgDes'))$('#jgDes').onclick=()=>{const b=$('#jgDes');if(!b.dataset.c){b.dataset.c=1;b.textContent='TOQUE DE NOVO PARA DESISTIR';return}X.desistir()};
-  if($('#jgEmp'))$('#jgEmp').onclick=()=>X.empate()}
+  if($('#jgEmp'))$('#jgEmp').onclick=()=>X.empate();
+  if($('#jgVolta'))$('#jgVolta').onclick=()=>X.voltar()}
 function xjToque(i){const X=XJ;if(!X||X.fim||X.ocupado)return;if(X.modo==='corr'&&(!X.g||X.g.status!=='jogo'))return;const s=X.pos.s;if(s.t!==X.eu)return;const p=s.b[i];
   if(X.sel!=null){const ms=X.alvos.filter(m=>m.t===i);
     if(ms.length){if(ms[0].pr){xjPromo(X.eu,pr=>{const m=ms.find(x=>x.pr===pr);X.sel=null;X.alvos=[];X.jogar(CH.uci(m))});return}
@@ -3801,7 +3805,8 @@ const xjResTxt=(res,eu)=>res==='½-½'?.5:(res==='1-0')===(eu===0)?1:0;
 /* ---------- partida contra o robô (normal ou 3+0) ---------- */
 function xjRetomar(){const P=S.xjPartida;if(!P)return xjHub();const L=XJ_NIVEIS[P.nivel-1];
   const X={tela:'jogo',modo:P.modo,eu:P.eu,se:!!P.se,nomes:[],sel:null,alvos:[]};X.nomes[P.eu]=S.nome||'Você';X.nomes[1-P.eu]='Robô · '+L.n+' ('+P.nivel+')';
-  XJ=X;X.pos=xjReplay(P.moves);X.sit=CH.situacao(X.pos.s,X.pos.hist,X.se);
+  XJ=X;X.pos=xjReplay(P.moves);X.sit=CH.situacao(X.pos.s,X.pos.hist,X.se);X.ger=0;
+  X.limVolta=XJ_VOLTAR[P.nivel-1]||0;X.voltasRest=()=>Math.max(0,X.limVolta-(P.vu||0));
   if(P.rel){/* o relógio de quem está na vez continuou correndo enquanto o app estava fechado */
     const vez=X.pos.s.t;if(vez===P.eu)P.rel[vez]-=Math.max(0,Date.now()-P.ts);P.ts=Date.now();X.rel=P.rel}
   let tick=null;
@@ -3811,17 +3816,22 @@ function xjRetomar(){const P=S.xjPartida;if(!P)return xjHub();const L=XJ_NIVEIS[
     X.fim=(r===1?'🏆 <b class="gd">Você venceu!</b>':r===.5?'🤝 <b class="cy">Empate</b>':'💀 <b class="rd">Você perdeu</b>')+' · '+motivo+(xp?' · <b class="cy">+'+xp+' XP</b>':'');
     try{r===1?SFX.sucesso():r===.5?SFX.ping():SFX.erro()}catch(e){}xjDesenhar()};
   const checar=()=>{X.sit=CH.situacao(X.pos.s,X.pos.hist,X.se);if(X.sit.fim){acabar(X.sit.res,X.sit.motivo);return true}return false};
-  const robo=async()=>{if(X.fim)return;X.ocupado=true;xjDesenhar();const t0=Date.now();
+  const robo=async()=>{if(X.fim)return;X.ocupado=true;xjDesenhar();const t0=Date.now(),ger=X.ger;
     let tempo=L.t;if(X.rel)tempo=Math.min(tempo,Math.max(80,X.rel[1-X.eu]/30));
     const u=await xjPensar(CH.fen(X.pos.s),{tempo,prof:L.p,ruido:L.r,erro:L.e||0,semQ:!!L.q,ex:!L.x0,se:X.se},X.pos.hist);
-    if(XJ!==X||X.fim)return;
+    if(XJ!==X||X.fim||X.ger!==ger)return;
     const gasto=Math.max(Date.now()-t0,X.rel?500:450);
-    const fazer=()=>{if(XJ!==X||X.fim)return;X.ocupado=false;if(X.rel){X.rel[1-X.eu]-=Math.max(Date.now()-t0,0);if(X.rel[1-X.eu]<=0)return acabar(X.eu?'0-1':'1-0','O tempo do robô acabou')}
+    const fazer=()=>{if(XJ!==X||X.fim||X.ger!==ger)return;X.ocupado=false;if(X.rel){X.rel[1-X.eu]-=Math.max(Date.now()-t0,0);if(X.rel[1-X.eu]<=0)return acabar(X.eu?'0-1':'1-0','O tempo do robô acabou')}
       P.moves.push(u);P.ts=Date.now();salvar();X.pos=xjReplay(P.moves);try{SFX.ping()}catch(e){}if(!checar())xjDesenhar()};
     if(Date.now()-t0<gasto)setTimeout(fazer,gasto-(Date.now()-t0));else fazer()};
   X.jogar=u=>{if(X.rel){X.rel[X.eu]-=Date.now()-P.ts;if(X.rel[X.eu]<=0)return acabar(X.eu?'1-0':'0-1','Seu tempo acabou')}
     P.moves.push(u);P.ts=Date.now();salvar();X.pos=xjReplay(P.moves);try{SFX.certo()}catch(e){}if(!checar())robo()};
   X.desistir=()=>acabar(X.eu?'1-0':'0-1','Você desistiu');
+  /* voltar jogada: desfaz o seu último lance (e a resposta do robô, se ele já jogou) */
+  X.podeVoltar=()=>{if(X.fim||!X.voltasRest())return false;const n=P.moves.length,vezRobo=X.pos.s.t!==X.eu;return vezRobo?n>=1:n>=2};
+  X.voltar=()=>{if(!X.podeVoltar())return;const vezRobo=X.pos.s.t!==X.eu;X.ger++;X.ocupado=false;
+    P.moves.splice(vezRobo?-1:-2);P.vu=(P.vu||0)+1;P.ts=Date.now();salvar();X.pos=xjReplay(P.moves);X.sel=null;X.alvos=[];
+    X.sit=CH.situacao(X.pos.s,X.pos.hist,X.se);try{SFX.tick()}catch(e){}xjDesenhar()};
   X.sair=()=>{clearInterval(tick);if(P.rel&&S.xjPartida===P){P.ts=Date.now();salvar()}};
   if(X.rel){tick=setInterval(()=>{if(XJ!==X||X.fim){clearInterval(tick);return}const vez=X.pos.s.t,dec=Date.now()-P.ts;
       const rest=X.rel[vez]-dec;const el=document.querySelector('[data-rel="'+vez+'"]');if(el){el.textContent=xjRel(rest);el.classList.toggle('baixo',rest<20000)}
