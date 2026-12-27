@@ -3555,7 +3555,8 @@ function cardPensar(el,fim){
     J.innerHTML='<div class="mv-q">💚 Guardado no seu Diário.</div><p class="ar-msg">'+r+'</p>';if(RISCO.test(t))setTimeout(()=>sistema('VOCÊ NÃO ESTÁ SOZINHO','<span style="font-size:40px">💚</span><br>Se você está pensando em se machucar ou em tirar a própria vida, procure ajuda agora: <b class="cy">CVV 188</b> (24h, gratuito) ou cvv.org.br. Em emergência, 192.'),300);fim(true,1,2)};
 }
 function chFactory(){
-/* Motor de xadrez completo: roque, en passant, promoção, empates (afogamento, material, 50 lances, repetição) e robô alfa-beta */
+/* Motor de xadrez completo: roque, en passant, promoção, empates (afogamento, material, 50 lances, repetição) e robô alfa-beta
+   (tabela de transposição, lances matadores, poda de lance nulo e redução de lances tardios; avaliação com estrutura de peões) */
 const P=1,N=2,B=3,R=4,Q=5,K=6;
 const LET='.PNBRQK',FROM={p:1,n:2,b:3,r:4,q:5,k:6};
 const DN=[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]],DK=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]],
@@ -3633,36 +3634,72 @@ const PST={
  5:[-20,-10,-10,-5,-5,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,5,5,5,0,-10,-5,0,5,5,5,5,0,-5,0,0,5,5,5,5,0,-5,-10,5,5,5,5,5,0,-10,-10,0,5,0,0,0,0,-10,-20,-10,-10,-5,-5,-10,-10,-20],
  6:[-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-20,-30,-30,-40,-40,-30,-30,-20,-10,-20,-20,-20,-20,-20,-20,-10,20,20,0,0,0,0,20,20,20,30,10,0,0,10,30,20],
  7:[-50,-40,-30,-20,-20,-30,-40,-50,-30,-20,-10,0,0,-10,-20,-30,-30,-10,20,30,30,20,-10,-30,-30,-10,30,40,40,30,-10,-30,-30,-10,30,40,40,30,-10,-30,-30,-10,20,30,30,20,-10,-30,-30,-30,0,0,0,0,-30,-30,-50,-30,-30,-30,-30,-30,-30,-50]};
-function avaliar(s){const b=s.b;let sc=0,mat=0;for(let i=0;i<64;i++){const p=b[i];if(p&&tp(p)!==K&&tp(p)!==P)mat+=VAL[tp(p)]}
-  const final=mat<=1300;
+/* ---------- avaliação ---------- */
+const PASS=[0,5,10,20,35,60,100,0];
+function avaliar(s,ex){const b=s.b;let sc=0,mat=0;for(let i=0;i<64;i++){const p=b[i];if(p&&tp(p)!==K&&tp(p)!==P)mat+=VAL[tp(p)]}
+  const final=mat<=1300;let bw=0,bb=0,kw=-1,kb=-1;const pw=[0,0,0,0,0,0,0,0],pb=[0,0,0,0,0,0,0,0],wMax=[-1,-1,-1,-1,-1,-1,-1,-1],bMin=[8,8,8,8,8,8,8,8];
   for(let i=0;i<64;i++){const p=b[i];if(!p)continue;const t=tp(p),w=!cor(p),idx=w?i:(7-(i>>3))*8+(i&7);
-    const v=VAL[t]+(t===K&&final?PST[7][idx]:PST[t][idx]);sc+=w?v:-v}
+    const v=VAL[t]+(t===K&&final?PST[7][idx]:PST[t][idx]);sc+=w?v:-v;
+    if(!ex)continue;const f=i&7,r=i>>3;
+    if(t===P){if(w){pw[f]++;if(r>wMax[f])wMax[f]=r}else{pb[f]++;if(r<bMin[f])bMin[f]=r}}
+    else if(t===B){if(w)bw++;else bb++}else if(t===K){if(w)kw=i;else kb=i}}
+  if(!ex)return s.t?-sc:sc;
+  if(bw>=2)sc+=30;if(bb>=2)sc-=30;
+  for(let f=0;f<8;f++){if(pw[f]>1)sc-=12*(pw[f]-1);if(pb[f]>1)sc+=12*(pb[f]-1)}
+  const mult=final?1.6:1;
+  for(let i=0;i<64;i++){const p=b[i];if(!p)continue;const t=tp(p);if(t!==P&&t!==R)continue;const f=i&7,r=i>>3,w=!cor(p);
+    if(t===R){const op=pw[f]+pb[f]===0,so=w?pw[f]===0:pb[f]===0;const v=op?18:so?9:0;sc+=w?v:-v;continue}
+    if(w){if(!(f>0&&pw[f-1])&&!(f<7&&pw[f+1]))sc-=12;
+      let pas=true;for(let g=f-1;g<=f+1;g++)if(g>=0&&g<8&&bMin[g]<r){pas=false;break}if(pas)sc+=PASS[7-r]*mult}
+    else{if(!(f>0&&pb[f-1])&&!(f<7&&pb[f+1]))sc+=12;
+      let pas=true;for(let g=f-1;g<=f+1;g++)if(g>=0&&g<8&&wMax[g]>r){pas=false;break}if(pas)sc-=PASS[r]*mult}}
+  if(!final){
+    if(kw>=56&&(kw&7)!==3&&(kw&7)!==4){const kf=kw&7;for(let g=kf-1;g<=kf+1;g++)if(g>=0&&g<8&&b[48+g]!==P&&b[40+g]!==P)sc-=10}
+    if(kb>=0&&kb<8&&(kb&7)!==3&&(kb&7)!==4){const kf=kb&7;for(let g=kf-1;g<=kf+1;g++)if(g>=0&&g<8&&b[8+g]!==P+8&&b[16+g]!==P+8)sc+=10}}
   return s.t?-sc:sc}
-function ordenar(M,best){for(const m of M)m.o=(best&&m.f===best.f&&m.t===best.t&&m.pr===best.pr?1e6:0)+(m.cap?10*VAL[tp(m.cap)]-VAL[1]:0)+(m.pr?VAL[m.pr]:0);M.sort((a,b)=>b.o-a.o);return M}
-function pensar(fenStr,opt){/* opt: {tempo ms, prof max, ruido cp, hist[]} */
-  const s0=ler(fenStr),t0=Date.now(),lim=opt.tempo||1000,pmax=opt.prof||6,hist=new Set(opt.hist||[]);let nos=0,parar=false;
-  const TT=new Map();
+/* chave numérica rápida da posição (para a tabela de transposição e repetições) */
+const ZK=(()=>{let x=0x9E3779B9|0;const r=()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return x>>>0};const z=new Uint32Array(2048);for(let i=0;i<2048;i++)z[i]=r();return z})();
+function hz(s){let h1=s.t?0x5bd1e995:0,h2=((s.cr+1)*2654435761^(s.ep+2)*40503)>>>0;const b=s.b;for(let i=0;i<64;i++){const p=b[i];if(p){h1=(h1^ZK[p*64+i])>>>0;h2=(h2^ZK[1024+p*64+i])>>>0}}return h1*1048576+(h2&1048575)}
+const temPecas=s=>{const b=s.b,me=s.t;for(let i=0;i<64;i++){const p=b[i];if(p&&cor(p)===me){const t=tp(p);if(t!==P&&t!==K)return true}}return false};
+function pensar(fenStr,opt){/* opt: {tempo ms, prof max, ruido cp, erro (chance de lance ruim), semQ (não vê trocas no fim), ex (avaliação completa), se, hist[]} */
+  const s0=ler(fenStr),t0=Date.now(),lim=opt.tempo||1000,pmax=opt.prof||6,ex=opt.ex!==false,semQ=!!opt.semQ;
+  const hist=new Set((opt.hist||[]).map(k=>hz(ler(k))));let nos=0,parar=false;
+  const TT=new Map(),KIL=[],HIS=new Int32Array(4096);
+  function ordem(s,M,best,ply){const kk=KIL[ply],b=s.b;
+    for(const m of M){let o;if(best&&m.f===best.f&&m.t===best.t&&m.pr===best.pr)o=1e7;else if(m.cap)o=1e6+10*VAL[tp(m.cap)]-VAL[tp(b[m.f])];else if(m.pr)o=9e5+VAL[m.pr];
+      else if(kk&&kk[0]&&kk[0].f===m.f&&kk[0].t===m.t)o=8e5;else if(kk&&kk[1]&&kk[1].f===m.f&&kk[1].t===m.t)o=7e5;else o=HIS[m.f*64+m.t];m.o=o}
+    M.sort((a,b)=>b.o-a.o);return M}
   function quies(s,a,b,d){if((++nos&2047)===0&&Date.now()-t0>lim)parar=true;
-    const pe=avaliar(s);if(pe>=b)return pe;if(pe>a)a=pe;if(d>6)return pe;
-    for(const m of ordenar(pseudo(s,true))){const n=mover(s,m);if(atacada(n.b,reiDe(n.b,s.t),n.t))continue;const v=-quies(n,-b,-a,d+1);if(parar)return 0;if(v>=b)return v;if(v>a)a=v}
+    const pe=avaliar(s,ex);if(semQ)return pe;if(pe>=b)return pe;if(pe>a)a=pe;if(d>6)return pe;
+    for(const m of ordem(s,pseudo(s,true),null,99)){const n=mover(s,m);if(atacada(n.b,reiDe(n.b,s.t),n.t))continue;const v=-quies(n,-b,-a,d+1);if(parar)return 0;if(v>=b)return v;if(v>a)a=v}
     return a}
-  function busca(s,d,a,b,ply){if((++nos&2047)===0&&Date.now()-t0>lim)parar=true;if(parar)return 0;
-    if(ply&&(s.hm>=100||hist.has(chave(s))))return 0;
+  function busca(s,d,a,b,ply,nulo){if((++nos&2047)===0&&Date.now()-t0>lim)parar=true;if(parar)return 0;
+    const k=hz(s);if(ply&&(s.hm>=100||hist.has(k)))return 0;
     const xq=emXeque(s);if(xq)d++;
     if(d<=0)return quies(s,a,b,0);
-    const k=chave(s),e=TT.get(k);let best=e&&e.m;
+    const e=TT.get(k);let best=e&&e.m;
     if(e&&e.d>=d&&ply){if(e.f===0)return e.v;if(e.f===1&&e.v>=b)return e.v;if(e.f===2&&e.v<=a)return e.v}
+    if(ex&&nulo&&!xq&&d>=3&&ply&&Math.abs(b)<90000&&temPecas(s)){const v=-busca({b:s.b,t:1-s.t,cr:s.cr,ep:-1,hm:s.hm+1,fm:s.fm},d-3,-b,-b+1,ply+1,false);if(parar)return 0;if(v>=b)return b}
     let n0=0,bv=-1e9,bm=null;const a0=a;
-    for(const m of ordenar(pseudo(s),best)){const n=mover(s,m);if(atacada(n.b,reiDe(n.b,s.t),n.t))continue;n0++;
-      const v=-busca(n,d-1,-b,-a,ply+1);if(parar)return 0;if(v>bv){bv=v;bm=m}if(v>a)a=v;if(a>=b)break}
+    for(const m of ordem(s,pseudo(s),best,ply)){const n=mover(s,m);if(atacada(n.b,reiDe(n.b,s.t),n.t))continue;n0++;let v;
+      if(ex&&n0>3&&d>=3&&!xq&&!m.cap&&!m.pr&&!emXeque(n)){v=-busca(n,d-2,-a-1,-a,ply+1,true);if(v>a&&!parar)v=-busca(n,d-1,-b,-a,ply+1,true)}
+      else v=-busca(n,d-1,-b,-a,ply+1,true);
+      if(parar)return 0;if(v>bv){bv=v;bm=m}if(v>a)a=v;
+      if(a>=b){if(!m.cap&&!m.pr){const q=KIL[ply]||(KIL[ply]=[]);if(!q[0]||q[0].f!==m.f||q[0].t!==m.t){q[1]=q[0];q[0]=m}HIS[m.f*64+m.t]+=d*d}break}}
     if(!n0)return xq||opt.se?-100000+ply:0;
-    TT.set(k,{d,v:bv,m:bm,f:bv<=a0?2:bv>=b?1:0});if(TT.size>200000)TT.clear();
+    TT.set(k,{d,v:bv,m:bm,f:bv<=a0?2:bv>=b?1:0});if(TT.size>300000)TT.clear();
     return bv}
   const raiz=legais(s0);if(!raiz.length)return null;if(raiz.length===1)return uci(raiz[0]);
-  let melhor=raiz[0],notas=null;
+  /* erro de iniciante: às vezes joga um lance qualquer */
+  if(opt.erro&&Math.random()<opt.erro)return uci(raiz[Math.floor(Math.random()*raiz.length)]);
+  const exato=!!opt.ruido;let melhor=raiz[0],notas=null;
   for(let d=1;d<=pmax;d++){const res=[];let a=-1e9;
-    for(const m of ordenar(raiz.slice(),melhor)){const v=-busca(mover(s0,m),d-1,-1e9,1e9,1);if(parar)break;res.push([m,v])}
-    if(parar&&res.length<raiz.length){if(res.length&&res[0][1]>(notas?notas.find(x=>x[0]===melhor)[1]:-1e9))melhor=res.sort((x,y)=>y[1]-x[1])[0][0];break}
+    for(const m of ordem(s0,raiz.slice(),melhor,0)){const n=mover(s0,m);let v;
+      if(exato)v=-busca(n,d-1,-1e9,1e9,1,true);
+      else if(!res.length)v=-busca(n,d-1,-1e9,1e9,1,true);
+      else{v=-busca(n,d-1,-a-1,-a,1,true);if(v>a&&!parar)v=-busca(n,d-1,-1e9,-a,1,true)}
+      if(parar)break;res.push([m,v]);if(v>a)a=v}
+    if(parar&&res.length<raiz.length){if(res.length){const r0=res.slice().sort((x,y)=>y[1]-x[1])[0];const old=notas&&notas.find(x=>x[0]===melhor);if(!old||r0[1]>old[1])melhor=r0[0]}break}
     res.sort((x,y)=>y[1]-x[1]);notas=res;melhor=res[0][0];if(Math.abs(res[0][1])>90000)break;if(Date.now()-t0>lim*0.55)break}
   if(opt.ruido&&notas){const top=notas[0][1];const ok=notas.filter(x=>x[1]>=top-opt.ruido&&Math.abs(top)<90000);if(ok.length>1)melhor=ok[Math.floor(Math.random()*ok.length)][0]}
   return uci(melhor)}
@@ -3671,9 +3708,12 @@ return{ler,fen,legais,mover,situacao,san,uci,deUci,emXeque,chave,sqn,sqi,pensar,
 /* ================= JOGOS DE ESTRATÉGIA: Xadrez completo (robô, rápido 3+0, correspondência na guilda) ================= */
 const CH=chFactory();
 const XJ_GLIFO={1:'♙',2:'♘',3:'♗',4:'♖',5:'♕',6:'♔',9:'♟',10:'♞',11:'♝',12:'♜',13:'♛',14:'♚'};
+/* níveis calibrados em partidas robô contra robô: cada nível vence o anterior na maioria das vezes.
+   t = tempo (ms), p = profundidade, r = margem de lances "quase bons" (centipeões), e = chance de lance qualquer,
+   q = não enxerga as trocas no fim do cálculo, x0 = avaliação simples. O nível 4 equivale ao antigo nível 1. */
 const XJ_NIVEIS=[
- {n:'Iniciante',t:150,p:1,r:350},{n:'Aprendiz',t:250,p:2,r:150},{n:'Casual',t:400,p:2,r:60},{n:'Intermediário',t:600,p:3,r:30},
- {n:'Experiente',t:900,p:4,r:12},{n:'Avançado',t:1300,p:5,r:0},{n:'Expert',t:2000,p:6,r:0},{n:'Mestre',t:3200,p:9,r:0}];
+ {n:'Iniciante',t:120,p:1,r:250,e:.30,q:1,x0:1},{n:'Aprendiz',t:150,p:1,r:400,e:.15},{n:'Casual',t:150,p:1,r:350,e:.12},{n:'Intermediário',t:200,p:1,r:300,e:.08},
+ {n:'Experiente',t:250,p:1,r:220,e:.05},{n:'Avançado',t:400,p:2,r:200,e:.04},{n:'Expert',t:1200,p:3,r:40},{n:'Mestre',t:4000,p:40,r:0}];
 let XJ=null;           /* partida aberta na tela */
 let xjWorker=null,xjPedido=0;
 function xjPensar(fen,opt,hist){return new Promise(ok=>{
@@ -3773,7 +3813,7 @@ function xjRetomar(){const P=S.xjPartida;if(!P)return xjHub();const L=XJ_NIVEIS[
   const checar=()=>{X.sit=CH.situacao(X.pos.s,X.pos.hist,X.se);if(X.sit.fim){acabar(X.sit.res,X.sit.motivo);return true}return false};
   const robo=async()=>{if(X.fim)return;X.ocupado=true;xjDesenhar();const t0=Date.now();
     let tempo=L.t;if(X.rel)tempo=Math.min(tempo,Math.max(80,X.rel[1-X.eu]/30));
-    const u=await xjPensar(CH.fen(X.pos.s),{tempo,prof:L.p,ruido:L.r,se:X.se},X.pos.hist);
+    const u=await xjPensar(CH.fen(X.pos.s),{tempo,prof:L.p,ruido:L.r,erro:L.e||0,semQ:!!L.q,ex:!L.x0,se:X.se},X.pos.hist);
     if(XJ!==X||X.fim)return;
     const gasto=Math.max(Date.now()-t0,X.rel?500:450);
     const fazer=()=>{if(XJ!==X||X.fim)return;X.ocupado=false;if(X.rel){X.rel[1-X.eu]-=Math.max(Date.now()-t0,0);if(X.rel[1-X.eu]<=0)return acabar(X.eu?'0-1':'1-0','O tempo do robô acabou')}
