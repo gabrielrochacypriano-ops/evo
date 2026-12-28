@@ -607,6 +607,15 @@ body.duo-on{overflow:hidden}
 .xz-regra{display:flex;gap:6px;margin:8px 0 0}.xz-regra button{flex:1;min-height:34px;border:1px solid var(--line);border-radius:8px;font-size:12.5px;font-weight:700;color:var(--mut);background:transparent}
 .xz-regra button.on{border-color:var(--cyan);color:var(--cyan);background:var(--cyan-d)}
 .jg-jogo{max-width:440px;margin:0 auto}
+/* partida aberta: o tabuleiro usa todo o espaço entre o topo e os botões */
+.jg-pg.jogando .jg-corpo{display:flex;flex-direction:column;padding:6px 8px calc(12px + env(safe-area-inset-bottom))}
+.jg-pg.jogando .jg-jogo{max-width:none;width:100%}
+.jg-pg.jogando .jg-jogo.jg3{flex:1 0 auto;display:flex;flex-direction:column}
+.jg-pg.jogando .jg3-tab{flex:1 1 0;min-height:260px;position:relative}
+.jg-pg.jogando .jg3-tab>svg{position:absolute;inset:0;width:100%;height:100%;max-width:none}
+.jg-pg.jogando .jg3-st{min-height:38px}
+.jg-pg.jogando .jg-xb{max-width:min(100%,calc(100dvh - 290px))!important}
+.jg-pg.jogando .nv-grande{max-width:min(100%,calc(100dvh - 330px))}
 .jg-xb{max-width:min(440px,100%)!important;position:relative}
 .jg-xb .xq{position:relative}
 .xq.ult{box-shadow:inset 0 0 0 100px rgba(255,201,74,.28)}.xq.xqx{box-shadow:inset 0 0 0 100px rgba(255,46,77,.55)}
@@ -3735,11 +3744,20 @@ function xjPensar(fen,opt,hist){return new Promise(ok=>{
 function xjPlacar(v,e,d){return(v||e||d)?'🏆 '+v+' · 🤝 '+e+' · 💀 '+d:'Nenhuma partida ainda'}
 function xjStats(){S.xjStats=S.xjStats||{robo:{},rapido:{},corr:{v:0,e:0,d:0}};return S.xjStats}
 /* ---------- abrir a tela ---------- */
-function xjPagina(html){let pg=$('#jgPg');if(!pg){pg=document.createElement('div');pg.id='jgPg';pg.className='jg-pg';document.body.appendChild(pg)}
+/* tela cheia nos jogos: esconde as barras do celular enquanto a área de jogos está aberta.
+   Se a pessoa sair da tela cheia por conta própria, não insistimos até fechar os jogos. */
+const JGFS={nosso:false,recusou:false};
+function jgTelaCheia(on){const d=document,el=d.documentElement;try{
+  if(on){if(d.fullscreenElement||JGFS.recusou||!el.requestFullscreen)return;const p=el.requestFullscreen({navigationUI:'hide'});if(p&&p.then)p.then(()=>{JGFS.nosso=true}).catch(()=>{})}
+  else{JGFS.recusou=false;if(JGFS.nosso&&d.fullscreenElement&&d.exitFullscreen){JGFS.nosso=false;d.exitFullscreen().catch(()=>{})}JGFS.nosso=false}}catch(e){}}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&JGFS.nosso){JGFS.nosso=false;const pg=$('#jgPg');if(pg&&pg.classList.contains('on'))JGFS.recusou=true}});
+/* partida aberta: o tabuleiro ocupa o espaço da tela */
+function xjJogando(on){const pg=$('#jgPg');if(pg)pg.classList.toggle('jogando',!!on);if(on)jgTelaCheia(true)}
+function xjPagina(html){let pg=$('#jgPg');if(!pg){pg=document.createElement('div');pg.id='jgPg';pg.className='jg-pg';document.body.appendChild(pg)}xjJogando(false);jgTelaCheia(true);
   pg.innerHTML='<div class="jg-top"><button class="jg-voltar" id="jgV">← VOLTAR</button><span class="h gd">♟ JOGOS DE ESTRATÉGIA</span><span></span></div><div class="jg-corpo" id="jgC">'+html+'</div>';
   pg.classList.add('on');document.body.classList.add('jg-aberto');
   $('#jgV').onclick=()=>{if(XJ&&XJ.tela!=='hub'){XJ.sair&&XJ.sair();XJ=null;xjHub()}else xjFechar()}}
-function xjFechar(){const pg=$('#jgPg');if(pg)pg.classList.remove('on');document.body.classList.remove('jg-aberto');if(XJ&&XJ.sair)XJ.sair();XJ=null;try{arenaTopo()}catch(e){}}
+function xjFechar(){const pg=$('#jgPg');if(pg)pg.classList.remove('on','jogando');jgTelaCheia(false);document.body.classList.remove('jg-aberto');if(XJ&&XJ.sair)XJ.sair();XJ=null;try{arenaTopo()}catch(e){}}
 function xjMinhasCorr(){return(G&&G.xz||[]).filter(g=>g.w===G.uid||g.b===G.uid)}
 function xjPendentes(){if(!G||!G.uid)return 0;return xjMinhasCorr().filter(g=>(g.status==='jogo'&&(g.vez?g.b:g.w)===G.uid)||(g.status==='convite'&&g.de!==G.uid)||(g.status==='jogo'&&g.emp&&g.emp!==G.uid)).length}
 function xjHub(){XJ={tela:'hub'};const st=xjStats(),P=S.xjPartida;
@@ -3813,7 +3831,7 @@ function xjPromo(cor,cb){abrir('<h3 class="cy">PROMOÇÃO</h3><p class="mut" sty
 const xjResTxt=(res,eu)=>res==='½-½'?.5:(res==='1-0')===(eu===0)?1:0;
 /* ---------- partida contra o robô (normal ou 3+0) ---------- */
 function xjRetomar(){const P=S.xjPartida;if(!P)return xjHub();const L=XJ_NIVEIS[P.nivel-1];
-  const X={tela:'jogo',modo:P.modo,eu:P.eu,se:!!P.se,nomes:[],sel:null,alvos:[]};X.nomes[P.eu]=S.nome||'Você';X.nomes[1-P.eu]='Robô · '+L.n+' ('+P.nivel+')';
+  xjJogando(true);const X={tela:'jogo',modo:P.modo,eu:P.eu,se:!!P.se,nomes:[],sel:null,alvos:[]};X.nomes[P.eu]=S.nome||'Você';X.nomes[1-P.eu]='Robô · '+L.n+' ('+P.nivel+')';
   XJ=X;X.pos=xjReplay(P.moves);X.sit=CH.situacao(X.pos.s,X.pos.hist,X.se);X.ger=0;
   X.limVolta=XJ_VOLTAR[P.nivel-1]||0;X.voltasRest=()=>Math.max(0,X.limVolta-(P.vu||0));
   if(P.rel){/* o relógio de quem está na vez continuou correndo enquanto o app estava fechado */
@@ -3881,7 +3899,7 @@ function xjDesafiar(){const ms=(G.membros||[]).filter(m=>m.id!==G.uid&&!m.saiu);
       try{await G.db.add('guildas/'+G.gid+'/xadrez',doc);fechar();toast('Convite enviado para '+ele.n+(se?' · sem empate':''));xjCorrLista()}catch(e){gErro(e);toast('Não foi possível enviar o convite',true)}})};
   lig()}
 function xjCorrAbrir(id){const me=G.uid,D='guildas/'+G.gid+'/xadrez/'+id;const g0=xjMinhasCorr().find(x=>x.id===id);if(!g0)return;
-  const X={tela:'jogo',modo:'corr',id,eu:g0.b===me?1:0,se:!!g0.se,nomes:[g0.wn,g0.bn],sel:null,alvos:[],esperaTxt:'Aguardando o lance do adversário. Você pode fechar o app.'};XJ=X;
+  xjJogando(true);const X={tela:'jogo',modo:'corr',id,eu:g0.b===me?1:0,se:!!g0.se,nomes:[g0.wn,g0.bn],sel:null,alvos:[],esperaTxt:'Aguardando o lance do adversário. Você pode fechar o app.'};XJ=X;
   const carregar=g=>{X.g=g;X.pos=xjReplay(g.moves||[]);X.sit=CH.situacao(X.pos.s,X.pos.hist,X.se);
     if(g.status==='fim'){const r=xjResTxt(g.res,X.eu);X.fim=(r===1?'🏆 <b class="gd">Você venceu!</b>':r===.5?'🤝 <b class="cy">Empate</b>':'💀 <b class="rd">Você perdeu</b>')+' · '+esc(g.motivo||'');xjCorrPagar(g)}
     else X.msg=g.emp&&g.emp!==me?'🤝 <b class="gd">'+esc(X.nomes[1-X.eu])+' propôs empate.</b> Aceite no botão abaixo ou jogue para recusar.':g.emp===me?'Você propôs empate. Aguardando resposta.':null;
@@ -3988,7 +4006,7 @@ function xjLigar2(j,desistir){if($('#jgNova'))$('#jgNova').onclick=()=>{XJ=null;
   if($('#jgDes'))$('#jgDes').onclick=()=>{const b=$('#jgDes');if(!b.dataset.c){b.dataset.c=1;b.textContent='TOQUE DE NOVO PARA DESISTIR';return}desistir()}}
 
 /* ---------------- DAMAS ---------------- */
-XJ_RUN.damas=st=>{const X={tela:'jogo',j:'damas',nv:st.nv,sel:null};XJ=X;const cor=()=>st.eu?-1:1,euCor=st.eu?-1:1;let fim=null,ocup=false;
+XJ_RUN.damas=st=>{xjJogando(true);const X={tela:'jogo',j:'damas',nv:st.nv,sel:null};XJ=X;const cor=()=>st.eu?-1:1,euCor=st.eu?-1:1;let fim=null,ocup=false;
   const b=()=>Int8Array.from(st.b);
   const checar=()=>{const L=DM.lances(b(),st.vez);if(!L.length){const r=st.vez===euCor?0:1;fim=xjFim2('damas',st.nv,r,r?'o robô ficou sem lances':'você ficou sem lances');return true}
     if(st.semCap>=40){fim=xjFim2('damas',st.nv,.5,'20 lances só com damas, sem captura');return true}return false};
@@ -4034,7 +4052,7 @@ function xjNavalRobo(st){const tiros=new Set(st.tirosRobo),nv=st.nv,minha=st.min
   /* densidade de probabilidade */const dens=new Array(100).fill(0);const bloq=i=>tiros.has(i)||proib.has(i);
   for(const k of vivosN){const L=XJ_FROTA[k][1];for(let r=0;r<10;r++)for(let c=0;c<10;c++){for(const h of[true,false]){const cs=[];for(let x=0;x<L;x++){const rr=r+(h?0:x),cc=c+(h?x:0);if(rr>9||cc>9){cs.length=0;break}cs.push(rr*10+cc)}if(cs.length===L&&cs.every(i=>!bloq(i)))cs.forEach(i=>dens[i]++)}}}
   let mx=-1,best=[];for(const i of livres){if(dens[i]>mx){mx=dens[i];best=[i]}else if(dens[i]===mx)best.push(i)}return best[Math.floor(Math.random()*best.length)]}
-XJ_RUN.naval=st=>{const X={tela:'jogo',j:'naval',nv:st.nv};XJ=X;let fim=null,msg='',ocup=false;
+XJ_RUN.naval=st=>{xjJogando(true);const X={tela:'jogo',j:'naval',nv:st.nv};XJ=X;let fim=null,msg='',ocup=false;
   const afundados=(nav,tiros)=>nav.filter(n=>n.every(i=>tiros.includes(i)));
   const grade=(nav,tiros,meu,clic)=>{const af=afundados(nav,tiros);let h='';for(let i=0;i<100;i++){const k=nav.findIndex(n=>n.includes(i)),tiro=tiros.includes(i),afu=k>=0&&af.includes(nav[k]);
       const cls=['nv-c'];if(meu&&k>=0)cls.push('nv-nav');if(tiro&&k>=0)cls.push(afu?'nv-afu':'nv-fogo');else if(tiro)cls.push('nv-agua');if(!meu&&afu)cls.push('nv-nav');if(st.ult&&st.ult[meu?1:0]===i)cls.push('nv-ult');
@@ -4377,25 +4395,85 @@ const pluralP=(n,s,p)=>n+' '+(n===1?s:p);
 
 /* ---------- Ligue 4 ---------- */
 JOGOS.push({id:'ligue4',nome:'Ligue 4',sub:'Quatro em linha',desc:'Solte fichas e forme 4 em linha antes do robô.',
-  icone:ICO('<rect x="30" y="4" width="60" height="56" rx="6" fill="#0c1f3a"/>'+[0,1,2,3].map(r=>[0,1,2,3].map(c=>{const cor=(r===3&&c<3)||(r===2&&c===1)?'#ff2e4d':(r===3&&c===3)||(r===2&&c===2)||(r===1&&c===2)?'#ffc94a':'#0a0a0c';return'<circle cx="'+(41+c*13)+'" cy="'+(15+r*13)+'" r="5" fill="'+cor+'"/>'}).join('')).join('')),
+  icone:ICO('<rect x="30" y="4" width="60" height="56" rx="6" fill="#2462e0"/>'+[0,1,2,3].map(r=>[0,1,2,3].map(c=>{const cor=(r===3&&c<3)||(r===2&&c===1)?'#ff3b4f':(r===3&&c===3)||(r===2&&c===2)||(r===1&&c===2)?'#ffcd1f':'#0a1a3a';return'<circle cx="'+(41+c*13)+'" cy="'+(15+r*13)+'" r="5" fill="'+cor+'"/>'}).join('')).join('')),
   opcoes:[{k:'comeca',t:'Quem começa',o:[['eu','Você','fichas vermelhas'],['robo','O robô','']],d:'eu'}],
-  regras:'<p>Tabuleiro vertical de 7 colunas e 6 linhas.</p><ul><li>Na sua vez, escolha uma coluna: a ficha <b>cai</b> até a posição mais baixa livre.</li><li>Vence quem formar primeiro <b>4 fichas da sua cor em linha</b>: na horizontal, na vertical ou na diagonal.</li><li>Se o tabuleiro encher sem ninguém formar 4, é <b>empate</b>.</li></ul><p><b>Dica:</b> a coluna do meio participa de mais linhas de 4. Cuidado com ameaças duplas do robô.</p>',
+  regras:'<p>Tabuleiro em pé, com 7 colunas e 6 linhas.</p><ul><li>Na sua vez, toque numa coluna (ou arraste a ficha por cima do tabuleiro e solte): a ficha <b>cai</b> até a posição livre mais baixa.</li><li>Vence quem formar primeiro <b>4 fichas da sua cor em linha</b>: na horizontal, na vertical ou na diagonal.</li><li>Se o tabuleiro encher sem ninguém formar 4, é <b>empate</b>.</li></ul><p><b>Dica:</b> a coluna do meio participa de mais linhas de 4. Cuidado com ameaças duplas do robô.</p>',
   criar(cx){const C=L4.C,R=L4.R;let s=L4.novo();const eu=cx.opc.comeca==='eu'?1:2,rb=3-eu;
-    const cores={[eu]:'#ff2e4d',[rb]:'#ffc94a'};
-    const aplicar=(c,rep)=>{s=L4.jogar(s,c);if(!rep)cx.registrar(c)};for(const m of cx.hist)aplicar(m,true);
-    function desenhar(){const W=C*100,H=R*100;let h='<rect width="'+W+'" height="'+H+'" rx="14" fill="#0c1f3a"/>';
-      const lin=s.ult>=0&&L4.venceu(s.b,s.ult)?L4.linha4(s.b,s.ult):[];
-      for(let i=0;i<C*R;i++){const r=Math.floor(i/C),c=i%C,x=c*100+50,y=r*100+50,p=s.b[i];
-        h+='<circle cx="'+x+'" cy="'+y+'" r="40" fill="'+(p?cores[p]:'#0a0a0c')+'"'+(p?' stroke="rgba(0,0,0,.35)" stroke-width="5"':'')+'/>';
-        if(i===s.ult)h+='<circle cx="'+x+'" cy="'+y+'" r="9" fill="#fff" fill-opacity=".8"/>';if(lin.includes(i))h+='<circle cx="'+x+'" cy="'+y+'" r="44" fill="none" stroke="#fff" stroke-width="6"/>'}
-      for(let c=0;c<C;c++)h+='<rect x="'+c*100+'" y="0" width="100" height="'+H+'" fill="transparent" data-c="'+c+'"/>';
-      cx.el.innerHTML=SVG(W,H,h);cx.info('<span>Você <b style="color:'+cores[eu]+'">●</b></span><span>Robô <b style="color:'+cores[rb]+'">●</b></span>')}
-    function proximo(){if(!cx.vivo())return;desenhar();const f=L4.fim(s);if(f!==null){if(f===0)cx.fim(.5,'O tabuleiro encheu.');else cx.fim(s.vez===rb?1:0,s.vez===rb?'Você formou 4 em linha.':'O robô formou 4 em linha.');return}
-      if(s.vez===rb)cx.robo(()=>L4.ia(s,cx.nivel),c=>{aplicar(c);proximo()});else cx.status('Sua vez: toque numa coluna')}
-    cx.el.onclick=e=>{const t=e.target.closest('[data-c]');if(!t||s.vez!==eu||cx.pensando())return;const c=+t.dataset.c;if(s.b[c]){cx.toast('Coluna cheia');return}aplicar(c);proximo()};
+    for(const m of cx.hist)s=L4.jogar(s,m);
+    /* medidas lógicas: largura, altura, margem do tabuleiro, faixa de cima (ficha na mão), célula, raio da ficha e do furo */
+    const W=744,H=812,M=22,T=124,S=100,RB=38,RH=41,BH=R*S+2*M,GRAV=5200,YM=T/2+2;
+    const cxC=c=>M+S/2+c*S,cyR=r=>T+M+S/2+r*S;
+    const COR={[eu]:['#ff3b4f','#ff8a94','#c4142d','#7f0a1c'],[rb]:['#ffcd1f','#fff08a','#d99c00','#8f6400']};
+    cx.el.innerHTML='<canvas style="display:block;width:100%;max-width:520px;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer"></canvas>';
+    const cv=cx.el.querySelector('canvas'),g=cv.getContext('2d');
+    let k=1,tab=null,spr={},raf=0,tAnt=0,queda=null,vit=null,ocupado=false,dedo=false,acabou=false;
+    const hover={x:cxC(3),alvo:cxC(3),vis:true,cor:s.vez,cb:null};
+    function rr(q,x,y,w,h,r){q.moveTo(x+r,y);q.arcTo(x+w,y,x+w,y+h,r);q.arcTo(x+w,y+h,x,y+h,r);q.arcTo(x,y+h,x,y,r);q.arcTo(x,y,x+w,y,r);q.closePath()}
+    function face(q){q.beginPath();rr(q,0,T,W,BH,28);for(let r=0;r<R;r++)for(let c=0;c<C;c++){q.moveTo(cxC(c)+RH,cyR(r));q.arc(cxC(c),cyR(r),RH,0,Math.PI*2,true)}}
+    function fazerFicha([b,cl,es,mu]){const D=Math.ceil((RB*2+6)*k),o=document.createElement('canvas');o.width=o.height=D;const q=o.getContext('2d');q.scale(k,k);q.translate(RB+3,RB+3);
+      let gr=q.createRadialGradient(-14,-16,3,0,0,RB);gr.addColorStop(0,cl);gr.addColorStop(.5,b);gr.addColorStop(1,es);q.fillStyle=gr;q.beginPath();q.arc(0,0,RB,0,7);q.fill();
+      q.lineWidth=2;q.strokeStyle=mu;q.stroke();
+      gr=q.createLinearGradient(-RB,-RB,RB,RB);gr.addColorStop(0,es);gr.addColorStop(1,b);q.fillStyle=gr;q.beginPath();q.arc(0,0,RB*.7,0,7);q.fill();
+      q.lineWidth=3;q.strokeStyle=cl;q.globalAlpha=.75;q.beginPath();q.arc(0,0,RB*.7+1.5,Math.PI*.55,Math.PI*1.95,true);q.stroke();
+      q.strokeStyle=mu;q.globalAlpha=.55;q.beginPath();q.arc(0,0,RB*.7+1.5,Math.PI*.6,Math.PI*1.9);q.stroke();
+      q.lineWidth=1.4;q.globalAlpha=.35;for(const f of[.5,.32]){q.beginPath();q.arc(0,0,RB*f,0,7);q.stroke()}
+      q.globalAlpha=.45;q.fillStyle='#fff';q.beginPath();q.ellipse(-13,-19,12,6,-.5,0,7);q.fill();q.globalAlpha=1;return o}
+    function fazerTab(){const o=document.createElement('canvas');o.width=cv.width;o.height=cv.height;const q=o.getContext('2d');q.scale(k,k);
+      for(const lado of[0,1]){q.save();if(lado){q.translate(W,0);q.scale(-1,1)}const gp=q.createLinearGradient(0,T+BH-20,0,H);gp.addColorStop(0,'#1a4cc4');gp.addColorStop(1,'#0e2f86');q.fillStyle=gp;
+        q.beginPath();q.moveTo(34,T+BH-24);q.lineTo(112,T+BH-24);q.lineTo(146,H-16);q.quadraticCurveTo(150,H-3,136,H-3);q.lineTo(16,H-3);q.quadraticCurveTo(2,H-3,8,H-16);q.closePath();q.fill();
+        q.fillStyle='rgba(255,255,255,.18)';q.fillRect(40,T+BH-6,64,3);q.restore()}
+      face(q);let gr=q.createLinearGradient(0,T,0,T+BH);gr.addColorStop(0,'#3f86ff');gr.addColorStop(.45,'#2563e6');gr.addColorStop(1,'#1646b6');q.fillStyle=gr;q.fill('evenodd');
+      q.save();face(q);q.clip('evenodd');gr=q.createLinearGradient(0,T,W*.6,T+BH*.7);gr.addColorStop(0,'rgba(255,255,255,.16)');gr.addColorStop(.5,'rgba(255,255,255,.03)');gr.addColorStop(1,'rgba(255,255,255,0)');q.fillStyle=gr;q.fillRect(0,T,W,BH);q.restore();
+      for(let c=0;c<C;c++){q.fillStyle='rgba(2,14,50,.55)';q.beginPath();rr(q,cxC(c)-RB-4,T+3,2*RB+8,9,4.5);q.fill()}
+      for(let r=0;r<R;r++)for(let c=0;c<C;c++){const x=cxC(c),y=cyR(r);
+        const lg=q.createLinearGradient(x,y-RH,x,y+RH);lg.addColorStop(0,'rgba(0,12,45,.6)');lg.addColorStop(.5,'rgba(0,12,45,.12)');lg.addColorStop(1,'rgba(255,255,255,.5)');
+        q.strokeStyle=lg;q.lineWidth=3.5;q.beginPath();q.arc(x,y,RH-1.2,0,7);q.stroke();
+        const rg=q.createRadialGradient(x,y+5,RH-12,x,y,RH);rg.addColorStop(0,'rgba(0,0,0,0)');rg.addColorStop(1,'rgba(0,10,35,.42)');q.fillStyle=rg;q.beginPath();q.arc(x,y,RH,0,7);q.fill()}
+      q.lineWidth=3;q.strokeStyle='#0d2c80';q.beginPath();rr(q,1.5,T+1.5,W-3,BH-3,27);q.stroke();
+      q.lineWidth=2;q.strokeStyle='rgba(255,255,255,.32)';q.beginPath();rr(q,6,T+6,W-12,BH-12,23);q.stroke();return o}
+    /* ocupa o espaço disponível: na tela de jogo cheia, o maior tamanho que cabe na largura e na altura */
+    function medir(){if(!cv.isConnected)return;const bw=cx.el.clientWidth||360,bh=cx.el.clientHeight,enche=!!cx.el.closest('.jogando')&&bh>120;
+      const css=Math.floor(enche?Math.min(bw,bh*W/H):Math.min(520,bw)),dpr=Math.min(3,window.devicePixelRatio||1),pw=Math.max(200,Math.round(css*dpr));
+      cv.style.cssText='touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;width:'+css+'px;height:'+Math.round(css*H/W)+'px;'+(enche?'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)':'display:block;margin:0 auto');
+      if(tab&&pw===cv.width)return;cv.width=pw;cv.height=Math.round(pw*H/W);k=pw/W;tab=fazerTab();spr={[eu]:fazerFicha(COR[eu]),[rb]:fazerFicha(COR[rb])};desenhar(agora())}
+    function ficha(p,x,y,e){const sp=spr[p];if(!sp)return;const d=sp.width/k*(e||1);g.drawImage(sp,x-d/2,y-d/2,d,d)}
+    function desenhar(t){if(!tab)return;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.setTransform(k,0,0,k,0,0);
+      const tv=vit?Math.min(t-vit.t0,4000):0,pulso=vit&&tv<4000?Math.sin(tv/140):0;
+      for(let i=0;i<C*R;i++){const p=s.b[i];if(!p||(queda&&queda.i===i))continue;ficha(p,cxC(i%C),cyR(Math.floor(i/C)),vit&&vit.lin.includes(i)?1+.05*pulso:1)}
+      if(queda)ficha(queda.cor,cxC(queda.c),queda.y,1);
+      if(!queda&&!vit&&s.ult>=0){g.fillStyle='rgba(255,255,255,.8)';g.beginPath();g.arc(cxC(s.ult%C),cyR(Math.floor(s.ult/C)),7,0,7);g.fill()}
+      g.setTransform(1,0,0,1,0,0);g.drawImage(tab,0,0);g.setTransform(k,0,0,k,0,0);
+      if(vit&&vit.lin.length){const a=tv<4000?.6+.3*pulso:.8,L=vit.lin,p0=L[0],p1=L[L.length-1];g.lineCap='round';
+        g.strokeStyle='rgba(255,255,255,'+(a*.55)+')';g.lineWidth=12;g.beginPath();g.moveTo(cxC(p0%C),cyR(Math.floor(p0/C)));g.lineTo(cxC(p1%C),cyR(Math.floor(p1/C)));g.stroke();
+        g.strokeStyle='rgba(255,255,255,'+a+')';g.lineWidth=5;for(const i of L){g.beginPath();g.arc(cxC(i%C),cyR(Math.floor(i/C)),RH+2,0,7);g.stroke()}}
+      if(hover.vis){const cc=COR[hover.cor][0];g.fillStyle=cc;g.globalAlpha=.85;g.beginPath();g.moveTo(hover.x-11,T-15);g.lineTo(hover.x+11,T-15);g.lineTo(hover.x,T-3);g.closePath();g.fill();g.globalAlpha=1;ficha(hover.cor,hover.x,YM-6,1)}}
+    function pedir(){if(!raf){tAnt=0;raf=requestAnimationFrame(passo)}}
+    function passo(t){raf=0;if(!cv.isConnected)return;const dt=tAnt?Math.min(.05,(t-tAnt)/1000):1/60;tAnt=t;let mexe=false;
+      const dx=hover.alvo-hover.x;if(Math.abs(dx)>.6){hover.x+=dx*Math.min(1,dt*(dedo?30:16));mexe=true}else hover.x=hover.alvo;
+      if(hover.cb&&Math.abs(hover.alvo-hover.x)<3){const f=hover.cb;hover.cb=null;hover.x=hover.alvo;f();mexe=true}
+      if(queda){mexe=true;const q=queda;q.v+=GRAV*dt;q.y+=q.v*dt;if(q.y>=q.alvoY){q.y=q.alvoY;if(q.v>240){q.v=-q.v*.3}else{queda=null;q.fim()}}}
+      if(vit&&t-vit.t0<4100)mexe=true;
+      desenhar(t);if(mexe)raf||(tAnt=t,raf=requestAnimationFrame(passo))}
+    const xLog=e=>{const r=cv.getBoundingClientRect();return(e.clientX-r.left)/r.width*W};
+    const colDe=x=>Math.max(0,Math.min(C-1,Math.floor((x-M)/S)));
+    const minha=()=>s.vez===eu&&!ocupado&&!acabou&&!queda&&!cx.pensando()&&cx.vivo();
+    cv.addEventListener('pointerdown',e=>{if(!minha())return;dedo=true;try{cv.setPointerCapture(e.pointerId)}catch(_){}hover.vis=true;hover.cor=eu;hover.alvo=cxC(colDe(xLog(e)));pedir()});
+    cv.addEventListener('pointermove',e=>{if(!dedo&&e.pointerType!=='mouse')return;if(!minha())return;const x=Math.max(cxC(0),Math.min(cxC(C-1),xLog(e)));hover.alvo=dedo?x:cxC(colDe(x));pedir()});
+    cv.addEventListener('pointerup',e=>{if(!dedo)return;dedo=false;if(!minha())return;soltar(colDe(xLog(e)))});
+    cv.addEventListener('pointercancel',()=>{dedo=false;hover.alvo=cxC(colDe(hover.x));pedir()});
+    function soltar(c){if(s.b[c]){cx.toast('Coluna cheia');hover.alvo=cxC(colDe(hover.x));pedir();return}ocupado=true;hover.vis=true;hover.cor=s.vez;hover.alvo=cxC(c);hover.cb=()=>cair(c);pedir()}
+    function cair(c){const p=s.vez;s=L4.jogar(s,c);cx.registrar(c);hover.vis=false;queda={i:s.ult,c,cor:p,y:YM-6,v:0,alvoY:cyR(Math.floor(s.ult/C)),fim:()=>{ocupado=false;proximo()}};pedir()}
+    function proximo(){if(acabou||!cx.vivo())return;const f=L4.fim(s);
+      if(f!==null){acabou=true;hover.vis=false;
+        if(f===0){desenhar(agora());setTimeout(()=>cx.fim(.5,'O tabuleiro encheu.'),500)}
+        else{vit={lin:L4.linha4(s.b,s.ult).sort((a,b)=>a-b),t0:agora()};pedir();const ganhei=s.vez===rb;setTimeout(()=>cx.fim(ganhei?1:0,ganhei?'Você formou 4 em linha.':'O robô formou 4 em linha.'),1100)}
+        return}
+      hover.cor=s.vez;hover.vis=true;pedir();
+      if(s.vez===rb){ocupado=true;cx.robo(()=>L4.ia(s,cx.nivel),c=>{if(c==null||c<0||s.b[c])c=L4.lances(s)[0];hover.alvo=cxC(c);hover.cb=()=>cair(c);pedir()})}
+      else cx.status('Sua vez: toque numa coluna ou arraste a ficha')}
+    cx.info('<span>Você <b style="color:'+COR[eu][0]+'">●</b></span><span>Robô <b style="color:'+COR[rb][0]+'">●</b></span>');
+    medir();if(typeof ResizeObserver!=='undefined'){const ro=new ResizeObserver(()=>{if(!cv.isConnected){ro.disconnect();return}medir()});ro.observe(cx.el)}
     proximo()}});
-
-
 /* ---------- Pontinhos ---------- */
 JOGOS.push({id:'pontos',nome:'Pontinhos',sub:'Ponto e caixa',desc:'Ligue os pontos e feche quadrados para marcar.',
   icone:ICO([0,1,2,3].map(r=>[0,1,2,3].map(c=>'<circle cx="'+(36+c*16)+'" cy="'+(8+r*16)+'" r="2.5" fill="#e6f1f5"/>').join('')).join('')+'<rect x="36" y="8" width="16" height="16" fill="#18f0ff" fill-opacity=".25"/><path d="M36 8H52V24H36Z" stroke="#18f0ff" stroke-width="2.5" fill="none"/><path d="M68 24V40H84" stroke="#ff2e4d" stroke-width="2.5" fill="none"/><path d="M52 40H68" stroke="#18f0ff" stroke-width="2.5"/>'),
@@ -4526,13 +4604,15 @@ JOGOS.push({id:'quoridor',nome:'Quoridor',sub:'Corrida com paredes',desc:'Chegue
 /* ---------- Hex ---------- */
 JOGOS.push({id:'hex',nome:'Hex',sub:'Ligue os seus dois lados',desc:'Forme uma corrente de um lado ao outro. Nunca empata.',
   icone:ICO((()=>{let h='';const R=5.2;for(let r=0;r<5;r++)for(let c=0;c<5;c++){const x=34+R*1.732*(c+r/2),y=8+R*1.5*r*1.15;const cor=[[0,2],[1,2],[2,1],[3,1],[4,0]].some(([a,b])=>a===r&&b===c)?'#ff2e4d':[[2,2],[2,3],[1,4],[3,2]].some(([a,b])=>a===r&&b===c)?'#3d8bff':'#1f2a33';h+='<polygon points="'+[0,1,2,3,4,5].map(k=>{const a=Math.PI/180*(60*k-30);return(x+R*Math.cos(a)).toFixed(1)+','+(y+R*Math.sin(a)).toFixed(1)}).join(' ')+'" fill="'+cor+'" stroke="#0a0a0c" stroke-width="1"/>'}return h})()),
-  opcoes:[{k:'cor',t:'Você joga com',o:[['1','🔴 Vermelho','liga cima e baixo · começa'],['2','🔵 Azul','liga esquerda e direita']],d:'1'},{k:'n',t:'Tamanho',o:[['7','7×7',''],['9','9×9',''],['11','11×11','oficial']],d:'9'}],
-  regras:'<p>Tabuleiro em losango feito de hexágonos. O <b class="rd">vermelho</b> quer ligar a borda de <b>cima</b> à de <b>baixo</b>; o <b style="color:#3d8bff">azul</b> quer ligar a <b>esquerda</b> à <b>direita</b>.</p><ul><li>Na sua vez, coloque uma peça da sua cor em qualquer hexágono vazio. As peças nunca se movem.</li><li>Vence quem formar primeiro uma <b>corrente contínua</b> de peças suas ligando os seus dois lados.</li><li>No Hex <b>não existe empate</b>: quando o tabuleiro enche, alguém sempre ligou os lados.</li></ul><p><b>Dica:</b> duas peças com dois hexágonos vazios entre elas formam uma <b>ponte</b>: se o adversário entrar num, você fecha no outro.</p>',
+  opcoes:[{k:'cor',t:'Você joga com',o:[['1','🔴 Vermelho','liga as bordas vermelhas · começa'],['2','🔵 Azul','liga as bordas azuis']],d:'1'},{k:'n',t:'Tamanho',o:[['7','7×7',''],['9','9×9',''],['11','11×11','oficial']],d:'9'}],
+  regras:'<p>Tabuleiro em losango feito de hexágonos. Cada jogador tem duas bordas opostas da sua cor: o <b class="rd">vermelho</b> quer ligar as duas <b>bordas vermelhas</b>; o <b style="color:#3d8bff">azul</b>, as duas <b>bordas azuis</b>.</p><ul><li>Na sua vez, coloque uma peça da sua cor em qualquer hexágono vazio. As peças nunca se movem.</li><li>Vence quem formar primeiro uma <b>corrente contínua</b> de peças suas ligando os seus dois lados.</li><li>No Hex <b>não existe empate</b>: quando o tabuleiro enche, alguém sempre ligou os lados.</li></ul><p><b>Dica:</b> duas peças com dois hexágonos vazios entre elas formam uma <b>ponte</b>: se o adversário entrar num, você fecha no outro.</p>',
   criar(cx){const N=+cx.opc.n,eu=+cx.opc.cor,rb=3-eu;let s=HX.novo(N);
     const aplicar=(i,rep)=>{s=HX.jogar(s,i);if(!rep)cx.registrar(i)};for(const m of cx.hist)aplicar(m,true);
     const R=24,sq=Math.sqrt(3),cxp=(r,c)=>R*1.4+R*sq*(c+r/2),cyp=r=>R*1.6+R*1.5*r,W=Math.ceil(R*2.8+R*sq*(N-1)*1.5+R),H=Math.ceil(R*3.2+R*1.5*(N-1));
     const hexp=(x,y,rr)=>[0,1,2,3,4,5].map(k=>{const a=Math.PI/180*(60*k-30);return(x+rr*Math.cos(a)).toFixed(1)+','+(y+rr*Math.sin(a)).toFixed(1)}).join(' ');
-    function desenhar(){let h='<rect width="'+W+'" height="'+H+'" rx="12" fill="#0d1116"/>';
+    /* em tela de celular em pé, o losango fica em pé (girado 60°) para usar a altura da tela */
+    const emPe=()=>{const ch=cx.el.clientHeight,cw=cx.el.clientWidth;return cx.el.closest('.jogando')&&ch>120?ch>cw*1.1:innerHeight>innerWidth*1.2};let vert=null;
+    function desenhar(){vert=emPe();let h='';
       const fimL=HX.fim(s)!==null?HX.caminhoVencedor(N,s.b,3-s.vez):[];
       /* bordas: vermelho em cima e embaixo, azul dos lados */
       h+='<polyline points="'+[...Array(N).keys()].map(c=>(cxp(0,c)).toFixed(1)+','+(cyp(0)-R).toFixed(1)).join(' ')+'" stroke="#ff2e4d" stroke-width="7" fill="none" stroke-linecap="round"/>';
@@ -4541,15 +4621,19 @@ JOGOS.push({id:'hex',nome:'Hex',sub:'Ligue os seus dois lados',desc:'Forme uma c
       h+='<polyline points="'+[...Array(N).keys()].map(r=>(cxp(r,N-1)+R).toFixed(1)+','+cyp(r).toFixed(1)).join(' ')+'" stroke="#3d8bff" stroke-width="7" fill="none" stroke-linecap="round"/>';
       for(let r=0;r<N;r++)for(let c=0;c<N;c++){const i=r*N+c,p=s.b[i],x=cxp(r,c),y=cyp(r);
         h+='<polygon points="'+hexp(x,y,R-1.5)+'" fill="'+(p===1?'#ff2e4d':p===2?'#3d8bff':'#1b232c')+'" stroke="'+(fimL.includes(i)?'#ffc94a':'#0a0a0c')+'" stroke-width="'+(fimL.includes(i)?4:2)+'" data-i="'+i+'"/>'+(i===s.ult?'<circle cx="'+x+'" cy="'+y+'" r="5" fill="#fff" pointer-events="none"/>':'')}
-      cx.el.innerHTML=SVG(W,H,h);cx.info('<span>Você: '+(eu===1?'<b class="rd">🔴 cima ↔ baixo</b>':'<b style="color:#3d8bff">🔵 esquerda ↔ direita</b>')+'</span><span>Robô: '+(rb===1?'🔴':'🔵')+'</span>')}
+      if(vert){const co=.5,se=Math.sqrt(3)/2,P=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=cxp(r,c),y=cyp(r);P.push([x*co-y*se,x*se+y*co])}
+        const m=R*1.75,x0=Math.min(...P.map(p=>p[0]))-m,x1=Math.max(...P.map(p=>p[0]))+m,y0=Math.min(...P.map(p=>p[1]))-m,y1=Math.max(...P.map(p=>p[1]))+m;
+        cx.el.innerHTML='<svg viewBox="'+x0.toFixed(1)+' '+y0.toFixed(1)+' '+(x1-x0).toFixed(1)+' '+(y1-y0).toFixed(1)+'" xmlns="http://www.w3.org/2000/svg"><rect x="'+x0.toFixed(1)+'" y="'+y0.toFixed(1)+'" width="'+(x1-x0).toFixed(1)+'" height="'+(y1-y0).toFixed(1)+'" rx="12" fill="#0d1116"/><g transform="rotate(60)">'+h+'</g></svg>'}
+      else cx.el.innerHTML=SVG(W,H,'<rect width="'+W+'" height="'+H+'" rx="12" fill="#0d1116"/>'+h);
+      cx.info('<span>Você: '+(eu===1?'<b class="rd">🔴 ligue as bordas vermelhas</b>':'<b style="color:#3d8bff">🔵 ligue as bordas azuis</b>')+'</span><span>Robô: '+(rb===1?'🔴':'🔵')+'</span>')}
     function proximo(){if(!cx.vivo())return;desenhar();const f=HX.fim(s);if(f!==null){const venc=3-s.vez;cx.fim(venc===eu?1:0,venc===eu?'Você ligou os seus dois lados.':'O robô ligou os lados dele.');return}
       if(s.vez===rb)cx.robo(()=>HX.ia(s,cx.nivel),i=>{aplicar(i);proximo()});else cx.status('Sua vez: toque num hexágono vazio')}
     cx.el.onclick=e=>{const t=e.target.closest('[data-i]');if(!t||s.vez!==eu||cx.pensando())return;const i=+t.dataset.i;if(s.b[i])return;aplicar(i);proximo()};
+    if(typeof ResizeObserver!=='undefined'){const ro=new ResizeObserver(()=>{if(!cx.el.isConnected||!cx.el.querySelector('svg')){ro.disconnect();return}if(emPe()!==vert)desenhar()});ro.observe(cx.el)}
     proximo()}});
-
 return{JOGOS,L4,PT,TR,ON,QD,HX}})();
 /* adaptador: roda as telas JG3 dentro da página de jogos do EVO (partida salva no aparelho e na conta, XP e placar do app) */
-function jg3Rodar(j,st){const X={tela:'jogo',j,nv:st.nv};XJ=X;let fim=null,pens=false;const M=JG3.JOGOS.find(g=>g.id===j);st.hist=st.hist||[];
+function jg3Rodar(j,st){xjJogando(true);const X={tela:'jogo',j,nv:st.nv};XJ=X;let fim=null,pens=false;const M=JG3.JOGOS.find(g=>g.id===j);st.hist=st.hist||[];
   $('#jgC').innerHTML='<div class="jg-jogo jg3">'+xjTopo2(j)+'<div class="jg3-st" id="j3st"></div><div class="jg3-tab" id="j3tab"></div><div class="jg3-inf" id="j3inf"></div><div id="j3ctl"></div><div id="j3bt"></div></div>';
   const botoes=()=>{if(XJ!==X)return;$('#j3bt').innerHTML=xjBotoes2(j,st,fim);xjLigar2(j,()=>{if(fim)return;fim=xjFim2(j,st.nv,0,'você desistiu');$('#j3st').innerHTML=fim;botoes()})};
   const cx={el:$('#j3tab'),nivel:st.nv,opc:st.op||{},hist:st.hist.slice(),toast:t=>{try{toast(t)}catch(e){}},sheet:h=>{abrir(h);return $('#sheet')},fechar:()=>fechar(),
