@@ -594,6 +594,11 @@ body.duo-on{overflow:hidden}
 .jg-nv{border:1px solid var(--line);border-radius:8px;padding:8px 2px;display:grid;gap:1px;text-align:center}.jg-nv b{font-size:18px}.jg-nv span{font-size:10.5px;color:var(--mut)}.jg-nv i{font-style:normal;font-size:10px;color:var(--gold)}
 .jg-nv.on,.jg-cor.on{border-color:var(--cyan);background:var(--cyan-d);color:var(--cyan)}
 .jg-cor{min-height:44px;font-size:14px}
+/* linhas de status: nome e valor na primeira linha, barra embaixo (o .nm do jogo dos palitos não vaza mais aqui) */
+.stat .nm{justify-content:flex-start;align-items:center;min-height:0;margin:0}
+.stat>.nm{grid-column:1;grid-row:1}.stat>.vl{grid-column:2;grid-row:1}.stat>div:not(.nm):not(.vl){grid-column:1/-1;grid-row:2}
+.mat-bl{margin-left:auto;font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:4px 9px;min-height:32px;background:transparent}
+.mat-bloq{opacity:.55}.mat-bloq .mat-bl{opacity:1;color:var(--cyan);border-color:var(--cyan)}
 .jg-regra{font-size:12px;color:var(--gold);text-align:center;margin:0 0 6px;letter-spacing:.02em}
 .xz-regra{display:flex;gap:6px;margin:8px 0 0}.xz-regra button{flex:1;min-height:34px;border:1px solid var(--line);border-radius:8px;font-size:12.5px;font-weight:700;color:var(--mut);background:transparent}
 .xz-regra button.on{border-color:var(--cyan);color:var(--cyan);background:var(--cyan-d)}
@@ -5226,12 +5231,18 @@ function cardSaber(el,fim){
 function saberHtml(){
   return Object.entries(MATERIAS).map(([k,M])=>{const sb=saber(k),nv=saberNivel(k),ini=SABER_NIVEIS[nv-1],prox=SABER_NIVEIS[nv];
     const pc=nv>=3?100:Math.round((sb.ac-ini)/(prox-ini)*100);
-    return'<div class="stat" data-m="'+k+'" style="cursor:pointer"><div class="nm">'+M.ico+' '+M.nome+(FOCO.mat.has(k)?' <span class="gd" style="font-size:11px">🎯 FOCO</span>':'')+'</div><div><div class="bar"><i style="width:'+pc+'%"></i></div><small>Nível '+nv+' · '+SABER_NOMES[nv-1]+' · '+sb.ac+' acertos'+(nv<3?' · próximo nível em '+(prox-sb.ac):'')+'</small></div><div class="vl cy">N'+nv+'</div></div>'}).join('');
+    const bl=matBloqMapa()[k];
+    return'<div class="stat'+(bl?' mat-bloq':'')+'" data-m="'+k+'" style="cursor:pointer"><div class="nm">'+M.ico+' '+M.nome+(FOCO.mat.has(k)&&!bl?' <span class="gd" style="font-size:11px">🎯 FOCO</span>':'')+
+      '<button class="mat-bl" data-mb="'+k+'">'+(bl?'↺ VOLTA EM '+diasAte(bl)+(diasAte(bl)>1?' DIAS':' DIA'):'🚫 1 SEMANA')+'</button></div><div><div class="bar"><i style="width:'+pc+'%"></i></div><small>'+(bl?'Bloqueada esta semana · toque em ↺ para liberar':'Nível '+nv+' · '+SABER_NOMES[nv-1]+' · '+sb.ac+' acertos'+(nv<3?' · próximo nível em '+(prox-sb.ac):''))+'</small></div><div class="vl cy">N'+nv+'</div></div>'}).join('');
 }
 function renderSaber(){document.querySelectorAll('.saber-box').forEach(el=>{
-  el.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><div class="h cy" style="font-size:12px">📚 Conhecimentos</div><span class="mut" style="font-size:12px">toque para focar</span></div>'+saberHtml()+saberExtraHtml();
+  el.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><div class="h cy" style="font-size:12px">📚 Conhecimentos</div><span class="mut" style="font-size:12px">toque para focar · 🚫 some por 1 semana</span></div>'+saberHtml()+saberExtraHtml();
   el.querySelectorAll('[data-idesc]').forEach(b=>b.onclick=idiModal);el.querySelectorAll('[data-trilha]').forEach(b=>b.onclick=()=>duoTrilha(b.dataset.trilha));
-  el.querySelectorAll('[data-m]').forEach(r=>r.onclick=()=>{const k=r.dataset.m;FOCO.mat.has(k)?FOCO.mat.delete(k):FOCO.mat.add(k);renderSaber();try{arenaTopo()}catch(e){}toast(FOCO.mat.has(k)?'Foco em '+MATERIAS[k].nome+' (até fechar o app)':'Foco removido')});
+  el.querySelectorAll('[data-mb]').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.mb,o=matBloqMapa();
+    if(o[k]){delete o[k];toast(MATERIAS[k].nome+' liberada')}
+    else{if(matLivres().length<=1){toast('Deixe pelo menos uma matéria liberada',true);return}o[k]=Date.now()+SEMANA_MS;FOCO.mat.delete(k);toast(MATERIAS[k].nome+' some por 1 semana')}
+    salvar();renderSaber();try{arenaTopo()}catch(x){}});
+  el.querySelectorAll('[data-m]').forEach(r=>r.onclick=()=>{const k=r.dataset.m;if(matBloq(k)){toast('Matéria bloqueada esta semana. Toque em ↺ para liberar.');return}FOCO.mat.has(k)?FOCO.mat.delete(k):FOCO.mat.add(k);renderSaber();try{arenaTopo()}catch(e){}toast(FOCO.mat.has(k)?'Foco em '+MATERIAS[k].nome+' (até fechar o app)':'Foco removido')});
   })}
 
 /* ============ GERADORES DE PERGUNTAS (respostas sempre corretas) ============ */
@@ -7426,7 +7437,7 @@ function saberBanco(m,nv){const R=REBAIXA[m];if(!R)return saberBancoBruto(m,nv);
   if(nv===1)return saberBancoBruto(m,1).concat(saberBancoBruto(m,2).filter(q=>R.has(q[0])),saberBancoBruto(m,3).filter(q=>R.has(q[0])));
   return saberBancoBruto(m,nv).filter(q=>!R.has(q[0]))}
 function saberEscolher(){
-  const ks=Object.keys(MATERIAS),fm=[...FOCO.mat].filter(k=>MATERIAS[k]);
+  const ks=matLivres().length?matLivres():Object.keys(MATERIAS),fm=[...FOCO.mat].filter(k=>MATERIAS[k]&&!matBloq(k));
   const m=fm.length&&Math.random()<.85?pick(fm):pick(ks);
   const nv=saberNivel(m),sb=saber(m);
   const banco=saberBanco(m,nv);
@@ -7821,7 +7832,17 @@ const ARENA_CATS={
   calma:{w:1.6,t:{livro:2,trecho:2,leitura:1,biblia:1,respira:1,pensar:1,gratidao:1}}
 };
 const ARENA_LONGOS=['idioma','sudoku9','xadrez','leitura','caca','duelo'];
-const arTipoOk=k=>!!ARENA_TIPOS[k]&&(S.arPref||{})[k]!=='off'&&(!ARENA_TIPOS[k].disp||ARENA_TIPOS[k].disp());
+/* "Não tenho interesse" e bloqueio de matéria valem 1 semana, cada um contado a partir do dia em que foi dado.
+   Depois voltam a aparecer, para a pessoa reavaliar: a ideia do app é fazer um pouco de cada. */
+const SEMANA_MS=7*864e5;
+const diasAte=t=>Math.max(1,Math.ceil((t-Date.now())/864e5));
+function arOffMapa(){const o=S.arOffAte||(S.arOffAte={});
+  if(S.arPref)for(const k of Object.keys(S.arPref))if(S.arPref[k]==='off'){o[k]=Date.now()+SEMANA_MS;delete S.arPref[k]}
+  for(const k of Object.keys(o))if(o[k]<=Date.now())delete o[k];return o}
+function matBloqMapa(){const o=S.matBloqAte||(S.matBloqAte={});for(const k of Object.keys(o))if(o[k]<=Date.now())delete o[k];return o}
+const matBloq=k=>!!matBloqMapa()[k];
+const matLivres=()=>Object.keys(MATERIAS).filter(k=>!matBloq(k));
+const arTipoOk=k=>!!ARENA_TIPOS[k]&&!arOffMapa()[k]&&(k!=='saber'||matLivres().length>0)&&(!ARENA_TIPOS[k].disp||ARENA_TIPOS[k].disp());
 const arPeso=k=>(S.arPref||{})[k]==='menos'?.25:1;
 let arenaCatVistos={};
 /* ===== Destaque da semana: um grupo de jogos de raciocínio aparece bem mais durante a semana.
@@ -7862,13 +7883,14 @@ function arenaProxTipo(){
 function focoTela(){
   const I=idiomas(),chip=(on,attr,txt)=>'<button class="chip'+(on?' on':'')+'" '+attr+' style="font-size:14px;padding:8px 12px">'+txt+'</button>';
   const draw=()=>{abrir('<h3 class="cy">🎯 FOCO DO MOMENTO</h3><p class="mut" style="font-size:14px;line-height:1.45;margin-bottom:10px">Escolha o que você quer ver mais agora. Os outros tipos continuam aparecendo de vez em quando. <b>Os filtros somem quando você fecha o app.</b></p>'+
-    '<div class="h cy" style="font-size:11px;margin:8px 0 4px">MATÉRIAS</div><div class="idi-grid">'+Object.entries(MATERIAS).map(([k,M])=>chip(FOCO.mat.has(k),'data-fm="'+k+'"',M.ico+' '+M.nome)).join('')+'</div>'+
+    '<div class="h cy" style="font-size:11px;margin:8px 0 4px">MATÉRIAS</div><div class="idi-grid">'+Object.entries(MATERIAS).filter(([k])=>!matBloq(k)).map(([k,M])=>chip(FOCO.mat.has(k),'data-fm="'+k+'"',M.ico+' '+M.nome)).join('')+'</div>'+
     (I.sel.length?'<div class="h cy" style="font-size:11px;margin:10px 0 4px">IDIOMAS</div><div class="idi-grid">'+I.sel.map(l=>chip(FOCO.idi.has(l),'data-fi="'+l+'"',IDIOMAS[l].flag+' '+IDIOMAS[l].nome)).join('')+'</div>':'')+
     '<div class="h cy" style="font-size:11px;margin:10px 0 4px">TIPOS DE DESAFIO</div><div class="idi-grid">'+Object.entries(FOCO_GRUPOS).map(([k,g])=>chip(FOCO.grp.has(k),'data-fg="'+k+'"',g[0])).join('')+'</div>'+
     '<div class="row" style="margin-top:14px"><button class="btn ghost" id="fcLimpa">LIMPAR</button><button class="btn" id="fcOk">PRONTO</button></div>'+
     '<button class="h mut" id="fcNiv" style="display:block;margin:12px auto 0;font-size:11px;letter-spacing:.1em">VER NÍVEIS DAS MATÉRIAS</button>'+
-    (Object.keys(S.arPref||{}).length?'<div class="h cy" style="font-size:11px;margin:16px 0 6px">DESAFIOS OCULTOS OU REDUZIDOS</div>'+Object.entries(S.arPref).filter(([k])=>ARENA_TIPOS[k]).map(([k,v])=>'<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)"><span>'+ARENA_TIPOS[k].ico+' '+ARENA_TIPOS[k].nome+' <span class="mut" style="font-size:12px">'+(v==='off'?'· oculto':'· menos')+'</span></span><button class="h cy" data-rest="'+k+'" style="font-size:11px">REATIVAR</button></div>').join(''):''));
-    $('#sheet').querySelectorAll('[data-rest]').forEach(b=>b.onclick=()=>{delete S.arPref[b.dataset.rest];salvar();draw()});
+    (()=>{const off=arOffMapa(),L=[...Object.entries(off).map(([k,t])=>[k,'· volta em '+diasAte(t)+(diasAte(t)>1?' dias':' dia')]),...Object.entries(S.arPref||{}).filter(([k,v])=>v==='menos'&&!off[k]).map(([k])=>[k,'· menos'])].filter(([k])=>ARENA_TIPOS[k]);
+      return L.length?'<div class="h cy" style="font-size:11px;margin:16px 0 6px">DESAFIOS OCULTOS OU REDUZIDOS</div>'+L.map(([k,t])=>'<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)"><span>'+ARENA_TIPOS[k].ico+' '+ARENA_TIPOS[k].nome+' <span class="mut" style="font-size:12px">'+t+'</span></span><button class="h cy" data-rest="'+k+'" style="font-size:11px;min-height:36px">REATIVAR</button></div>').join(''):''})());
+    $('#sheet').querySelectorAll('[data-rest]').forEach(b=>b.onclick=()=>{if(S.arPref)delete S.arPref[b.dataset.rest];delete arOffMapa()[b.dataset.rest];salvar();draw()});
     const tg=(S0,k)=>{S0.has(k)?S0.delete(k):S0.add(k);draw()};
     $('#sheet').querySelectorAll('[data-fm]').forEach(b=>b.onclick=()=>tg(FOCO.mat,b.dataset.fm));
     $('#sheet').querySelectorAll('[data-fi]').forEach(b=>b.onclick=()=>tg(FOCO.idi,b.dataset.fi));
@@ -8128,13 +8150,13 @@ function arenaMenu(tipo,el){const T=ARENA_TIPOS[tipo],N=arenaNivel(tipo),pref=(S
   abrir('<h3 class="cy">'+T.ico+' '+T.nome.toUpperCase()+'</h3>'+
     (N&&N.nv>N.min?'<button class="btn" data-op="nivel" style="margin-bottom:10px">⬇️ VOLTAR PARA '+(N.txt?(N.nv-1)+' '+N.txt.toUpperCase():'O NÍVEL '+(N.nv-1))+'</button>':'')+
     '<button class="btn ghost" data-op="menos" style="margin-bottom:10px">👎 MOSTRAR MENOS ESTE DESAFIO'+(pref==='menos'?' ✓':'')+'</button>'+
-    '<button class="btn ghost" data-op="off" style="margin-bottom:10px">🚫 NÃO TENHO INTERESSE</button>'+
+    '<button class="btn ghost" data-op="off" style="margin-bottom:10px">🚫 NÃO TENHO INTERESSE (1 SEMANA)</button>'+
     (pref?'<button class="btn ghost" data-op="volta" style="margin-bottom:10px">↺ VOLTAR AO NORMAL</button>':'')+
-    '<p class="mut" style="font-size:12.5px;margin:4px 0 12px">Dá para reativar depois em Arena → 🎯 Foco → Desafios ocultos.</p><button class="btn ghost" data-op="x">FECHAR</button>');
+    '<p class="mut" style="font-size:12.5px;margin:4px 0 12px">Some por 1 semana e depois volta, para você reavaliar.</p><button class="btn ghost" data-op="x">FECHAR</button>');
   $('#sheet').querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>{const op=b.dataset.op;S.arPref=S.arPref||{};
     if(op==='nivel'&&N){N.desce();salvar();fechar();const novo=arenaCard(tipo);if(arenaPreso===el)arenaTravar(null);el.replaceWith(novo);toast('Nível ajustado. Bora!');return}
-    if(op==='menos'){S.arPref[tipo]='menos';toast('Vai aparecer bem menos')}else if(op==='off'){S.arPref[tipo]='off';toast('Não vai mais aparecer');if(arenaPreso===el)arenaTravar(null);el.querySelector('.jogo').innerHTML='<p class="ar-msg mut">Desafio ocultado. Deslize para o próximo.</p>'}
-    else if(op==='volta'){delete S.arPref[tipo];toast('Voltou ao normal')}salvar();fechar()});
+    if(op==='menos'){S.arPref[tipo]='menos';toast('Vai aparecer bem menos')}else if(op==='off'){arOffMapa()[tipo]=Date.now()+SEMANA_MS;toast('Some por 1 semana');if(arenaPreso===el)arenaTravar(null);el.querySelector('.jogo').innerHTML='<p class="ar-msg mut">Desafio ocultado. Deslize para o próximo.</p>'}
+    else if(op==='volta'){delete S.arPref[tipo];delete arOffMapa()[tipo];toast('Voltou ao normal')}salvar();fechar()});
 }
 /* trava o feed no desafio em andamento: só sai ao concluir ou tocando em SAIR */
 const ARENA_SEM_TRAVA=['livro','biblia','leitura'];
@@ -8703,6 +8725,15 @@ async function nvSincronizar(interativo,semProgresso){const u=contaGoogle();if(!
     $('#nvUsarNuvem').onclick=()=>{fechar();nvAplicar(r.S)};$('#nvUsarLocal').onclick=async()=>{fechar();const ok=await nvSalvar(true);toast(ok?'☁️ Progresso deste aparelho salvo na conta':'Não foi possível salvar na nuvem',!ok)};return}
   /* este aparelho está mais novo: envia */
   const ok=await nvSalvar(true);if(interativo)ok?sistema('☁️ CONTA CONECTADA','Seu progresso foi salvo na conta <b>'+esc(u.email||'')+'</b> e agora é salvo automaticamente.'):nvErroAviso(NV.erro)}
+/* ajustes pedidos pelo dono do app para a própria conta: aplicados uma vez, depois de sincronizar com a nuvem */
+const AJUSTES_CONTA={'gabrielrochacypriano@gmail.com':[{id:'nv15-20261227',nivel:15}]};
+function ajusteConta(){try{const u=contaGoogle();if(!u||!S||!S.nome)return;const L=AJUSTES_CONTA[String(u.email||'').toLowerCase()];if(!L)return;S.ajustes=S.ajustes||{};
+  for(const a of L){if(S.ajustes[a.id])continue;S.ajustes[a.id]=Date.now();
+    if(a.nivel){const alvo=xpParaNivel(a.nivel),tot=xpTotal();
+      if(tot<alvo){const falta=alvo-tot,base=S.xp.map(x=>Math.max(0,x)),soma=base.reduce((p,q)=>p+q,0);
+        const add=base.map(x=>soma?Math.floor(falta*x/soma):Math.floor(falta/base.length));let resto=falta-add.reduce((p,q)=>p+q,0);for(let i=0;resto>0;i=(i+1)%add.length,resto--)add[i]++;
+        S.xp=S.xp.map((x,i)=>x+add[i])}
+      salvar();render();sistema('⬆️ NÍVEL '+nivel(),'Seu perfil foi ajustado para o <b class="cy">nível '+nivel()+'</b>, como você pediu.')}}}catch(e){console.error(e)}}
 function nvErroAviso(e){const t=String(e&&e.code||e&&e.message||e||'');
   sistema('NÃO FOI POSSÍVEL SALVAR NA NUVEM',/permission/i.test(t)?'O servidor ainda não permite salvar o progresso das contas. (Ajuste pendente nas regras do Firebase.) Seus dados continuam neste aparelho.':'Verifique a internet e tente de novo. Seus dados continuam neste aparelho.<br><small class="mut">'+esc(t).slice(0,120)+'</small>',true)}
 async function entrarGoogle(semProgresso){
@@ -8716,7 +8747,7 @@ async function entrarGoogle(semProgresso){
   catch(e){if(e&&(e.code==='auth/popup-closed-by-user'||e.code==='auth/cancelled-popup-request'))return;
     sistema('LOGIN NÃO CONCLUÍDO',e&&e.code==='auth/operation-not-allowed'?'O login com Google ainda não foi ativado no Firebase.':e&&e.code==='auth/popup-blocked'?'O navegador bloqueou a janela de login. Permita pop-ups para este site e tente de novo.':'Não foi possível entrar com o Google. Tente de novo.<br><small class="mut">'+esc(String(e&&e.code||e))+'</small>',true);return}
   G.uid=auth.currentUser.uid;if(G.db)G.db.uid=G.uid;if(S&&S.guilda&&S.guilda.gid&&G.gid)gSyncMembro(true);
-  await nvSincronizar(true,semProgresso);try{if($('#sheet')&&$('#nvBox'))nvBoxDesenhar()}catch(e){}}
+  await nvSincronizar(true,semProgresso);ajusteConta();try{if($('#sheet')&&$('#nvBox'))nvBoxDesenhar()}catch(e){}}
 async function sairGoogle(){if(!FB)return;await nvSalvar(true);try{await FB.A.signOut(FB.auth)}catch(e){}try{localStorage.removeItem('evo_nuvem_em')}catch(e){}toast('Você saiu da conta. O progresso continua neste aparelho.');setTimeout(()=>location.reload(),900)}
 /* para começar do zero é obrigatório entrar com o Google (exceto em teste local/artifact) */
 function exigirGoogle(cb){const mock=/mock/.test(location.hash)||window.EVO_MOCK;if(mock||!HOSTED||!FIREBASE_CONFIG||contaGoogle())return cb();entrarGoogle(cb)}
@@ -8765,7 +8796,7 @@ async function gIniciar(){
   G.status='conectando';try{renderGuilda()}catch(e){}
   let fimPronto;G.pronto=new Promise(ok=>fimPronto=ok);
   try{G.db=mock?backendMock():await backendFirebase(FIREBASE_CONFIG);G.uid=G.db.uid;G.status='on';fimPronto();
-    if(contaGoogle())setTimeout(()=>nvSincronizar(false),400);else setTimeout(nvLembrete,5000);
+    if(contaGoogle())setTimeout(()=>nvSincronizar(false).then(ajusteConta,ajusteConta),400);else setTimeout(nvLembrete,5000);
     if(S&&S.guilda&&S.guilda.gid)gAbrir(S.guilda.gid);else try{renderGuilda()}catch(e){}
     const m=/^#guilda-([a-z0-9]{6})$/.exec(location.hash);if(m&&!G.gid)setTimeout(()=>entrarGuilda(m[1]),400);
   }catch(e){G.status='erro';fimPronto();try{gErro(e)}catch(x){}}
