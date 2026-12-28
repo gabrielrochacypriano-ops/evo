@@ -599,6 +599,10 @@ body.duo-on{overflow:hidden}
 .stat>.nm{grid-column:1;grid-row:1}.stat>.vl{grid-column:2;grid-row:1}.stat>div:not(.nm):not(.vl){grid-column:1/-1;grid-row:2}
 .mat-bl{margin-left:auto;font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:4px 9px;min-height:32px;background:transparent}
 .mat-bloq{opacity:.55}.mat-bloq .mat-bl{opacity:1;color:var(--cyan);border-color:var(--cyan)}
+.jg3-st{min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:15.5px;padding:4px 6px}
+.jg3-tab svg{display:block;width:100%;max-width:520px;height:auto;margin:0 auto;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.jg3-inf{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--mut);margin:8px 2px}
+.jg3 .ctrl{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.jg3 .ctrl .btn{flex:1;min-width:110px;margin:0;min-height:46px;font-size:14px}
 .jg-regra{font-size:12px;color:var(--gold);text-align:center;margin:0 0 6px;letter-spacing:.02em}
 .xz-regra{display:flex;gap:6px;margin:8px 0 0}.xz-regra button{flex:1;min-height:34px;border:1px solid var(--line);border-radius:8px;font-size:12.5px;font-weight:700;color:var(--mut);background:transparent}
 .xz-regra button.on{border-color:var(--cyan);color:var(--cyan);background:var(--cyan-d)}
@@ -3936,125 +3940,16 @@ const DM={
       if(st.parar)break;notas=r.sort((x,y)=>y[1]-x[1]);L.sort((x,y)=>notas.findIndex(n=>n[0]===y)-notas.findIndex(n=>n[0]===x)).reverse()}
     notas.sort((x,y)=>y[1]-x[1]);const top=notas[0][1];const ok=notas.filter(x=>x[1]>=top-ruido);return ok[Math.floor(Math.random()*ok.length)][0]}
 };
-/* ================= GAMÃO ================= */
-/* pontos 0..23. Brancas (você) andam de 23 → 0 e retiram a partir de 0..5. Pretas andam 0 → 23, casa 18..23.
-   estado: {p:Int8Array(24) (+ brancas, - pretas), bar:[b,p], fora:[b,p]} */
-const GM={
-  ini(){const p=new Int8Array(24);p[23]=2;p[12]=5;p[7]=3;p[5]=5;p[0]=-2;p[11]=-5;p[16]=-3;p[18]=-5;return{p,bar:[0,0],fora:[0,0]}},
-  clone:s=>({p:s.p.slice(),bar:s.bar.slice(),fora:s.fora.slice()}),
-  /* cor 0 brancas / 1 pretas. origem -1 = barra. destino 'fora' = -2 */
-  todosEmCasa(s,c){if(s.bar[c])return false;for(let i=0;i<24;i++){const v=s.p[i];if(c===0&&v>0&&i>5)return false;if(c===1&&v<0&&i<18)return false}return true},
-  passos(s,c,d){const out=[],sg=c?-1:1,mine=v=>c?v<0:v>0,livre=i=>c?s.p[i]<=1:s.p[i]>=-1;
-    if(s.bar[c]){const t=c?d-1:24-d;if(livre(t))out.push([-1,t]);return out}
-    const casa=GM.todosEmCasa(s,c);
-    for(let i=0;i<24;i++){if(!mine(s.p[i]))continue;const t=c?i+d:i-d;
-      if(t>=0&&t<24){if(livre(t))out.push([i,t])}
-      else if(casa){const dist=c?24-i:i+1;if(dist===d)out.push([i,-2]);else if(dist<d){let maior=false;for(let k=0;k<24;k++){if(!mine(s.p[k]))continue;const dk=c?24-k:k+1;if(dk>dist){maior=true;break}}if(!maior)out.push([i,-2])}}}
-    return out},
-  aplicar(s,c,m){const n=GM.clone(s),sg=c?-1:1;let [f,t]=m;
-    if(f===-1)n.bar[c]--;else n.p[f]-=sg;
-    if(t===-2)n.fora[c]++;else{if(n.p[t]===-sg){n.p[t]=0;n.bar[1-c]++}n.p[t]+=sg}
-    return n},
-  /* todas as sequências máximas: lista de {seq:[[f,t,d]...], s} */
-  sequencias(s,c,dados){const ds=dados[0]===dados[1]?[dados[0],dados[0],dados[0],dados[0]]:dados.slice();const res=[];const vis=new Set();
-    const rec=(st,rest,seq)=>{let algum=false;const usados=new Set();
-      for(let k=0;k<rest.length;k++){const d=rest[k];if(usados.has(d))continue;usados.add(d);
-        for(const m of GM.passos(st,c,d)){algum=true;rec(GM.aplicar(st,c,m),rest.slice(0,k).concat(rest.slice(k+1)),seq.concat([[m[0],m[1],d]]))}}
-      if(!algum){const key=GM.chave(st)+'|'+seq.length;if(!vis.has(key)||true)res.push({seq,s:st});vis.add(key)}};
-    rec(s,ds,[]);
-    let mx=Math.max(...res.map(r=>r.seq.length));let ok=res.filter(r=>r.seq.length===mx);
-    if(mx===1&&ds.length===2&&ds[0]!==ds[1]){const g=Math.max(...ds);if(ok.some(r=>r.seq[0][2]===g))ok=ok.filter(r=>r.seq[0][2]===g)}
-    return ok},
-  chave:s=>s.p.join(',')+'/'+s.bar+'/'+s.fora,
-  pips(s,c){let t=s.bar[c]*25;for(let i=0;i<24;i++){const v=s.p[i];if(c===0&&v>0)t+=v*(i+1);if(c===1&&v<0)t+=-v*(24-i)}return t},
-  aval(s,c){/* do ponto de vista de c */const sg=c?-1:1,me=v=>c?v<0:v>0,op=v=>c?v>0:v<0;let sc=0;
-    sc+=(GM.pips(s,1-c)-GM.pips(s,c))*1.0;sc+=s.fora[c]*12-s.fora[1-c]*12;sc+=s.bar[1-c]*18-s.bar[c]*18;
-    /* casas do adversário que ainda podem acertar: posições dele */
-    const opPos=[];for(let i=0;i<24;i++)if(op(s.p[i]))opPos.push(i);const opBar=s.bar[1-c]>0;
-    let corrida=true;for(let i=0;i<24;i++){if(me(s.p[i])){for(const j of opPos){if(c===0?j<i:j>i){corrida=false;break}}}if(!corrida)break}
-    if(corrida&&!opBar)return sc*2;
-    for(let i=0;i<24;i++){const v=Math.abs(s.p[i]);if(!me(s.p[i]))continue;
-      if(v>=2){sc+=5;const casa=c===0?i<=5:i>=18;if(casa)sc+=6;if(c===0?(i>=4&&i<=7):(i>=16&&i<=19))sc+=3}
-      else{let risco=0;risco=GM.riscoSolta(s,c,i,opPos,opBar);sc-=risco*(c===0?(i<12?1.4:1):(i>11?1.4:1))}}
-    /* bloqueios seguidos */let run=0,best=0;for(let k=0;k<24;k++){const i=c===0?k:23-k;if(me(s.p[i])&&Math.abs(s.p[i])>=2){run++;best=Math.max(best,run)}else run=0}sc+=best*best*1.5;
-    return sc},
-  riscoSolta(s,c,i,opPos,opBar){/* quantas combinações de dados (em 36) acertam a peça em i */
-    let hit=0;for(let a=1;a<=6;a++)for(let b=1;b<=6;b++){let ok=false;
-      const fontes=opPos.slice();if(opBar)fontes.push(c===0?-1:24);
-      for(const j of fontes){const dist=c===0?j-i:i-j;/* adversário de c=0 são pretas, andam 0→23: alcança i se i>j */
-        const dd=c===0?i-j:j-i;if(dd<=0)continue;if(dd===a||dd===b||(a===b?(dd===2*a||dd===3*a||dd===4*a):dd===a+b)){ok=true;break}}
-      if(ok)hit++}return hit*0.9},
-  pensar(s,c,dados,nv){const L=GM.sequencias(s,c,dados);if(!L.length||!L[0].seq.length)return[];
-    if(nv===1){return L[Math.floor(Math.random()*L.length)].seq}
-    let best=null,bv=-1e9;const vis=new Set();for(const r of L){const k=GM.chave(r.s);if(vis.has(k))continue;vis.add(k);let v=GM.aval(r.s,c)+(nv===2?Math.random()*14:0);if(v>bv){bv=v;best=r}}
-    return best.seq},
-  vencedor(s){return s.fora[0]===15?0:s.fora[1]===15?1:-1},
-  tipoVitoria(s,v){const l=1-v;if(s.fora[l])return 1;let gm=s.bar[l]>0;for(let i=0;i<24;i++){const x=s.p[i];if(l===1&&x<0&&i<=5)gm=true;if(l===0&&x>0&&i>=18)gm=true}return gm?3:2}
-};
-function goFactory(){
-/* Go 9×9: regras chinesas (área), komi 7, ko por superko posicional simples. 0 vazio, 1 preto, 2 branco */
-const N=9,NN=81;const VIZ=[];for(let i=0;i<NN;i++){const r=(i/N)|0,c=i%N,v=[];if(r>0)v.push(i-N);if(r<N-1)v.push(i+N);if(c>0)v.push(i-1);if(c<N-1)v.push(i+1);VIZ.push(v)}
-function grupo(b,i){const cor=b[i],g=[i],vis=new Uint8Array(NN);vis[i]=1;let lib=0;const lv=new Uint8Array(NN);
-  for(let k=0;k<g.length;k++)for(const j of VIZ[g[k]]){if(vis[j])continue;if(b[j]===cor){vis[j]=1;g.push(j)}else if(!b[j]&&!lv[j]){lv[j]=1;lib++}}return{g,lib}}
-/* joga; retorna novo tabuleiro ou null se ilegal (suicídio). caps em out.c */
-function jogar(b,i,cor,out){if(b[i])return null;const n=b.slice();n[i]=cor;const op=3-cor;let cap=0;
-  for(const j of VIZ[i])if(n[j]===op){const G=grupo(n,j);if(!G.lib){for(const k of G.g)n[k]=0;cap+=G.g.length}}
-  if(!cap&&!grupo(n,i).lib)return null;if(out)out.c=cap;return n}
-const chave=b=>b.join('');
-function legal(b,i,cor,hist){const n=jogar(b,i,cor);if(!n)return null;if(hist&&hist.has(chave(n)))return null;return n}
-function olho(b,i,cor){/* olho simples: todos vizinhos da cor e diagonais majoritárias */
-  if(b[i])return false;for(const j of VIZ[i])if(b[j]!==cor)return false;
-  const r=(i/N)|0,c=i%N;let ruim=0,tot=0;for(const[dr,dc]of[[-1,-1],[-1,1],[1,-1],[1,1]]){const rr=r+dr,cc=c+dc;if(rr<0||rr>=N||cc<0||cc>=N)continue;tot++;if(b[rr*N+cc]===3-cor)ruim++}
-  return tot<4?ruim===0:ruim<=1}
-function area(b){/* pontuação por área: pedras + território cercado por uma cor */
-  const pts=[0,0,0],dono=new Int8Array(NN),vis=new Uint8Array(NN);
-  for(let i=0;i<NN;i++){if(b[i]){pts[b[i]]++;dono[i]=b[i];continue}if(vis[i])continue;
-    const reg=[i];vis[i]=1;let toca=0;for(let k=0;k<reg.length;k++)for(const j of VIZ[reg[k]]){if(!b[j]&&!vis[j]){vis[j]=1;reg.push(j)}else if(b[j])toca|=b[j]}
-    if(toca===1||toca===2){pts[toca]+=reg.length;for(const k of reg)dono[k]=toca}}
-  return{pts,dono}}
-function playout(b0,cor,R){const b=b0.slice();let c=cor,pass=0,n=0;const vaz=new Int16Array(NN);
-  const tmp=new Uint8Array(NN),pilha=new Int16Array(NN);let marca=0;const vis=new Int32Array(NN);
-  const libs=(i)=>{/* tem liberdade? flood fill com marca */marca++;const cr=b[i];let sp=0;pilha[sp++]=i;vis[i]=marca;
-    while(sp){const k=pilha[--sp];for(const j of VIZ[k]){if(!b[j])return true;if(b[j]===cr&&vis[j]!==marca){vis[j]=marca;pilha[sp++]=j}}}return false};
-  const remover=(i)=>{const cr=b[i];let sp=0,cnt=0;pilha[sp++]=i;b[i]=0;while(sp){const k=pilha[--sp];cnt++;for(const j of VIZ[k])if(b[j]===cr){b[j]=0;pilha[sp++]=j}}return cnt};
-  while(pass<2&&n<220){let nv=0;for(let i=0;i<NN;i++)if(!b[i])vaz[nv++]=i;let ok=false;
-    for(let t=nv;t>0;t--){const k=(R()*t)|0,i=vaz[k];vaz[k]=vaz[t-1];if(olho(b,i,c))continue;
-      b[i]=c;let cap=0;for(const j of VIZ[i])if(b[j]===3-c&&!libs(j))cap+=remover(j);
-      if(!cap&&!libs(i)){b[i]=0;continue}ok=true;break}
-    pass=ok?0:pass+1;c=3-c;n++}
-  return b}
-function rng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>17;s^=s<<5;s>>>=0;return s/4294967296}}
-/* robô: Monte Carlo com UCB na raiz. retorna {m:índice ou -1 (passa), dono:[] estimativa} */
-function pensar(b,cor,opt){const R=rng(Date.now()),hist=new Set(opt.hist||[]),komi=7,t0=Date.now();
-  const cand=[];for(let i=0;i<NN;i++){if(b[i]||olho(b,i,cor))continue;if(legal(b,i,cor,hist))cand.push(i)}
-  const own=new Float32Array(NN);let tot=0;
-  const st=cand.map(i=>({i,w:0,n:0}));
-  const nmax=opt.playouts||1000;let it=0;
-  while(it<nmax&&Date.now()-t0<(opt.tempo||3000)){
-    let e=null;if(st.length){let bu=-1;for(const x of st){const u=x.n?x.w/x.n+Math.sqrt(2*Math.log(it+1)/x.n):1e9;if(u>bu){bu=u;e=x}}}
-    const nb=e?jogar(b,e.i,cor):b;const fim=playout(nb,3-cor,R);const a=area(fim).pts;const sc=a[1]-a[2]-komi;const ganhou=cor===1?sc>0:sc<0;
-    if(e){e.n++;if(ganhou)e.w++}tot++;it++}
-  for(let i=0;i<NN;i++)own[i]/=tot||1;
-  let best=null;for(const x of st)if(!best||x.n>best.n)best=x;
-  const taxa=best&&best.n?best.w/best.n:0;
-  return{m:best?best.i:-1,taxa,own:Array.from(own)}}
-function ownership(b,n){const R=rng(12345),own=new Float32Array(NN);for(let k=0;k<n;k++){const fim=playout(b,k%2?1:2,R);const d=area(fim).dono;for(let i=0;i<NN;i++){if(d[i]===1)own[i]++;else if(d[i]===2)own[i]--}}for(let i=0;i<NN;i++)own[i]/=n;return Array.from(own)}
-/* contagem final: remove pedras dadas como mortas (posse < -0.4 do outro lado) */
-function contagem(b,komi){const own=ownership(b,600);const nb=b.slice(),mortas=[];for(let i=0;i<NN;i++){if(nb[i]===1&&own[i]<-0.4){nb[i]=0;mortas.push(i)}else if(nb[i]===2&&own[i]>0.4){nb[i]=0;mortas.push(i)}}
-  const a=area(nb);return{preto:a.pts[1],branco:a.pts[2]+komi,mortas,dono:a.dono,b:nb}}
-return{N,NN,jogar,legal,chave,pensar,contagem,area,grupo,olho};
-}
-/* ================= Outros jogos de estratégia contra o robô: Damas, Batalha Naval, Gamão, Go 9×9 ================= */
-const GO=goFactory();
-let xjWorker2=null,xjPed2=0;
-function xjGoPensar(fn,args){return new Promise(ok=>{try{if(!xjWorker2){const src='const goF='+goFactory.toString()+';const E=goF();onmessage=e=>{const d=e.data;postMessage({id:d.id,r:E[d.fn](...d.args)})}';
-    xjWorker2=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));xjWorker2._cb={};xjWorker2.onmessage=e=>{const f=xjWorker2._cb[e.data.id];delete xjWorker2._cb[e.data.id];if(f)f(e.data.r)}}
-  const id=++xjPed2;xjWorker2._cb[id]=ok;xjWorker2.postMessage({id,fn,args})}catch(e){setTimeout(()=>ok(GO[fn](...args)),30)}})}
+/* ================= Outros jogos de estratégia contra o robô: Damas, Batalha Naval, Ligue 4, Pontinhos, Trilha, Jogo da Onça, Quoridor, Hex ================= */
 const XJ_JOGOS={
   damas:{nome:'Damas',ico:'⛀',desc:'Regras brasileiras: captura obrigatória, lei da maioria e dama voadora.',niveis:['Iniciante','Casual','Médio','Forte','Mestre'],xp:nv=>8+5*nv},
   naval:{nome:'Batalha Naval',ico:'🚢',desc:'Afunde os 5 navios do robô antes que ele afunde os seus.',niveis:['Fácil','Médio','Difícil'],xp:nv=>8+7*nv},
-  gamao:{nome:'Gamão',ico:'🎲',desc:'Corrida de dados e estratégia: leve suas 15 peças para casa e retire todas.',niveis:['Fácil','Médio','Difícil'],xp:nv=>10+7*nv},
-  go:{nome:'Go 9×9',ico:'⚫',desc:'Cerque território e capture pedras. Pontuação por área, komi 7.',niveis:['Iniciante','Casual','Médio','Forte','Mestre'],xp:nv=>8+6*nv}};
+  ligue4:{nome:'Ligue 4',ico:'🔴',desc:'Solte fichas e forme 4 em linha antes do robô.',niveis:['Iniciante','Aprendiz','Médio','Avançado','Mestre'],xp:nv=>6+4*nv,opcoes:[{k:'comeca',t:'Quem começa',o:[['eu','Você'],['robo','O robô']],d:'eu'}]},
+  pontos:{nome:'Pontinhos',ico:'▦',desc:'Ligue os pontos e feche quadrados para marcar.',niveis:['Iniciante','Aprendiz','Médio','Avançado','Mestre'],xp:nv=>6+4*nv,opcoes:[{k:'n',t:'Tamanho',o:[['3','3×3'],['4','4×4'],['5','5×5']],d:'4'},{k:'comeca',t:'Quem começa',o:[['eu','Você'],['robo','O robô']],d:'eu'}]},
+  trilha:{nome:'Trilha',ico:'⭕',desc:'Forme linhas de 3 (trilhas) para tirar peças do robô.',niveis:['Iniciante','Aprendiz','Médio','Avançado','Mestre'],xp:nv=>8+5*nv,opcoes:[{k:'comeca',t:'Quem começa',o:[['eu','Você'],['robo','O robô']],d:'eu'}]},
+  onca:{nome:'Jogo da Onça',ico:'🐆',desc:'Jogo indígena brasileiro: uma onça contra 14 cachorros.',niveis:['Iniciante','Aprendiz','Médio','Avançado','Mestre'],xp:nv=>8+5*nv,opcoes:[{k:'lado',t:'Você joga com',o:[['2','🐕 Cachorros'],['1','🐆 Onça']],d:'2'}]},
+  quoridor:{nome:'Quoridor',ico:'🧱',desc:'Chegue ao outro lado e use paredes para atrasar o robô.',niveis:['Iniciante','Aprendiz','Médio','Avançado','Mestre'],xp:nv=>8+5*nv,opcoes:[{k:'comeca',t:'Quem começa',o:[['eu','Você'],['robo','O robô']],d:'eu'}]},
+  hex:{nome:'Hex',ico:'⬢',desc:'Forme uma corrente ligando os seus dois lados. Nunca empata.',niveis:['Iniciante','Aprendiz','Médio','Avançado','Mestre'],xp:nv=>8+5*nv,opcoes:[{k:'cor',t:'Sua cor',o:[['1','🔴 Vermelho (começa)'],['2','🔵 Azul']],d:'1'},{k:'n',t:'Tamanho',o:[['7','7×7'],['9','9×9'],['11','11×11']],d:'9'}]}};
 function xjStat2(j,nv){const st=xjStats();st[j]=st[j]||{};st[j][nv]=st[j][nv]||{v:0,e:0,d:0};return st[j][nv]}
 function xjTot2(j){const o=xjStats()[j]||{};return Object.values(o).reduce((a,x)=>[a[0]+(x.v||0),a[1]+(x.e||0),a[2]+(x.d||0)],[0,0,0])}
 function xjFim2(j,nv,r,motivo){const s=xjStat2(j,nv);s[r===1?'v':r===.5?'e':'d']++;S.xjAt=S.xjAt||{};delete S.xjAt[j];salvar();
@@ -4064,27 +3959,28 @@ function xjFim2(j,nv,r,motivo){const s=xjStat2(j,nv);s[r===1?'v':r===.5?'e':'d']
 function xjCards2(){return Object.entries(XJ_JOGOS).map(([k,J])=>{const t=xjTot2(k),at=S.xjAt&&S.xjAt[k];
   return'<button class="btn ghost jg-op" data-jg2="'+k+'"><b>'+J.ico+' '+J.nome+(at?' <span class="jg-dot" style="background:var(--cyan)">▶</span>':'')+'</b><span>'+J.desc+'</span><i>'+xjPlacar(t[0],t[1],t[2])+'</i></button>'}).join('')}
 function xjConfig2(j){const J=XJ_JOGOS[j];S.xjAt=S.xjAt||{};if(S.xjAt[j])return XJ_RUN[j](S.xjAt[j]);
-  S.xjNv2=S.xjNv2||{};let nv=S.xjNv2[j]||Math.min(2,J.niveis.length),cor='a';const temCor=j==='damas'||j==='go';
+  S.xjNv2=S.xjNv2||{};S.xjOp2=S.xjOp2||{};let nv=S.xjNv2[j]||Math.min(2,J.niveis.length),cor='a';const temCor=j==='damas';
+  const op=Object.assign({},...(J.opcoes||[]).map(o=>({[o.k]:o.d})),S.xjOp2[j]||{});
   const draw=()=>{XJ={tela:'cfg'};xjPagina('<div class="card jg-card"><div class="jg-tit">'+J.ico+' '+J.nome+'</div><p class="mut" style="font-size:13.5px;margin:2px 0 12px">'+J.desc+'</p>'+
     '<div class="field"><label>NÍVEL DO ROBÔ</label></div><div class="jg-niveis" style="grid-template-columns:repeat('+Math.min(5,J.niveis.length)+',1fr)">'+J.niveis.map((n,i)=>{const s=(xjStats()[j]||{})[i+1]||{};return'<button class="jg-nv'+(nv===i+1?' on':'')+'" data-nv="'+(i+1)+'"><b>'+(i+1)+'</b><span>'+n+'</span>'+(s.v?'<i>✓'+s.v+'</i>':'')+'</button>'}).join('')+'</div>'+
     (temCor?'<div class="field" style="margin-top:12px"><label>SUAS PEÇAS</label></div><div class="row">'+[['w',j==='go'?'⚪ Brancas':'⚪ Brancas'],['b',j==='go'?'⚫ Pretas':'⚫ Pretas'],['a','🎲 Sortear']].map(([k,t])=>'<button class="btn ghost jg-cor'+(cor===k?' on':'')+'" data-cor="'+k+'">'+t+'</button>').join('')+'</div>'+(j==='go'?'<p class="mut" style="font-size:12.5px;margin-top:6px">No Go as pretas começam; as brancas recebem 7 pontos de compensação (komi).</p>':'<p class="mut" style="font-size:12.5px;margin-top:6px">As brancas começam.</p>'):'')+
+    (J.opcoes||[]).map(o=>'<div class="field" style="margin-top:12px"><label>'+o.t.toUpperCase()+'</label></div><div class="row" style="flex-wrap:wrap">'+o.o.map(([v,t])=>'<button class="btn ghost jg-cor'+(String(op[o.k])===String(v)?' on':'')+'" data-ok="'+o.k+'" data-ov="'+v+'">'+t+'</button>').join('')+'</div>').join('')+
     '<p class="mut" style="font-size:13px;margin:10px 0">Vitória: <b class="cy">+'+J.xp(nv)+' XP</b> em Mente.</p><button class="btn" id="jgGo">COMEÇAR</button>'+
     '<button class="h mut" id="jgRegras" style="display:block;margin:12px auto 0;font-size:11px;letter-spacing:.1em">📖 COMO JOGAR</button></div>');
     $('#jgC').querySelectorAll('[data-nv]').forEach(b=>b.onclick=()=>{nv=+b.dataset.nv;draw()});
     $('#jgC').querySelectorAll('[data-cor]').forEach(b=>b.onclick=()=>{cor=b.dataset.cor;draw()});
+    $('#jgC').querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{op[b.dataset.ok]=b.dataset.ov;draw()});
     $('#jgRegras').onclick=()=>sistema(J.ico+' '+J.nome.toUpperCase(),XJ_REGRAS[j]);
-    $('#jgGo').onclick=()=>{S.xjNv2[j]=nv;const eu=cor==='a'?(Math.random()<.5?0:1):cor==='b'?1:0;const st=XJ_NOVO[j](nv,eu);S.xjAt[j]=st;salvar();XJ_RUN[j](st)}};
+    $('#jgGo').onclick=()=>{S.xjNv2[j]=nv;S.xjOp2[j]=Object.assign({},op);const eu=cor==='a'?(Math.random()<.5?0:1):cor==='b'?1:0;const st=XJ_NOVO[j](nv,eu,op);S.xjAt[j]=st;salvar();XJ_RUN[j](st)}};
   draw()}
 const XJ_REGRAS={
  damas:'Peças andam 1 casa na diagonal para frente. <b>Capturar é obrigatório</b>, para frente ou para trás, pulando a peça adversária. Se houver várias formas, é obrigatório a que <b>captura mais peças</b> (lei da maioria). Ao chegar na última fileira, a peça vira <b>dama</b>, que anda e captura quantas casas quiser na diagonal. Vence quem capturar todas as peças do adversário ou deixá-lo sem lances. 20 lances seguidos só com damas e sem captura terminam em empate.',
- naval:'Cada lado tem 5 navios: porta-aviões (5), encouraçado (4), cruzador (3), submarino (3) e destróier (2). Os navios não se encostam. Na sua vez, toque em uma casa do mar do robô para atirar. <b>Água</b> = errou, <b>Fogo</b> = acertou, <b>Afundou</b> = acertou todas as partes do navio. Vocês se alternam um tiro por vez. Vence quem afundar a frota inteira primeiro.',
- gamao:'Você joga com as <b>brancas</b>, que andam no sentido anti-horário até a sua casa (canto inferior direito). Role os dados e mova uma peça para cada dado (dados iguais valem 4 movimentos). Não pode parar em casa com 2 ou mais peças do adversário. Se parar em uma peça sozinha do adversário, ela vai para a <b>barra</b> e precisa reentrar antes de qualquer outro lance. Com todas as 15 peças em casa, você começa a <b>retirá-las</b>. Quem retirar todas primeiro vence. É obrigatório usar os dois dados quando possível.',
- go:'Os jogadores colocam pedras nas interseções, uma por vez (pretas começam). Um grupo de pedras sem nenhuma casa livre ao lado (liberdade) é <b>capturado</b>. Não é permitido jogar onde a pedra fica sem liberdade (a não ser que capture), nem repetir a posição anterior (regra do <b>ko</b>). Quando os dois passam seguidos, conta-se: pedras + território cercado. As brancas ganham 7 pontos de komi por jogarem depois. Pedras que não teriam como sobreviver são contadas como mortas.'};
+ naval:'Cada lado tem 5 navios: porta-aviões (5), encouraçado (4), cruzador (3), submarino (3) e destróier (2). Os navios não se encostam. Na sua vez, toque em uma casa do mar do robô para atirar. <b>Água</b> = errou, <b>Fogo</b> = acertou, <b>Afundou</b> = acertou todas as partes do navio. Vocês se alternam um tiro por vez. Vence quem afundar a frota inteira primeiro.'};
+/* regras dos jogos novos vêm das próprias telas (JG3) */
 const XJ_NOVO={
  damas:(nv,eu)=>({nv,eu,b:Array.from(DM.ini()),vez:1,ult:null,semCap:0}),
- naval:nv=>({nv,fase:'montar',minha:xjNavalFrota(),dele:xjNavalFrota(),tirosEu:[],tirosRobo:[],vez:0}),
- gamao:nv=>{const s=GM.ini();return{nv,p:Array.from(s.p),bar:s.bar,fora:s.fora,vez:-1,dados:null,feitos:[]}},
- go:(nv,eu)=>({nv,eu,b:new Array(81).fill(0),vez:1,hist:[GO.chave(new Int8Array(81))],passes:0,caps:[0,0,0],ult:-1})};
+ naval:nv=>({nv,fase:'montar',minha:xjNavalFrota(),dele:xjNavalFrota(),tirosEu:[],tirosRobo:[],vez:0})
+};
 const XJ_RUN={};
 function xjTopo2(j){const J=XJ_JOGOS[j],nv=(XJ&&XJ.nv)||1;return'<div class="jg-hd"><b>'+J.ico+' '+J.nome+'</b><span class="mut">Robô · nível '+nv+' · '+J.niveis[nv-1]+'</span></div>'}
 function xjBotoes2(j,st,fim,extra){return'<div class="row" style="margin-top:10px">'+(fim?'<button class="btn" id="jgNova">↻ NOVA PARTIDA</button>':(extra||'')+'<button class="btn ghost" id="jgDes" style="border-color:var(--red);color:var(--red)">🏳 DESISTIR</button>')+'</div>'}
@@ -4162,89 +4058,510 @@ XJ_RUN.naval=st=>{const X={tela:'jogo',j:'naval',nv:st.nv};XJ=X;let fim=null,msg
       msg='Você: '+r+' · Robô (casa marcada na sua frota): '+r2+'<br><b class="cy">Sua vez.</b>';draw()},900)};
   draw()};
 
-/* ---------------- GAMÃO ---------------- */
-XJ_RUN.gamao=st=>{const X={tela:'jogo',j:'gamao',nv:st.nv};XJ=X;let fim=null,msg='',ocup=false,sel=null;
-  const S0=()=>({p:Int8Array.from(st.p),bar:st.bar.slice(),fora:st.fora.slice()}),guardar=s=>{st.p=Array.from(s.p);st.bar=s.bar.slice();st.fora=s.fora.slice();salvar()};
-  const dado=()=>1+Math.floor(Math.random()*6),D=['','⚀','⚁','⚂','⚃','⚄','⚅'];
-  let inicio=null,seqs=null;
-  const opcoes=()=>{if(!seqs)return[];const k=st.feitos.length;return seqs.filter(q=>st.feitos.every((f,i)=>q.seq[i][0]===f[0]&&q.seq[i][1]===f[1]&&q.seq[i][2]===f[2])).filter(q=>q.seq.length>k).map(q=>q.seq[k])};
-  const restantes=()=>{if(!st.dados)return[];const ds=st.dados[0]===st.dados[1]?[st.dados[0],st.dados[0],st.dados[0],st.dados[0]]:st.dados.slice();for(const f of st.feitos){const k=ds.indexOf(f[2]);if(k>=0)ds.splice(k,1)}return ds};
-  const fimDe=()=>{const s=S0(),v=GM.vencedor(s);if(v<0)return false;const t=GM.tipoVitoria(s,v),tt=t===3?' (backgammon!)':t===2?' (gamão!)':'';fim=xjFim2('gamao',st.nv,v===0?1:0,(v===0?'você retirou as 15 peças':'o robô retirou as 15 peças')+tt);return true};
-  const iniciarVez=()=>{if(st.vez===0){st.dados=null;st.feitos=[];seqs=null;salvar();draw();return}robo()};
-  const passar=()=>{st.vez=1-st.vez;st.dados=null;st.feitos=[];seqs=null;salvar();iniciarVez()};
-  const rolarEu=()=>{st.dados=[dado(),dado()];st.feitos=[];seqs=GM.sequencias(S0(),0,st.dados);salvar();try{SFX.ping()}catch(e){}
-    if(!seqs.length||!seqs[0].seq.length){msg='Você tirou '+D[st.dados[0]]+' '+D[st.dados[1]]+' e não tem lances possíveis. A vez passa para o robô.';draw();setTimeout(()=>{if(XJ===X)passar()},1800);return}draw()};
-  const robo=()=>{ocup=true;st.dados=[dado(),dado()];st.feitos=[];salvar();msg='Robô tirou '+D[st.dados[0]]+' '+D[st.dados[1]];draw();
-    const seq=GM.pensar(S0(),1,st.dados,st.nv);let k=0;
-    const passo=()=>{if(XJ!==X)return;if(k>=seq.length){ocup=false;if(!seq.length)msg+=' e não tem lances.';if(fimDe()){draw();return}setTimeout(()=>{if(XJ===X){st.vez=0;st.dados=null;st.feitos=[];seqs=null;salvar();msg=msg+' · <b class="cy">Sua vez: role os dados.</b>';draw()}},seq.length?500:1400);draw();return}
-      const m=seq[k++];guardar(GM.aplicar(S0(),1,[m[0],m[1]]));st.feitos.push(m);try{SFX.ping()}catch(e){}draw();setTimeout(passo,550)};
-    setTimeout(passo,900)};
-  const mover=m=>{guardar(GM.aplicar(S0(),0,[m[0],m[1]]));st.feitos.push(m);sel=null;try{SFX.certo()}catch(e){}
-    if(fimDe()){draw();return}if(!opcoes().length){msg='';st.vez=1;st.dados=null;st.feitos=[];seqs=null;salvar();draw();setTimeout(()=>{if(XJ===X)robo()},600)}else draw()};
-  const desfazer=()=>{if(!st.feitos.length||!st.ini)return;const f=st.feitos.slice(0,-1);guardar({p:Int8Array.from(st.ini.p),bar:st.ini.bar.slice(),fora:st.ini.fora.slice()});st.feitos=[];for(const m of f){guardar(GM.aplicar(S0(),0,[m[0],m[1]]));st.feitos.push(m)}sel=null;draw()};
-  const ponto=(i,cima)=>{const v=st.p[i],n=Math.abs(v),cor=v>0?'gm-b':'gm-n',ops=st.vez===0?opcoes():[],alvo=sel!=null&&ops.some(o=>o[0]===sel&&o[1]===i),origem=ops.some(o=>o[0]===i);
-    let ch='';for(let k=0;k<Math.min(n,5);k++)ch+='<span class="gm-pc '+cor+'">'+(k===4&&n>5?n:'')+'</span>';
-    return'<button class="gm-pt '+(cima?'gm-cima':'gm-baixo')+' '+(i%2?'gm-t1':'gm-t2')+(sel===i?' gm-sel':'')+(alvo?' gm-alvo':'')+(origem&&sel==null?' gm-pode':'')+'" data-pt="'+i+'"><i class="gm-tri"></i><span class="gm-pilha">'+ch+'</span><small>'+(i+1)+'</small></button>'};
-  const draw=()=>{const ops=st.vez===0&&st.dados?opcoes():[];const cima=[12,13,14,15,16,17],cima2=[18,19,20,21,22,23],baixo=[11,10,9,8,7,6],baixo2=[5,4,3,2,1,0];
-    const barra=c=>{const n=st.bar[c];let h='';for(let k=0;k<Math.min(n,3);k++)h+='<span class="gm-pc '+(c?'gm-n':'gm-b')+'">'+(k===2&&n>3?n:'')+'</span>';return h};
-    const podeFora=sel!=null&&ops.some(o=>o[0]===sel&&o[1]===-2),podeBar=st.bar[0]&&ops.some(o=>o[0]===-1);
-    const rest=restantes();
-    $('#jgC').innerHTML='<div class="jg-jogo">'+xjTopo2('gamao')+'<div class="jg-lado">🤖 Robô · fora: <b>'+st.fora[1]+'/15</b> · pips '+GM.pips(S0(),1)+'</div>'+
-      '<div class="gm-tab"><div class="gm-meia">'+cima.map(i=>ponto(i,true)).join('')+'<div class="gm-bar" data-bar="1">'+barra(1)+'</div>'+cima2.map(i=>ponto(i,true)).join('')+'</div>'+
-      '<div class="gm-meio">'+(st.dados?'<span class="gm-dados">'+st.dados.map(d=>'<b class="'+(rest.includes(d)?'':'gm-usado')+'">'+D[d]+'</b>').join('')+'</span>':'')+'</div>'+
-      '<div class="gm-meia">'+baixo.map(i=>ponto(i,false)).join('')+'<button class="gm-bar'+(podeBar&&sel==null?' gm-pode':'')+(sel===-1?' gm-sel':'')+'" data-bar="0">'+barra(0)+'</button>'+baixo2.map(i=>ponto(i,false)).join('')+'</div></div>'+
-      '<div class="jg-lado">🙂 Você (brancas) · fora: <b>'+st.fora[0]+'/15</b> · pips '+GM.pips(S0(),0)+'</div>'+
-      (fim?'<div class="jg-fim">'+fim+'</div>':'<p class="jg-msg">'+(st.vez===0?(st.dados?(msg?msg+'<br>':'')+'Toque em uma peça com borda e depois no destino. Dados restantes: '+rest.map(d=>D[d]).join(' '):(msg?msg+'<br>':'')+'<b class="cy">Sua vez.</b>'):msg||'Vez do robô…')+'</p>')+
-      (!fim&&st.vez===0?'<div class="row">'+(!st.dados?'<button class="btn" id="gmRolar">🎲 ROLAR DADOS</button>':'<button class="btn ghost" id="gmFora" '+(podeFora?'':'disabled style="opacity:.35"')+'>⬇ RETIRAR PEÇA</button><button class="btn ghost" id="gmDesf" '+(st.feitos.length?'':'disabled style="opacity:.35"')+'>↶ DESFAZER</button>')+'</div>':'')+
-      xjBotoes2('gamao',st,fim)+'</div>';
-    const C=$('#jgC');C.querySelectorAll('[data-pt]').forEach(e=>e.onclick=()=>toque(+e.dataset.pt));const bb=C.querySelector('[data-bar="0"]');if(bb)bb.onclick=()=>toque(-1);
-    if($('#gmRolar'))$('#gmRolar').onclick=()=>{st.ini={p:st.p.slice(),bar:st.bar.slice(),fora:st.fora.slice()};msg='';rolarEu()};
-    if($('#gmFora'))$('#gmFora').onclick=()=>{const m=opcoes().find(o=>o[0]===sel&&o[1]===-2);if(m)mover(m)};
-    if($('#gmDesf'))$('#gmDesf').onclick=desfazer;
-    xjLigar2('gamao',()=>{fim=xjFim2('gamao',st.nv,0,'você desistiu');draw()})};
-  const toque=i=>{if(fim||ocup||st.vez!==0||!st.dados)return;const ops=opcoes();
-    if(sel!=null){const m=ops.find(o=>o[0]===sel&&o[1]===i);if(m)return mover(m)}
-    if(ops.some(o=>o[0]===i)){sel=sel===i?null:i;draw()}else{sel=null;draw()}};
-  if(st.vez===-1){/* quem começa: cada um rola 1 dado */let a,b2;do{a=dado();b2=dado()}while(a===b2);st.vez=a>b2?0:1;msg='Para começar: você tirou '+D[a]+', o robô tirou '+D[b2]+'. '+(st.vez===0?'<b>Você começa!</b>':'O robô começa.');salvar();
-    if(st.vez===0){st.ini={p:st.p.slice(),bar:st.bar.slice(),fora:st.fora.slice()};st.dados=[a,b2];st.feitos=[];seqs=GM.sequencias(S0(),0,st.dados);draw()}else{draw();setTimeout(()=>{if(XJ===X)robo()},1500)}}
-  else if(st.vez===1){st.feitos=[];robo()}
-  else{if(st.dados&&st.ini){/* retoma a vez desde o começo dela */guardar({p:Int8Array.from(st.ini.p),bar:st.ini.bar.slice(),fora:st.ini.fora.slice()});st.feitos=[];seqs=GM.sequencias(S0(),0,st.dados);msg='Partida retomada: refaça os lances desta vez.'}else{st.dados=null;st.feitos=[]}draw()}};
+/* ================= Jogos novos contra o robô (Ligue 4, Pontinhos, Trilha, Jogo da Onça, Quoridor, Hex): motores e telas, isolados neste bloco ================= */
+const JG3=(()=>{
+/* ===================== utilidades e robô genérico ===================== */
+const rnd=n=>Math.floor(Math.random()*n);
+const pick=a=>a[rnd(a.length)];
+const agora=()=>(typeof performance!=='undefined'?performance.now():Date.now());
+function embaralhar(a){for(let i=a.length-1;i>0;i--){const j=rnd(i+1);const t=a[i];a[i]=a[j];a[j]=t}return a}
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-/* ---------------- GO 9×9 ---------------- */
-XJ_RUN.go=st=>{const X={tela:'jogo',j:'go',nv:st.nv};XJ=X;let fim=null,msg='',ocup=false,cont=null;const euC=st.eu?2:1,roboC=3-euC;
-  const PO=[150,500,1500,4000,9000][st.nv-1];
-  const draw=()=>{const b=st.b,cel=100/8;let svg='<svg class="go-svg" viewBox="-6 -6 112 112">';
-    for(let k=0;k<9;k++){svg+='<line x1="'+k*cel+'" y1="0" x2="'+k*cel+'" y2="100"/><line x1="0" y1="'+k*cel+'" x2="100" y2="'+k*cel+'"/>'}
-    for(const[r,c]of[[2,2],[2,6],[6,2],[6,6],[4,4]])svg+='<circle class="go-hoshi" cx="'+c*cel+'" cy="'+r*cel+'" r="1.3"/>';
-    for(let i=0;i<81;i++){const r=(i/9)|0,c=i%9,v=b[i];
-      if(v)svg+='<circle class="go-pedra '+(v===1?'go-p':'go-b')+(cont&&cont.mortas.includes(i)?' go-morta':'')+'" cx="'+c*cel+'" cy="'+r*cel+'" r="5.6"/>'+(st.ult===i?'<circle class="go-ult" cx="'+c*cel+'" cy="'+r*cel+'" r="2"/>':'');
-      if(cont&&cont.dono[i]&&(!v||cont.mortas.includes(i)))svg+='<rect class="'+(cont.dono[i]===1?'go-tp':'go-tb')+'" x="'+(c*cel-2.2)+'" y="'+(r*cel-2.2)+'" width="4.4" height="4.4"/>'}
-    svg+='</svg>';let bt='';for(let i=0;i<81;i++){const r=(i/9)|0,c=i%9;bt+='<button class="go-pt" data-i="'+i+'" style="left:'+(c*cel+6)/112*100+'%;top:'+(r*cel+6)/112*100+'%"></button>'}
-    const nomeC=c=>c===1?'⚫ pretas':'⚪ brancas';
-    $('#jgC').innerHTML='<div class="jg-jogo">'+xjTopo2('go')+'<div class="jg-lado">🤖 Robô ('+nomeC(roboC)+') · capturou '+st.caps[roboC]+(roboC===2?' · komi 7':'')+'</div><div class="go-tab">'+svg+bt+'</div><div class="jg-lado">🙂 Você ('+nomeC(euC)+') · capturou '+st.caps[euC]+(euC===2?' · komi 7':'')+'</div>'+
-      (fim?'<div class="jg-fim">'+fim+'</div>':'<p class="jg-msg">'+(msg||(st.vez===euC?'<b class="cy">Sua vez.</b> Toque em uma interseção.':'O robô está pensando…'))+'</p>')+
-      xjBotoes2('go',st,fim,'<button class="btn ghost" id="goPassa">⏭ PASSAR</button>')+'</div>';
-    $('#jgC').querySelectorAll('.go-pt').forEach(e=>e.onclick=()=>toque(+e.dataset.i));
-    if($('#goPassa'))$('#goPassa').onclick=()=>{if(ocup||st.vez!==euC||fim)return;st.passes++;st.vez=roboC;st.ult=-1;msg='Você passou.';salvar();if(st.passes>=2)return contar();robo()};
-    xjLigar2('go',()=>{fim=xjFim2('go',st.nv,0,'você desistiu');draw()})};
-  const hs=()=>new Set(st.hist);
-  const jogarEm=(i,c)=>{const out={};const nb=GO.jogar(Int8Array.from(st.b),i,c,out);st.b=Array.from(nb);st.caps[c]+=out.c||0;st.hist.push(GO.chave(nb));st.ult=i;st.passes=0;st.vez=3-c;salvar()};
-  const contar=async()=>{ocup=true;msg='Os dois passaram. Contando os pontos…';draw();const k=await xjGoPensar('contagem',[Int8Array.from(st.b),7]);if(XJ!==X)return;cont=k;ocup=false;
-    const eu=euC===1?k.preto:k.branco,ele=euC===1?k.branco:k.preto;fim=xjFim2('go',st.nv,eu>ele?1:0,'Pretas '+k.preto+' × Brancas '+k.branco+' (com komi)'+(k.mortas.length?' · '+k.mortas.length+' pedras mortas':''));draw()};
-  const robo=async()=>{if(fim)return;ocup=true;draw();const t0=Date.now();
-    const r=await xjGoPensar('pensar',[Int8Array.from(st.b),roboC,{playouts:PO,tempo:4000,hist:st.hist}]);if(XJ!==X||fim)return;
-    await new Promise(ok=>setTimeout(ok,Math.max(0,500-(Date.now()-t0))));
-    const lances=st.hist.length;
-    if(r.m>=0&&r.taxa<0.03&&lances>40){ocup=false;fim=xjFim2('go',st.nv,1,'o robô desistiu');draw();return}
-    let passa=r.m<0;
-    if(!passa&&st.passes>=1){/* você passou: o robô passa se já estiver ganhando */const k=await xjGoPensar('contagem',[Int8Array.from(st.b),7]);const me=roboC===1?k.preto-k.branco:k.branco-k.preto;if(me>0||r.taxa>0.9)passa=true}
-    ocup=false;if(passa){st.passes++;st.vez=euC;st.ult=-1;salvar();if(st.passes>=2)return contar();msg='O robô passou. Se você também passar, a partida termina e os pontos são contados.';try{SFX.ping()}catch(e){}draw();return}
-    jogarEm(r.m,roboC);msg='';try{SFX.ping()}catch(e){}draw()};
-  const toque=i=>{if(fim||ocup||st.vez!==euC)return;if(st.b[i]){msg='Essa interseção já está ocupada.';draw();return}
-    const n=GO.legal(Int8Array.from(st.b),i,euC,hs());if(!n){const sem=!GO.jogar(Int8Array.from(st.b),i,euC);msg=sem?'Lance proibido: a pedra ficaria sem liberdades (suicídio).':'Lance proibido pela regra do <b>ko</b>: repetiria a posição anterior. Jogue em outro lugar primeiro.';draw();return}
-    jogarEm(i,euC);msg='';try{SFX.certo()}catch(e){}robo()};
-  draw();if(st.vez===roboC)robo()};
 
+/* Busca negamax com poda alfa-beta e aprofundamento iterativo.
+   G.lances(s), G.jogar(s,m) -> novo estado, G.fim(s) -> null ou +1/-1/0 para quem joga em s,
+   G.av(s) -> nota para quem joga em s; opcional G.ordem(s,ms).
+   o = {prof, tempo (ms), ruido (aceita lances até essa nota abaixo do melhor), erro (chance de lance qualquer), passo (2 = só profundidades pares)} */
+function negamax(G,s,o){
+  const ms0=G.lances(s);if(!ms0.length)return null;if(ms0.length===1)return ms0[0];
+  if(o.erro&&Math.random()<o.erro)return pick(ms0);
+  const t0=agora(),lim=o.tempo||1200,V=1e7;let parar=false,nos=0;
+  function busca(s,d,a,b,ply){
+    if((++nos&255)===0&&agora()-t0>lim)parar=true;if(parar)return 0;
+    const f=G.fim(s);if(f!==null)return f>0?V-ply:f<0?-V+ply:0;
+    if(d<=0)return G.av(s);
+    let ms=G.lances(s);if(!ms.length)return 0;if(G.ordem)ms=G.ordem(s,ms);
+    let best=-Infinity;
+    for(const m of ms){const n=G.jogar(s,m);const v=n.vez===s.vez?busca(n,d-1,a,b,ply+1):-busca(n,d-1,-b,-a,ply+1);
+      if(parar)return 0;if(v>best)best=v;if(v>a)a=v;if(a>=b)break}
+    return best}
+  let melhor=G.ordem?G.ordem(s,ms0.slice())[0]:ms0[0],notas=null,raiz=G.ordem?G.ordem(s,ms0.slice()):ms0.slice();const exato=!!o.ruido;
+  const passo=o.passo||1;for(let d=passo;d<=o.prof;d+=passo){const res=[];let a=-Infinity;
+    for(const m of raiz){const n=G.jogar(s,m),mesmo=n.vez===s.vez;let v;
+      if(exato)v=mesmo?busca(n,d-1,-Infinity,Infinity,1):-busca(n,d-1,-Infinity,Infinity,1);
+      else v=mesmo?busca(n,d-1,a,Infinity,1):-busca(n,d-1,-Infinity,-a,1);
+      if(parar)break;res.push([m,v]);if(v>a)a=v}
+    if(parar&&res.length<raiz.length){if(res.length&&notas){const r0=res.reduce((x,y)=>y[1]>x[1]?y:x);if(r0[1]>a-1&&res[0][0]===melhor)melhor=r0[0]}break}
+    res.sort((x,y)=>y[1]-x[1]);notas=res;melhor=res[0][0];raiz=res.map(x=>x[0]);
+    if(Math.abs(res[0][1])>V/2)break;if(agora()-t0>lim*.45)break}
+  if(o.ruido&&notas){const top=notas[0][1];if(Math.abs(top)<V/2){const ok=notas.filter(x=>x[1]>=top-o.ruido);melhor=pick(ok)[0]}}
+  return melhor}
+
+/* ===================== Ligue 4 ===================== */
+const L4=(()=>{
+  const C=7,R=6;
+  const novo=()=>({b:Array(C*R).fill(0),vez:1,ult:-1,n:0});
+  const lances=s=>{if(fim(s)!==null)return[];const L=[];for(const c of[3,2,4,1,5,0,6])if(!s.b[c])L.push(c);return L};
+  function jogar(s,c){const b=s.b.slice();let r=R-1;while(b[r*C+c])r--;b[r*C+c]=s.vez;return{b,vez:3-s.vez,ult:r*C+c,n:s.n+1}}
+  function venceu(b,i){if(i<0)return false;const p=b[i],r=Math.floor(i/C),c=i%C;
+    for(const[dr,dc]of[[0,1],[1,0],[1,1],[1,-1]]){let k=1;for(const sg of[1,-1]){let rr=r+dr*sg,cc=c+dc*sg;while(rr>=0&&rr<R&&cc>=0&&cc<C&&b[rr*C+cc]===p){k++;rr+=dr*sg;cc+=dc*sg}}if(k>=4)return true}return false}
+  function linha4(b,i){const p=b[i],r=Math.floor(i/C),c=i%C;
+    for(const[dr,dc]of[[0,1],[1,0],[1,1],[1,-1]]){const L=[i];for(const sg of[1,-1]){let rr=r+dr*sg,cc=c+dc*sg;while(rr>=0&&rr<R&&cc>=0&&cc<C&&b[rr*C+cc]===p){L.push(rr*C+cc);rr+=dr*sg;cc+=dc*sg}}if(L.length>=4)return L}return[]}
+  /* quem acabou de jogar ganhou: do ponto de vista de quem joga agora, é derrota */
+  function fim(s){if(venceu(s.b,s.ult))return -1;return s.n>=C*R?0:null}
+  const JAN=(()=>{const W=[];for(let r=0;r<R;r++)for(let c=0;c<C;c++)for(const[dr,dc]of[[0,1],[1,0],[1,1],[1,-1]]){const w=[];for(let k=0;k<4;k++){const rr=r+dr*k,cc=c+dc*k;if(rr<0||rr>=R||cc<0||cc>=C)break;w.push(rr*C+cc)}if(w.length===4)W.push(w)}return W})();
+  function av(s){const b=s.b,me=s.vez,op=3-me;let v=0;
+    for(let r=0;r<R;r++){if(b[r*C+3]===me)v+=4;else if(b[r*C+3]===op)v-=4}
+    for(const w of JAN){let m=0,o=0;for(const i of w){if(b[i]===me)m++;else if(b[i]===op)o++}
+      if(m&&o)continue;if(m===3)v+=12;else if(m===2)v+=3;if(o===3)v-=14;else if(o===2)v-=3}
+    return v}
+  const G={lances,jogar,fim,av};
+  const NV=[{prof:1,ruido:20,erro:.3},{prof:2,ruido:8,erro:.12},{prof:4,erro:.04},{prof:6,tempo:900},{prof:12,tempo:1800}];
+  const ia=(s,nv)=>negamax(G,s,Object.assign({},NV[nv-1]));
+  return{C,R,novo,lances,jogar,fim,ia,venceu,linha4,G}})();
+
+/* ===================== Pontinhos (Ponto e Caixa) ===================== */
+const PT=(()=>{
+  /* N caixas por lado. Arestas horizontais: (N+1)*N, depois verticais: N*(N+1). */
+  function geo(N){const H=(N+1)*N,E=H+N*(N+1);const hI=(r,c)=>r*N+c,vI=(r,c)=>H+r*(N+1)+c;
+    const lados=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++)lados.push([hI(r,c),hI(r+1,c),vI(r,c),vI(r,c+1)]);
+    const caixas=[];for(let e=0;e<E;e++){const L=[];if(e<H){const r=Math.floor(e/N),c=e%N;if(r>0)L.push((r-1)*N+c);if(r<N)L.push(r*N+c)}else{const k=e-H,r=Math.floor(k/(N+1)),c=k%(N+1);if(c>0)L.push(r*N+c-1);if(c<N)L.push(r*N+c)}caixas.push(L)}
+    return{N,H,E,hI,vI,lados,caixas}}
+  const GEO={};const g=N=>GEO[N]||(GEO[N]=geo(N));
+  const novo=N=>({N,e:Array(g(N).E).fill(0),dono:Array(N*N).fill(0),vez:1,pts:[0,0,0]});
+  const nl=(s,b)=>{let k=0;for(const e of g(s.N).lados[b])k+=s.e[e];return k};
+  const lances=s=>{const L=[];for(let i=0;i<s.e.length;i++)if(!s.e[i])L.push(i);return L};
+  function jogar(s,ed){const G=g(s.N),e=s.e.slice(),dono=s.dono.slice(),pts=s.pts.slice();e[ed]=1;let fez=0;
+    for(const b of G.caixas[ed]){let k=0;for(const x of G.lados[b])k+=e[x];if(k===4){dono[b]=s.vez;pts[s.vez]++;fez++}}
+    return{N:s.N,e,dono,vez:fez?s.vez:3-s.vez,pts,fez}}
+  function fim(s){if(s.e.some(x=>!x))return null;const d=s.pts[s.vez]-s.pts[3-s.vez];return d>0?1:d<0?-1:0}
+  const capturaveis=s=>lances(s).filter(ed=>g(s.N).caixas[ed].some(b=>nl(s,b)===3));
+  const seguras=s=>lances(s).filter(ed=>g(s.N).caixas[ed].every(b=>nl(s,b)<2));
+  /* quantas caixas o adversário leva se eu jogar ed (ele captura tudo o que puder) */
+  function entrega(s,ed){let t=jogar(s,ed);if(t.fez)return -1;let k=0;const quem=t.vez;
+    for(;;){const c=capturaveis(t);if(!c.length)break;t=jogar(t,c[0]);k+=t.fez}return k}
+  /* componentes (correntes e anéis) de caixas livres ligadas por arestas não desenhadas */
+  function componentes(s){const G=g(s.N),N=s.N,vis=new Set(),comps=[];
+    const viz=b=>{const out=[];for(const ed of G.lados[b])if(!s.e[ed])for(const o of G.caixas[ed])if(o!==b&&!s.dono[o])out.push([o,ed]);return out};
+    for(let b=0;b<N*N;b++){if(s.dono[b]||vis.has(b))continue;const fila=[b],cs=[];vis.add(b);
+      while(fila.length){const x=fila.pop();cs.push(x);for(const[o]of viz(x))if(!vis.has(o)){vis.add(o);fila.push(o)}}
+      const anel=cs.length>=4&&cs.every(x=>{const ab=G.lados[x].filter(ed=>!s.e[ed]);return ab.length===2&&ab.every(ed=>G.caixas[ed].length===2&&G.caixas[ed].every(o=>!s.dono[o]))});
+      comps.push({cs,k:cs.length,anel})}
+    return comps}
+  /* f(lista) = saldo de caixas de quem é obrigado a abrir a próxima componente (o outro tem o controle) */
+  const memo=new Map();
+  function f(L){if(!L.length)return 0;const key=L.map(c=>c.k+(c.anel?'a':'c')).sort().join(',');if(memo.has(key))return memo.get(key);
+    let best=-Infinity;for(let i=0;i<L.length;i++){const c=L[i],R=L.slice(0,i).concat(L.slice(i+1)),fr=f(R);
+      let ctrl=c.k+fr;if(R.length){if(!c.anel&&c.k>=3)ctrl=Math.max(ctrl,c.k-4-fr);if(c.anel&&c.k>=4)ctrl=Math.max(ctrl,c.k-8-fr)}
+      if(-ctrl>best)best=-ctrl}
+    memo.set(key,best);return best}
+  function abrirComp(s,c,comps){const G=g(s.N),set=new Set(c.cs);let cand=[];
+    for(const b of c.cs)for(const ed of G.lados[b])if(!s.e[ed])cand.push(ed);cand=[...new Set(cand)];
+    if(c.k===2&&!c.anel){const meio=cand.find(ed=>G.caixas[ed].length===2&&G.caixas[ed].every(o=>set.has(o)));if(meio!==undefined)return meio}
+    /* abre pela ponta: a aresta que entrega menos caixas de imediato */
+    let melhor=cand[0],mv=Infinity;for(const ed of cand){const v=entrega(s,ed);if(v>=0&&v<mv){mv=v;melhor=ed}}return melhor}
+  /* solução exata do fim de jogo: saldo de caixas para quem joga, com memória em vetor (bits = arestas ainda livres) */
+  function exato(s,maxR){const G=g(s.N),U=lances(s),R=U.length;if(R>maxR)return null;const loc=new Map(U.map((e,i)=>[e,i]));
+    const bx=[];for(let b=0;b<s.N*s.N;b++){if(s.dono[b])continue;let m=0;for(const e of G.lados[b])if(!s.e[e])m|=1<<loc.get(e);if(m)bx.push(m)}
+    const adj=U.map((e,i)=>bx.filter(m=>m&(1<<i)));const memo=new Int8Array(1<<R).fill(-128);
+    const v=mask=>{if(!mask)return 0;const c=memo[mask];if(c!==-128)return c;let best=-127;
+      for(let i=0;i<R;i++){const bit=1<<i;if(!(mask&bit))continue;const m2=mask&~bit;let fez=0;for(const bm of adj[i])if(!(bm&m2))fez++;const x=fez?fez+v(m2):-v(m2);if(x>best)best=x}
+      memo[mask]=best;return best};
+    const full=(1<<R)-1;let best=-999,L=[];for(let i=0;i<R;i++){const m2=full&~(1<<i);let fez=0;for(const bm of adj[i])if(!(bm&m2))fez++;const x=fez?fez+v(m2):-v(m2);if(x>best){best=x;L=[U[i]]}else if(x===best)L.push(U[i])}
+    return pick(L)}
+  function ia(s,nv){const L=lances(s);if(!L.length)return null;const cap=capturaveis(s),seg=seguras(s);
+    if(nv>=4){const ex=exato(s,nv===4?15:20);if(ex!==null)return ex}
+    if(nv===1){if(cap.length&&Math.random()<.5)return pick(cap);return pick(L)}
+    if(nv===2){if(cap.length)return pick(cap);if(seg.length&&Math.random()<.85)return pick(seg);return pick(L)}
+    if(cap.length){
+      if(nv>=4&&!seg.length){/* controle no fim: talvez recusar as 2 últimas caixas da corrente */
+        const comps=componentes(s),b0=g(s.N).caixas[cap[0]].find(b=>nl(s,b)===3),meu=comps.find(c=>c.cs.includes(b0));
+        if(meu&&!meu.anel&&meu.k===2){const outro=meu.cs.find(b=>b!==b0);if(outro!==undefined&&nl(s,outro)===2){
+          const R=comps.filter(c=>c!==meu);if(R.length){const fr=f(R);if(-2-fr>2+fr){const G=g(s.N),comum=G.lados[b0].find(ed=>!s.e[ed]&&G.caixas[ed].includes(outro));
+            const ed=G.lados[outro].find(x=>!s.e[x]&&x!==comum);if(ed!==undefined)return ed}}}}}
+      return cap[0]}
+    if(seg.length)return pick(seg);
+    if(nv>=4){const comps=componentes(s);if(comps.length){let melhor=null,mv=-Infinity;
+      for(let i=0;i<comps.length;i++){const c=comps[i],R=comps.slice(0,i).concat(comps.slice(i+1)),fr=f(R);let ctrl=c.k+fr;if(R.length){if(!c.anel&&c.k>=3)ctrl=Math.max(ctrl,c.k-4-fr);if(c.anel&&c.k>=4)ctrl=Math.max(ctrl,c.k-8-fr)}
+        if(-ctrl>mv){mv=-ctrl;melhor=c}}
+      const ed=abrirComp(s,melhor,comps);if(ed!==undefined)return ed}}
+    let melhor=L[0],mv=Infinity;for(const ed of L){const v=entrega(s,ed);if(v>=0&&v<mv){mv=v;melhor=ed}}return melhor}
+  return{g,novo,lances,jogar,fim,ia,nl,exato}})();
+
+/* ===================== Trilha (Moinho) ===================== */
+const TR=(()=>{
+  /* 24 pontos em 3 quadrados (0-7 de fora, 8-15 do meio, 16-23 de dentro), no sentido horário a partir do canto de cima à esquerda */
+  const ADJ=Array.from({length:24},()=>[]);const liga=(a,b)=>{ADJ[a].push(b);ADJ[b].push(a)};
+  for(const r of[0,8,16])for(let k=0;k<8;k++)liga(r+k,r+(k+1)%8);
+  for(const k of[1,3,5,7]){liga(k,8+k);liga(8+k,16+k)}
+  const MOINHOS=[];for(const r of[0,8,16])for(const k of[0,2,4,6])MOINHOS.push([r+k,r+k+1,r+(k+2)%8]);
+  for(const k of[1,3,5,7])MOINHOS.push([k,8+k,16+k]);
+  const DO=Array.from({length:24},(_,i)=>MOINHOS.filter(m=>m.includes(i)));
+  const POS=(()=>{const P=[];for(const[ri,d]of[[0,0],[1,1],[2,2]]){const a=d,b=6-d;[[a,a],[3,a],[b,a],[b,3],[b,b],[3,b],[a,b],[a,3]].forEach(p=>P.push(p))}return P})();
+  const novo=()=>({b:Array(24).fill(0),mao:[0,9,9],vez:1,semCap:0,hist:{}});
+  const qtd=(s,p)=>s.b.reduce((a,x)=>a+(x===p),0)+s.mao[p];
+  const emMoinho=(b,i)=>DO[i].some(m=>m.every(x=>b[x]===b[i]));
+  function removiveis(b,op){const L=[];for(let i=0;i<24;i++)if(b[i]===op&&!emMoinho(b,i))L.push(i);if(L.length)return L;for(let i=0;i<24;i++)if(b[i]===op)L.push(i);return L}
+  /* lance: {de (-1 colocando), para, tira (-1 se não formou trilha)} */
+  function lances(s){if(fim(s)!==null)return[];const p=s.vez,op=3-p,b=s.b,L=[];const base=[];
+    if(s.mao[p]>0){for(let i=0;i<24;i++)if(!b[i])base.push([-1,i])}
+    else{const voa=s.b.reduce((a,x)=>a+(x===p),0)===3;
+      for(let i=0;i<24;i++)if(b[i]===p){const alvo=voa?[...Array(24).keys()].filter(j=>!b[j]):ADJ[i].filter(j=>!b[j]);for(const j of alvo)base.push([i,j])}}
+    for(const[de,para]of base){const nb=b.slice();if(de>=0)nb[de]=0;nb[para]=p;
+      if(DO[para].some(m=>m.every(x=>nb[x]===p))){for(const t of removiveis(nb,op))L.push({de,para,tira:t})}else L.push({de,para,tira:-1})}
+    return L}
+  function jogar(s,m){const b=s.b.slice(),mao=s.mao.slice(),p=s.vez;if(m.de>=0)b[m.de]=0;else mao[p]--;b[m.para]=p;if(m.tira>=0)b[m.tira]=0;
+    const n={b,mao,vez:3-p,semCap:m.tira>=0?0:(mao[1]+mao[2]===0?s.semCap+1:0)};return n}
+  function fim(s){const p=s.vez,op=3-p;if(qtd(s,p)<3)return -1;if(qtd(s,op)<3)return 1;if(s.semCap>=60)return 0;
+    if(s.mao[p]===0&&s.b.reduce((a,x)=>a+(x===p),0)>3){let pode=false;for(let i=0;i<24&&!pode;i++)if(s.b[i]===p&&ADJ[i].some(j=>!s.b[j]))pode=true;if(!pode)return -1}
+    return null}
+  function av(s){const p=s.vez,op=3-p,b=s.b;let v=(qtd(s,p)-qtd(s,op))*100;
+    for(const m of MOINHOS){let a=0,o=0,z=0;for(const x of m){if(b[x]===p)a++;else if(b[x]===op)o++;else z++}if(a===2&&z===1)v+=14;if(o===2&&z===1)v-=16;if(a===3)v+=8;if(o===3)v-=8}
+    if(!s.mao[p]&&!s.mao[op]){let mp=0,mo=0;for(let i=0;i<24;i++){if(b[i]===p)mp+=ADJ[i].filter(j=>!b[j]).length;else if(b[i]===op)mo+=ADJ[i].filter(j=>!b[j]).length}v+=(mp-mo)*4}
+    for(const i of[4,10,12,14,20,22].map(x=>x))0;
+    return v}
+  const G={lances,jogar,fim,av,ordem:(s,ms)=>ms.slice().sort((a,b)=>(b.tira>=0)-(a.tira>=0))};
+  const NV=[{prof:1,ruido:60,erro:.3},{prof:2,ruido:30,erro:.12},{prof:3,ruido:10,erro:.04},{prof:4,tempo:1000},{prof:6,tempo:2000}];
+  const ia=(s,nv)=>negamax(G,s,Object.assign({},NV[nv-1]));
+  return{ADJ,MOINHOS,POS,novo,lances,jogar,fim,ia,emMoinho,removiveis,qtd,G}})();
+
+/* ===================== Jogo da Onça (Adugo) ===================== */
+const ON=(()=>{
+  /* 31 pontos: tabuleiro 5x5 (alquerque) + a toca da onça (triângulo de 6 pontos embaixo) */
+  const P=[];for(let r=0;r<5;r++)for(let c=0;c<5;c++)P.push([r,c]);[[5,1],[5,2],[5,3],[6,0],[6,2],[6,4]].forEach(x=>P.push(x));
+  const id=(r,c)=>P.findIndex(p=>p[0]===r&&p[1]===c);
+  const LINHAS=[];for(let r=0;r<5;r++)LINHAS.push([0,1,2,3,4].map(c=>[r,c]));
+  for(let c=0;c<5;c++){const L=[0,1,2,3,4].map(r=>[r,c]);if(c===2)L.push([5,2],[6,2]);LINHAS.push(L)}
+  LINHAS.push([[0,0],[1,1],[2,2],[3,3],[4,4]],[[0,4],[1,3],[2,2],[3,1],[4,0]],[[0,2],[1,3],[2,4]],[[0,2],[1,1],[2,0]],
+    [[2,0],[3,1],[4,2],[5,3],[6,4]],[[2,4],[3,3],[4,2],[5,1],[6,0]],[[5,1],[5,2],[5,3]],[[6,0],[6,2],[6,4]]);
+  const L2=LINHAS.map(L=>L.map(([r,c])=>id(r,c)));
+  const ADJ=Array.from({length:31},()=>new Set()),SALTO=Array.from({length:31},()=>[]);
+  for(const L of L2){for(let i=0;i+1<L.length;i++){ADJ[L[i]].add(L[i+1]);ADJ[L[i+1]].add(L[i])}
+    for(let i=0;i+2<L.length;i++){SALTO[L[i]].push([L[i+1],L[i+2]]);SALTO[L[i+2]].push([L[i+1],L[i]])}}
+  const A=ADJ.map(s=>[...s]);
+  /* vez: 1 = onça, 2 = cachorros. A onça começa. */
+  function novo(){const b=Array(31).fill(0);for(let i=0;i<15;i++)b[i]=2;b[12]=1;return{b,vez:1,cap:0,n:0,rep:{}}}
+  const oncaEm=b=>b.indexOf(1);
+  /* sequências de captura a partir de i (a onça pode parar em qualquer ponto da sequência) */
+  function capturas(b,i){const out=[];const rec=(b,i,cam,caps)=>{for(const[m,t]of SALTO[i])if(b[m]===2&&!b[t]){const nb=b.slice();nb[i]=0;nb[m]=0;nb[t]=1;const c2=caps.concat(m),cam2=cam.concat(t);out.push({cam:cam2,caps:c2});rec(nb,t,cam2,c2)}};rec(b,i,[i],[]);return out}
+  function lances(s){if(fim(s)!==null)return[];const b=s.b,L=[];
+    if(s.vez===1){const o=oncaEm(b);for(const j of A[o])if(!b[j])L.push({cam:[o,j],caps:[]});for(const c of capturas(b,o))L.push(c)}
+    else for(let i=0;i<31;i++)if(b[i]===2)for(const j of A[i])if(!b[j])L.push({cam:[i,j],caps:[]});
+    return L}
+  function jogar(s,m){const b=s.b.slice(),de=m.cam[0],para=m.cam[m.cam.length-1];const p=b[de];b[de]=0;for(const c of m.caps)b[c]=0;b[para]=p;
+    return{b,vez:3-s.vez,cap:s.cap+m.caps.length,n:s.n+1}}
+  function oncaPresa(b){const o=oncaEm(b);if(A[o].some(j=>!b[j]))return false;return!SALTO[o].some(([m,t])=>b[m]===2&&!b[t])}
+  /* do ponto de vista de quem joga agora */
+  function fim(s){const vence=s.cap>=5?1:oncaPresa(s.b)?2:0;if(vence)return vence===s.vez?1:-1;if(s.n>=300)return 0;return null}
+  function av(s){const b=s.b,o=oncaEm(b);let mob=0,ameaca=0;for(const j of A[o])if(!b[j])mob++;for(const[m,t]of SALTO[o])if(b[m]===2&&!b[t])ameaca++;
+    /* cachorros indefesos: podem ser saltados de algum ponto vizinho da onça */
+    let v=s.cap*120+mob*10+ameaca*35;
+    /* cachorros juntos e avançando (para baixo) ajudam a cercar */
+    let lin=0;for(let i=0;i<31;i++)if(b[i]===2)lin+=P[i][0];v-=lin*2;
+    /* cachorros sozinhos (sem vizinho cachorro) são presas fáceis */
+    for(let i=0;i<31;i++)if(b[i]===2&&!A[i].some(j=>b[j]===2))v+=6;
+    /* onça na toca tem menos espaço */
+    if(P[o][0]>=5)v-=15;
+    return s.vez===1?v:-v}
+  const G={lances,jogar,fim,av,ordem:(s,ms)=>ms.slice().sort((a,b)=>b.caps.length-a.caps.length)};
+  /* a onça tem poucos lances e os cachorros muitos: os cachorros precisam pensar mais longe para cercar */
+  const NV_ONCA=[{prof:1,ruido:80,erro:.3},{prof:2,ruido:40,erro:.12},{prof:3,ruido:12,erro:.04},{prof:5,tempo:1000},{prof:7,tempo:2000}];
+  const NV_CAES=[{prof:2,ruido:60,erro:.15},{prof:3,ruido:25,erro:.06},{prof:4,ruido:8},{prof:6,tempo:1200},{prof:8,tempo:2200}];
+  const ia=(s,nv)=>negamax(G,s,Object.assign({},(s.vez===1?NV_ONCA:NV_CAES)[nv-1]));
+  return{P,id,L2,A,SALTO,novo,lances,jogar,fim,ia,capturas,oncaEm,G}})();
+
+/* ===================== Quoridor ===================== */
+const QD=(()=>{
+  /* tabuleiro 9x9. Jogador 1 começa embaixo (linha 8) e quer chegar na linha 0; jogador 2 começa em cima e quer a linha 8.
+     Paredes: âncora (r,c) com r,c de 0 a 7; 'h' bloqueia entre as linhas r e r+1 nas colunas c e c+1; 'v' bloqueia entre as colunas c e c+1 nas linhas r e r+1. */
+  const novo=()=>({p:[null,[8,4],[0,4]],par:[0,10,10],h:[],v:[],vez:1,n:0});
+  const temH=(s,r,c)=>s.h.some(w=>w[0]===r&&(w[1]===c||w[1]===c-1));
+  const temV=(s,r,c)=>s.v.some(w=>w[1]===c&&(w[0]===r||w[0]===r-1));
+  /* existe parede entre (r,c) e a casa vizinha (r+dr,c+dc)? */
+  function bloq(s,r,c,dr,dc){if(dr===1)return temH(s,r,c);if(dr===-1)return temH(s,r-1,c);if(dc===1)return temV(s,r,c);return temV(s,r,c-1)}
+  const D=[[1,0],[-1,0],[0,1],[0,-1]];const dentro=(r,c)=>r>=0&&r<9&&c>=0&&c<9;
+  function dist(s,p){const meta=p===1?0:8,[r0,c0]=s.p[p];const d=new Int16Array(81).fill(-1);d[r0*9+c0]=0;const q=[r0*9+c0];
+    for(let k=0;k<q.length;k++){const x=q[k],r=Math.floor(x/9),c=x%9;if(r===meta)return d[x];for(const[dr,dc]of D){const rr=r+dr,cc=c+dc;if(!dentro(rr,cc)||bloq(s,r,c,dr,dc))continue;const y=rr*9+cc;if(d[y]<0){d[y]=d[x]+1;q.push(y)}}}
+    return 999}
+  function caminho(s,p){const meta=p===1?0:8,[r0,c0]=s.p[p];const ant=new Int16Array(81).fill(-2);ant[r0*9+c0]=-1;const q=[r0*9+c0];
+    for(let k=0;k<q.length;k++){const x=q[k],r=Math.floor(x/9),c=x%9;if(r===meta){const L=[];let y=x;while(y>=0){L.push(y);y=ant[y]}return L.reverse()}
+      for(const[dr,dc]of embaralhar(D.slice())){const rr=r+dr,cc=c+dc;if(!dentro(rr,cc)||bloq(s,r,c,dr,dc))continue;const y=rr*9+cc;if(ant[y]===-2){ant[y]=x;q.push(y)}}}
+    return[]}
+  function passos(s,p){const[r,c]=s.p[p],[or,oc]=s.p[3-p],L=[];
+    for(const[dr,dc]of D){const rr=r+dr,cc=c+dc;if(!dentro(rr,cc)||bloq(s,r,c,dr,dc))continue;
+      if(rr===or&&cc===oc){const r2=rr+dr,c2=cc+dc;
+        if(dentro(r2,c2)&&!bloq(s,rr,cc,dr,dc))L.push([r2,c2]);
+        else for(const[er,ec]of dr?[[0,1],[0,-1]]:[[1,0],[-1,0]]){const r3=rr+er,c3=cc+ec;if(dentro(r3,c3)&&!bloq(s,rr,cc,er,ec))L.push([r3,c3])}}
+      else L.push([rr,cc])}
+    return L}
+  function paredeOk(s,o,r,c){if(r<0||r>7||c<0||c>7)return false;
+    if(o==='h'){if(s.h.some(w=>w[0]===r&&Math.abs(w[1]-c)<=1))return false;if(s.v.some(w=>w[0]===r&&w[1]===c))return false}
+    else{if(s.v.some(w=>w[1]===c&&Math.abs(w[0]-r)<=1))return false;if(s.h.some(w=>w[0]===r&&w[1]===c))return false}
+    const t=comParede(s,o,r,c);return dist(t,1)<999&&dist(t,2)<999}
+  function comParede(s,o,r,c){const t=Object.assign({},s);if(o==='h')t.h=s.h.concat([[r,c]]);else t.v=s.v.concat([[r,c]]);return t}
+  /* lance: {t:'m',r,c} ou {t:'h'|'v',r,c} */
+  function lances(s,todas){if(fim(s)!==null)return[];const p=s.vez,L=passos(s,p).map(([r,c])=>({t:'m',r,c}));
+    if(s.par[p]>0){const cand=todas?todasParedes():paredesPerto(s);for(const w of cand)if(paredeOk(s,w.t,w.r,w.c))L.push(w)}
+    return L}
+  function todasParedes(){const L=[];for(let r=0;r<8;r++)for(let c=0;c<8;c++){L.push({t:'h',r,c});L.push({t:'v',r,c})}return L}
+  /* paredes que atrapalham o caminho mais curto do adversário (para o robô não testar as 128) */
+  function paredesPerto(s){const op=3-s.vez,cam=caminho(s,op),set=new Map();const add=(t,r,c)=>{if(r>=0&&r<8&&c>=0&&c<8)set.set(t+r+','+c,{t,r,c})};
+    for(let k=0;k+1<cam.length&&k<6;k++){const a=cam[k],b=cam[k+1],r=Math.floor(a/9),c=a%9,rr=Math.floor(b/9),cc=b%9;
+      if(rr!==r){const lr=Math.min(r,rr);add('h',lr,c);add('h',lr,c-1)}else{const lc=Math.min(c,cc);add('v',r,lc);add('v',r-1,lc)}}
+    return[...set.values()]}
+  function jogar(s,m){const t={p:s.p.slice(),par:s.par.slice(),h:s.h,v:s.v,vez:3-s.vez,n:s.n+1};
+    if(m.t==='m')t.p[s.vez]=[m.r,m.c];else{t.par[s.vez]--;if(m.t==='h')t.h=s.h.concat([[m.r,m.c]]);else t.v=s.v.concat([[m.r,m.c]])}return t}
+  function fim(s){const g1=s.p[1][0]===0,g2=s.p[2][0]===8;if(g1||g2){const w=g1?1:2;return w===s.vez?1:-1}if(s.n>=200)return 0;return null}
+  function av(s){const p=s.vez,op=3-p,dm=dist(s,p),dop=dist(s,op);
+    /* quem joga agora tem meio passo de vantagem; paredes guardadas valem mais quando o adversário está perto da chegada */
+    return(dop-dm)*12+6+(s.par[p]-s.par[op])*(dop<4||dm<4?5:3)}
+  const G={lances:s=>lances(s),jogar,fim,av,ordem:(s,ms)=>ms};
+  const NV=[{prof:1,ruido:20,erro:.3,par:.15},{prof:1,ruido:8,erro:.1,par:.5},{prof:1,ruido:3,par:1},{prof:2,tempo:1500,par:1},{prof:4,passo:2,tempo:4000,par:1}];
+  function ia(s,nv){const o=NV[nv-1];
+    /* níveis baixos quase não usam paredes */
+    if(Math.random()>o.par){const cam=caminho(s,s.vez);const ps=passos(s,s.vez);if(Math.random()<(o.erro||0))return(({t:'m',r:pick(ps)[0],c:pick(ps)[1]}));
+      if(cam.length>1){const nx=cam[1],r=Math.floor(nx/9),c=nx%9;if(ps.some(x=>x[0]===r&&x[1]===c))return{t:'m',r,c}}
+      let best=ps[0],bd=999;for(const x of ps){const t=jogar(s,{t:'m',r:x[0],c:x[1]});t.vez=s.vez;const d=dist(t,s.vez);if(d<bd){bd=d;best=x}}return{t:'m',r:best[0],c:best[1]}}
+    return negamax(G,s,Object.assign({},o))}
+  return{novo,lances,jogar,fim,ia,passos,paredeOk,dist,caminho,G}})();
+
+/* ===================== Hex ===================== */
+const HX=(()=>{
+  /* Vermelho (1) liga cima e baixo; Azul (2) liga esquerda e direita. Vermelho começa. */
+  const novo=N=>({N,b:Array(N*N).fill(0),vez:1,n:0,ult:-1});
+  const VIZ={};function viz(N){if(VIZ[N])return VIZ[N];const V=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++){const L=[];for(const[dr,dc]of[[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0]]){const rr=r+dr,cc=c+dc;if(rr>=0&&rr<N&&cc>=0&&cc<N)L.push(rr*N+cc)}V.push(L)}return VIZ[N]=V}
+  function ganhou(N,b,p){const V=viz(N),vis=new Uint8Array(N*N),q=[];
+    for(let k=0;k<N;k++){const i=p===1?k:k*N;if(b[i]===p){vis[i]=1;q.push(i)}}
+    for(let x=0;x<q.length;x++){const i=q[x];if(p===1?Math.floor(i/N)===N-1:i%N===N-1)return true;for(const j of V[i])if(!vis[j]&&b[j]===p){vis[j]=1;q.push(j)}}
+    return false}
+  function caminhoVencedor(N,b,p){const V=viz(N),ant=new Int32Array(N*N).fill(-2),q=[];
+    for(let k=0;k<N;k++){const i=p===1?k:k*N;if(b[i]===p){ant[i]=-1;q.push(i)}}
+    for(let x=0;x<q.length;x++){const i=q[x];if(p===1?Math.floor(i/N)===N-1:i%N===N-1){const L=[];let y=i;while(y>=0){L.push(y);y=ant[y]}return L}for(const j of V[i])if(ant[j]===-2&&b[j]===p){ant[j]=i;q.push(j)}}return[]}
+  const lances=s=>{if(fim(s)!==null)return[];const L=[];for(let i=0;i<s.b.length;i++)if(!s.b[i])L.push(i);return L};
+  const jogar=(s,i)=>{const b=s.b.slice();b[i]=s.vez;return{N:s.N,b,vez:3-s.vez,n:s.n+1,ult:i}};
+  function fim(s){const quem=3-s.vez;if(s.ult>=0&&ganhou(s.N,s.b,quem))return -1;return null}
+  /* robô: Monte Carlo (UCT com RAVE). Cada simulação preenche o tabuleiro ao acaso e vê quem ligou os lados. */
+  function ia(s,nv){const N=s.N,NN=N*N,vazias=lances(s);if(!vazias.length)return null;
+    const conf=[{sim:150,erro:.2},{sim:600,erro:.05},{sim:2500},{sim:8000,t:1500},{sim:40000,t:2800}][nv-1];
+    if(conf.erro&&Math.random()<conf.erro)return pick(vazias);
+    if(s.n===0)return Math.floor(N/2)*N+Math.floor(N/2);
+    /* vence já ou bloqueia vitória imediata do adversário */
+    for(const i of vazias){const b=s.b.slice();b[i]=s.vez;if(ganhou(N,b,s.vez))return i}
+    for(const i of vazias){const b=s.b.slice();b[i]=3-s.vez;if(ganhou(N,b,3-s.vez))return i}
+    const t0=agora(),lim=conf.t||800;
+    const novoNo=(vez)=>({vez,n:0,w:0,filhos:null});
+    const raiz=novoNo(s.vez);
+    const tbl=s.b.slice(),dono=new Int8Array(NN);
+    const K=600;
+    function filhos(no,b){no.filhos=[];for(let i=0;i<NN;i++)if(!b[i])no.filhos.push({m:i,n:0,w:0,an:0,aw:0,no:null})}
+    for(let it=0;it<conf.sim;it++){if((it&63)===0&&agora()-t0>lim)break;
+      const b=tbl.slice();let no=raiz,vez=s.vez;const cam=[];
+      /* seleção */
+      while(true){if(!no.filhos)filhos(no,b);if(!no.filhos.length)break;let best=null,bv=-1;const ln=Math.log(no.n+1);
+        for(const f of no.filhos){const beta=Math.sqrt(K/(3*(f.n)+K));const q=f.n?f.w/f.n:.5,qa=f.an?f.aw/f.an:.5;const v=(1-beta)*q+beta*qa+.35*Math.sqrt(ln/(f.n+1));if(v>bv){bv=v;best=f}}
+        cam.push([no,best,vez]);b[best.m]=vez;vez=3-vez;if(!best.no){best.no=novoNo(vez);break}no=best.no}
+      /* simulação: completa o tabuleiro ao acaso */
+      const vaz=[];for(let i=0;i<NN;i++)if(!b[i])vaz.push(i);embaralhar(vaz);let v=vez;for(const i of vaz){b[i]=v;v=3-v}
+      const venc=ganhou(N,b,1)?1:2;
+      /* volta atualizando (RAVE: lances que cada lado fez na simulação) */
+      for(const[nd,f,vz]of cam){nd.n++;f.n++;if(venc===vz)f.w++;for(const g of nd.filhos)if(b[g.m]===vz&&g.m!==f.m||g===f){g.an++;if(venc===vz)g.aw++}}}
+    let best=raiz.filhos[0];for(const f of raiz.filhos)if(f.n>best.n)best=f;return best.m}
+  return{novo,lances,jogar,fim,ia,ganhou,viz,caminhoVencedor}})();
+
+const JOGOS=[];
+/* ===================== telas: Reversi, Ligue 4, Mancala, Pontinhos ===================== */
+const SVG=(w,h,inner)=>'<svg viewBox="0 0 '+w+' '+h+'" xmlns="http://www.w3.org/2000/svg">'+inner+'</svg>';
+const ICO=inner=>SVG(120,64,inner);
+const pluralP=(n,s,p)=>n+' '+(n===1?s:p);
+
+
+/* ---------- Ligue 4 ---------- */
+JOGOS.push({id:'ligue4',nome:'Ligue 4',sub:'Quatro em linha',desc:'Solte fichas e forme 4 em linha antes do robô.',
+  icone:ICO('<rect x="30" y="4" width="60" height="56" rx="6" fill="#0c1f3a"/>'+[0,1,2,3].map(r=>[0,1,2,3].map(c=>{const cor=(r===3&&c<3)||(r===2&&c===1)?'#ff2e4d':(r===3&&c===3)||(r===2&&c===2)||(r===1&&c===2)?'#ffc94a':'#0a0a0c';return'<circle cx="'+(41+c*13)+'" cy="'+(15+r*13)+'" r="5" fill="'+cor+'"/>'}).join('')).join('')),
+  opcoes:[{k:'comeca',t:'Quem começa',o:[['eu','Você','fichas vermelhas'],['robo','O robô','']],d:'eu'}],
+  regras:'<p>Tabuleiro vertical de 7 colunas e 6 linhas.</p><ul><li>Na sua vez, escolha uma coluna: a ficha <b>cai</b> até a posição mais baixa livre.</li><li>Vence quem formar primeiro <b>4 fichas da sua cor em linha</b>: na horizontal, na vertical ou na diagonal.</li><li>Se o tabuleiro encher sem ninguém formar 4, é <b>empate</b>.</li></ul><p><b>Dica:</b> a coluna do meio participa de mais linhas de 4. Cuidado com ameaças duplas do robô.</p>',
+  criar(cx){const C=L4.C,R=L4.R;let s=L4.novo();const eu=cx.opc.comeca==='eu'?1:2,rb=3-eu;
+    const cores={[eu]:'#ff2e4d',[rb]:'#ffc94a'};
+    const aplicar=(c,rep)=>{s=L4.jogar(s,c);if(!rep)cx.registrar(c)};for(const m of cx.hist)aplicar(m,true);
+    function desenhar(){const W=C*100,H=R*100;let h='<rect width="'+W+'" height="'+H+'" rx="14" fill="#0c1f3a"/>';
+      const lin=s.ult>=0&&L4.venceu(s.b,s.ult)?L4.linha4(s.b,s.ult):[];
+      for(let i=0;i<C*R;i++){const r=Math.floor(i/C),c=i%C,x=c*100+50,y=r*100+50,p=s.b[i];
+        h+='<circle cx="'+x+'" cy="'+y+'" r="40" fill="'+(p?cores[p]:'#0a0a0c')+'"'+(p?' stroke="rgba(0,0,0,.35)" stroke-width="5"':'')+'/>';
+        if(i===s.ult)h+='<circle cx="'+x+'" cy="'+y+'" r="9" fill="#fff" fill-opacity=".8"/>';if(lin.includes(i))h+='<circle cx="'+x+'" cy="'+y+'" r="44" fill="none" stroke="#fff" stroke-width="6"/>'}
+      for(let c=0;c<C;c++)h+='<rect x="'+c*100+'" y="0" width="100" height="'+H+'" fill="transparent" data-c="'+c+'"/>';
+      cx.el.innerHTML=SVG(W,H,h);cx.info('<span>Você <b style="color:'+cores[eu]+'">●</b></span><span>Robô <b style="color:'+cores[rb]+'">●</b></span>')}
+    function proximo(){if(!cx.vivo())return;desenhar();const f=L4.fim(s);if(f!==null){if(f===0)cx.fim(.5,'O tabuleiro encheu.');else cx.fim(s.vez===rb?1:0,s.vez===rb?'Você formou 4 em linha.':'O robô formou 4 em linha.');return}
+      if(s.vez===rb)cx.robo(()=>L4.ia(s,cx.nivel),c=>{aplicar(c);proximo()});else cx.status('Sua vez: toque numa coluna')}
+    cx.el.onclick=e=>{const t=e.target.closest('[data-c]');if(!t||s.vez!==eu||cx.pensando())return;const c=+t.dataset.c;if(s.b[c]){cx.toast('Coluna cheia');return}aplicar(c);proximo()};
+    proximo()}});
+
+
+/* ---------- Pontinhos ---------- */
+JOGOS.push({id:'pontos',nome:'Pontinhos',sub:'Ponto e caixa',desc:'Ligue os pontos e feche quadrados para marcar.',
+  icone:ICO([0,1,2,3].map(r=>[0,1,2,3].map(c=>'<circle cx="'+(36+c*16)+'" cy="'+(8+r*16)+'" r="2.5" fill="#e6f1f5"/>').join('')).join('')+'<rect x="36" y="8" width="16" height="16" fill="#18f0ff" fill-opacity=".25"/><path d="M36 8H52V24H36Z" stroke="#18f0ff" stroke-width="2.5" fill="none"/><path d="M68 24V40H84" stroke="#ff2e4d" stroke-width="2.5" fill="none"/><path d="M52 40H68" stroke="#18f0ff" stroke-width="2.5"/>'),
+  opcoes:[{k:'n',t:'Tamanho',o:[['3','3×3','9 quadrados'],['4','4×4','16 quadrados'],['5','5×5','25 quadrados']],d:'4'},{k:'comeca',t:'Quem começa',o:[['eu','Você',''],['robo','O robô','']],d:'eu'}],
+  regras:'<p>Uma grade de pontos. Cada um, na sua vez, liga <b>dois pontos vizinhos</b> com um traço (horizontal ou vertical).</p><ul><li>Quem desenha o <b>4º lado</b> de um quadrado fica com ele (marca 1 ponto) e <b>joga de novo</b>.</li><li>Quando todos os traços forem desenhados, vence quem tiver <b>mais quadrados</b>.</li></ul><p><b>Dica:</b> evite desenhar o 3º lado de um quadrado, porque o adversário fecha. No fim do jogo, às vezes vale a pena deixar os 2 últimos quadrados de uma sequência para o adversário e ficar com as sequências maiores.</p>',
+  criar(cx){const N=+cx.opc.n;let s=PT.novo(N);if(cx.opc.comeca==='robo')s.vez=2;const G=PT.g(N),quem=Array(G.E).fill(0);let ult=-1;
+    const aplicar=(e,rep)=>{quem[e]=s.vez;ult=e;s=PT.jogar(s,e);if(!rep)cx.registrar(e)};for(const m of cx.hist)aplicar(m,true);
+    const P=80,M=34,W=N*P+2*M,px=c=>M+c*P;
+    function desenhar(){let h='<rect width="'+W+'" height="'+W+'" rx="12" fill="#0d1116"/>';
+      for(let b=0;b<N*N;b++)if(s.dono[b]){const r=Math.floor(b/N),c=b%N;h+='<rect x="'+(px(c)+4)+'" y="'+(px(r)+4)+'" width="'+(P-8)+'" height="'+(P-8)+'" rx="6" fill="'+(s.dono[b]===1?'#18f0ff':'#ff2e4d')+'" fill-opacity=".28"/><text x="'+(px(c)+P/2)+'" y="'+(px(r)+P/2+9)+'" text-anchor="middle" font-family="Orbitron" font-size="24" fill="'+(s.dono[b]===1?'#18f0ff':'#ff2e4d')+'">'+(s.dono[b]===1?'V':'R')+'</text>'}
+      for(let e=0;e<G.E;e++){let x1,y1,x2,y2;if(e<G.H){const r=Math.floor(e/N),c=e%N;x1=px(c);y1=px(r);x2=px(c+1);y2=y1}else{const k=e-G.H,r=Math.floor(k/(N+1)),c=k%(N+1);x1=px(c);y1=px(r);x2=x1;y2=px(r+1)}
+        if(s.e[e])h+='<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+(quem[e]===1?'#18f0ff':'#ff2e4d')+'" stroke-width="'+(e===ult?9:7)+'" stroke-linecap="round"/>'+(e===ult?'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="#ffc94a" stroke-width="3" stroke-linecap="round"/>':'');
+        else h+='<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="#1f2a33" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round"/>'}
+      for(let e=0;e<G.E;e++){if(s.e[e])continue;let x,y,w,hh;if(e<G.H){const r=Math.floor(e/N),c=e%N;x=px(c)+10;y=px(r)-20;w=P-20;hh=40}else{const k=e-G.H,r=Math.floor(k/(N+1)),c=k%(N+1);x=px(c)-20;y=px(r)+10;w=40;hh=P-20}h+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+hh+'" fill="transparent" data-e="'+e+'"/>'}
+      for(let r=0;r<=N;r++)for(let c=0;c<=N;c++)h+='<circle cx="'+px(c)+'" cy="'+px(r)+'" r="7" fill="#e6f1f5" pointer-events="none"/>';
+      cx.el.innerHTML=SVG(W,W,h);cx.info('<span>Você: <b class="cy">'+s.pts[1]+'</b></span><span>Robô: <b class="rd">'+s.pts[2]+'</b></span>')}
+    function proximo(){if(!cx.vivo())return;desenhar();const f=PT.fim(s);if(f!==null){const a=s.pts[1],b=s.pts[2];cx.fim(a>b?1:a<b?0:.5,'Quadrados: você '+a+' × '+b+' robô');return}
+      if(s.vez===2)cx.robo(()=>PT.ia(s,cx.nivel),e=>{aplicar(e);proximo()});else cx.status(s.fez&&quem[ult]===1?'<span class="gd">Fechou! Jogue de novo</span>':'Sua vez: toque entre dois pontos')}
+    cx.el.onclick=e=>{const t=e.target.closest('[data-e]');if(!t||s.vez!==1||cx.pensando())return;aplicar(+t.dataset.e);proximo()};
+    proximo()}});
+
+/* ---------- Trilha ---------- */
+JOGOS.push({id:'trilha',nome:'Trilha',sub:'Também chamado de Moinho (9 peças)',desc:'Forme linhas de 3 para tirar peças do robô.',
+  icone:ICO('<g fill="none" stroke="#7d8b94" stroke-width="1.5"><rect x="34" y="4" width="52" height="56"/><rect x="43" y="13" width="34" height="38"/><rect x="52" y="22" width="16" height="20"/><path d="M60 4V22M60 42V60M34 32H52M68 32H86"/></g>'+[[34,4,'#e9f3f6'],[60,4,'#e9f3f6'],[86,4,'#e9f3f6'],[43,51,'#ff2e4d'],[77,13,'#ff2e4d'],[68,32,'#e9f3f6'],[52,42,'#ff2e4d']].map(([x,y,c])=>'<circle cx="'+x+'" cy="'+y+'" r="4.5" fill="'+c+'"/>').join('')),
+  opcoes:[{k:'comeca',t:'Quem começa',o:[['eu','Você','peças claras'],['robo','O robô','']],d:'eu'}],
+  regras:'<p>Cada jogador tem <b>9 peças</b>. O tabuleiro tem 24 pontos ligados por linhas.</p><ul><li><b>1ª fase, colocar:</b> na sua vez, coloque uma peça num ponto vazio.</li><li><b>2ª fase, mover:</b> depois de colocar todas, mova uma peça para um ponto vizinho vazio, seguindo as linhas.</li><li><b>Trilha:</b> quem forma 3 peças suas numa mesma linha <b>tira uma peça do adversário</b>. Não pode tirar peça que está numa trilha, a não ser que todas estejam em trilhas.</li><li><b>Voar:</b> quem fica com só 3 peças pode mover para <b>qualquer</b> ponto vazio.</li><li>Perde quem ficar com <b>2 peças</b> ou <b>sem lances</b>.</li><li>Regra do app: depois de 60 lances seguidos sem ninguém tirar peça, a partida termina empatada.</li></ul>',
+  criar(cx){let s=TR.novo();const eu=1,rb=2;if(cx.opc.comeca==='robo')s.vez=2;let sel=-1,pend=null,ult=null;
+    const aplicar=(m,rep)=>{s=TR.jogar(s,m);ult=m;if(!rep)cx.registrar(m)};for(const m of cx.hist)aplicar(m,true);
+    const X=i=>60+TR.POS[i][0]*100,Y=i=>60+TR.POS[i][1]*100;
+    const comPend=()=>{const t=s.b.slice();if(pend.de>=0)t[pend.de]=0;t[pend.para]=eu;return t};
+    function desenhar(){const L=s.vez===eu&&!cx.pensando()?TR.lances(s):[];let alvo=[],tira=[];const b=pend?comPend():s.b;
+      if(pend)tira=L.filter(m=>m.de===pend.de&&m.para===pend.para&&m.tira>=0).map(m=>m.tira);
+      else if(s.mao[eu]>0)alvo=[...new Set(L.map(m=>m.para))];else if(sel>=0)alvo=[...new Set(L.filter(m=>m.de===sel).map(m=>m.para))];
+      let h='<rect width="720" height="720" rx="16" fill="#12161c"/><g stroke="#4a5a66" stroke-width="5" fill="none"><rect x="60" y="60" width="600" height="600"/><rect x="160" y="160" width="400" height="400"/><rect x="260" y="260" width="200" height="200"/><path d="M360 60V260M360 460V660M60 360H260M460 360H660"/></g>';
+      for(let i=0;i<24;i++){const p=b[i];const x=X(i),y=Y(i);
+        h+='<circle cx="'+x+'" cy="'+y+'" r="10" fill="#4a5a66"/>';
+        if(p)h+='<circle cx="'+x+'" cy="'+y+'" r="30" fill="'+(p===eu?'#e9f3f6':'#ff2e4d')+'" stroke="'+(i===sel?'#18f0ff':TR.emMoinho(b,i)?'#ffc94a':'rgba(0,0,0,.4)')+'" stroke-width="'+(i===sel?8:5)+'"/>';
+        if(alvo.includes(i))h+='<circle cx="'+x+'" cy="'+y+'" r="14" fill="#18f0ff" fill-opacity=".6"/>';
+        if(tira.includes(i))h+='<circle cx="'+x+'" cy="'+y+'" r="38" fill="none" stroke="#ffc94a" stroke-width="5" stroke-dasharray="8 6"/>';
+        if(!pend&&ult&&ult.para===i)h+='<circle cx="'+x+'" cy="'+y+'" r="8" fill="#ffc94a"/>';
+        h+='<circle cx="'+x+'" cy="'+y+'" r="46" fill="transparent" data-i="'+i+'"/>'}
+      cx.el.innerHTML=SVG(720,720,h);
+      const nb=p=>s.b.filter(x=>x===p).length;cx.info('<span>Você: <b class="cy">'+nb(eu)+'</b> no tabuleiro · '+s.mao[eu]+' na mão</span><span>Robô: <b class="rd">'+nb(rb)+'</b> · '+s.mao[rb]+' na mão</span>')}
+    function proximo(){if(!cx.vivo())return;sel=-1;pend=null;desenhar();const f=TR.fim(s);
+      if(f!==null){const venc=f===0?0:(f>0?s.vez:3-s.vez);cx.fim(venc===eu?1:venc===rb?0:.5,f===0?'60 lances sem ninguém tirar peça.':TR.qtd(s,3-venc)<3?(venc===eu?'O robô ficou com 2 peças.':'Você ficou com 2 peças.'):(venc===eu?'O robô ficou sem lances.':'Você ficou sem lances.'));return}
+      if(s.vez===rb){cx.robo(()=>TR.ia(s,cx.nivel),m=>{aplicar(m);if(m.tira>=0)cx.toast('O robô fez trilha e tirou uma peça sua');proximo()});return}
+      cx.status(s.mao[eu]>0?'Sua vez: coloque uma peça num ponto vazio':s.b.filter(x=>x===eu).length===3?'Você pode <b class="gd">voar</b>: escolha uma peça e qualquer ponto vazio':'Sua vez: toque numa peça sua e depois no destino')}
+    cx.el.onclick=e=>{const t=e.target.closest('[data-i]');if(!t||s.vez!==eu||cx.pensando())return;const i=+t.dataset.i;const L=TR.lances(s);
+      if(pend){const m=L.find(x=>x.de===pend.de&&x.para===pend.para&&x.tira===i);if(m){aplicar(m);proximo()}else cx.toast('Toque numa peça do robô marcada');return}
+      if(s.mao[eu]===0&&s.b[i]===eu){sel=i;desenhar();return}
+      const de=s.mao[eu]>0?-1:sel;const ms=L.filter(x=>x.de===de&&x.para===i);
+      if(!ms.length){if(s.mao[eu]===0&&sel<0)cx.toast('Toque primeiro numa peça sua');return}
+      if(ms[0].tira<0){aplicar(ms[0]);proximo();return}
+      pend={de,para:i};desenhar();cx.status('<span class="gd">Trilha!</span> Toque numa peça do robô para tirar')};
+    proximo()}});
+
+
+/* ---------- Jogo da Onça ---------- */
+JOGOS.push({id:'onca',nome:'Jogo da Onça',sub:'Adugo, jogo indígena brasileiro',desc:'Uma onça contra 14 cachorros. Escolha o seu lado.',
+  icone:ICO('<g stroke="#6b7a5a" stroke-width="1.5" fill="none"><rect x="38" y="2" width="44" height="40"/><path d="M38 2L82 42M82 2L38 42M60 2V60M38 22H82M60 42L38 60H82Z"/></g>'+[[38,2],[49,2],[60,2],[71,2],[82,2],[38,12],[49,12],[71,12],[82,12]].map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="3.5" fill="#d9c7a6"/>').join('')+'<circle cx="60" cy="22" r="6" fill="#ffc94a"/><circle cx="58" cy="20" r="1.3" fill="#3a2a10"/><circle cx="62" cy="24" r="1.3" fill="#3a2a10"/>'),
+  opcoes:[{k:'lado',t:'Você joga com',o:[['2','🐕 Os cachorros','14 peças'],['1','🐆 A onça','começa']],d:'2'}],
+  regras:'<p>Jogo dos povos indígenas do Brasil (entre os Bororo se chama <b>Adugo</b>). Um jogador é a <b>onça</b> (1 peça) e o outro os <b>14 cachorros</b>.</p><ul><li>O tabuleiro tem 31 pontos: um quadrado com linhas retas e diagonais e, embaixo, um triângulo chamado <b>toca da onça</b>.</li><li>A onça começa no centro e os cachorros ocupam a metade de cima. <b>A onça joga primeiro.</b></li><li>Todos andam <b>1 ponto por vez</b>, seguindo as linhas, para um ponto vazio.</li><li>Só a onça captura: ela <b>salta sobre um cachorro</b> vizinho, em linha reta, para o ponto vazio logo atrás. Pode fazer <b>vários saltos seguidos</b> na mesma jogada, mas não é obrigada a capturar.</li><li>A <b>onça vence</b> ao capturar <b>5 cachorros</b>. Os <b>cachorros vencem</b> quando a onça não consegue mais se mover.</li><li>Regra do app: se passar de 150 lances de cada lado, é empate.</li></ul>',
+  criar(cx){const eu=+cx.opc.lado,rb=3-eu;let s=ON.novo(),sel=-1,seq=null,ult=null;
+    const aplicar=(m,rep)=>{s=ON.jogar(s,m);ult=m;if(!rep)cx.registrar(m)};for(const m of cx.hist)aplicar(m,true);
+    const X=i=>60+ON.P[i][1]*100,Y=i=>60+ON.P[i][0]*100;
+    function alvos(){if(s.vez!==eu||cx.pensando())return[];const b=seq?seq.b:s.b;
+      if(seq){return ON.capturas(b,seq.cam[seq.cam.length-1]).filter(c=>c.cam.length===2).map(c=>c.cam[1])}
+      if(sel<0)return[];const L=[];for(const j of ON.A[sel])if(!b[j])L.push(j);if(eu===1)for(const c of ON.capturas(b,sel))if(c.cam.length===2)L.push(c.cam[1]);return L}
+    function desenhar(){const b=seq?seq.b:s.b,al=alvos();let h='<rect width="520" height="720" rx="16" fill="#141a12"/><g stroke="#5d6e4c" stroke-width="4" stroke-linecap="round" fill="none">';
+      for(const L of ON.L2)h+='<polyline points="'+L.map(i=>X(i)+','+Y(i)).join(' ')+'"/>';h+='</g>';
+      h+='<text x="260" y="700" text-anchor="middle" font-family="Rajdhani" font-weight="700" font-size="22" fill="#5d6e4c">TOCA DA ONÇA</text>';
+      for(let i=0;i<31;i++){const x=X(i),y=Y(i),p=b[i];h+='<circle cx="'+x+'" cy="'+y+'" r="7" fill="#5d6e4c"/>';
+        if(p===2)h+='<circle cx="'+x+'" cy="'+y+'" r="26" fill="#d9c7a6" stroke="'+(i===sel?'#18f0ff':'#6b5b45')+'" stroke-width="'+(i===sel?7:4)+'"/><path d="M'+(x-9)+' '+(y-14)+'l-6 -8l10 3zM'+(x+9)+' '+(y-14)+'l6 -8l-10 3z" fill="#6b5b45"/><circle cx="'+(x-7)+'" cy="'+(y-3)+'" r="3" fill="#2a2014"/><circle cx="'+(x+7)+'" cy="'+(y-3)+'" r="3" fill="#2a2014"/><ellipse cx="'+x+'" cy="'+(y+8)+'" rx="5" ry="4" fill="#2a2014"/>';
+        if(p===1)h+='<circle cx="'+x+'" cy="'+y+'" r="30" fill="#ffb42a" stroke="'+(i===sel||seq?'#18f0ff':'#7a4a0a')+'" stroke-width="'+(i===sel||seq?7:4)+'"/>'+[[-12,-10],[10,-12],[-14,8],[12,9],[0,0],[-3,15]].map(([dx,dy])=>'<circle cx="'+(x+dx)+'" cy="'+(y+dy)+'" r="4.5" fill="none" stroke="#3a2205" stroke-width="2.5"/>').join('');
+        if(al.includes(i))h+='<circle cx="'+x+'" cy="'+y+'" r="14" fill="#18f0ff" fill-opacity=".6"/>';
+        if(ult&&ult.cam[ult.cam.length-1]===i&&!p)0;
+        h+='<circle cx="'+x+'" cy="'+y+'" r="44" fill="transparent" data-i="'+i+'"/>'}
+      if(ult&&ult.cam.length>1)h+='<polyline points="'+ult.cam.map(i=>X(i)+','+Y(i)).join(' ')+'" fill="none" stroke="#ffc94a" stroke-width="5" stroke-dasharray="10 8" pointer-events="none" opacity=".8"/>';
+      cx.el.innerHTML=SVG(520,720,h);const cap=seq?s.cap+seq.caps.length:s.cap;cx.info('<span>Cachorros capturados: <b class="gd">'+cap+'/5</b></span><span>Lances: '+Math.floor(s.n/2)+'</span>')}
+    function proximo(){if(!cx.vivo())return;sel=-1;seq=null;cx.ctrl('');desenhar();const f=ON.fim(s);
+      if(f!==null){const venc=f===0?0:(f>0?s.vez:3-s.vez);cx.fim(venc===eu?1:venc===rb?0:.5,f===0?'Partida longa demais.':venc===1?'A onça capturou 5 cachorros.':'A onça ficou cercada, sem lances.');return}
+      if(s.vez===rb){cx.robo(()=>ON.ia(s,cx.nivel),m=>{aplicar(m);if(m.caps.length)cx.toast('A onça capturou '+(m.caps.length>1?m.caps.length+' cachorros':'um cachorro'));proximo()});return}
+      if(eu===1){sel=ON.oncaEm(s.b);desenhar();cx.status('Sua vez: toque no destino da onça')}else cx.status('Sua vez: toque num cachorro e depois no destino')}
+    cx.el.onclick=e=>{const t=e.target.closest('[data-i]');if(!t||s.vez!==eu||cx.pensando())return;const i=+t.dataset.i,al=alvos();
+      if(seq){if(!al.includes(i))return;const de=seq.cam[seq.cam.length-1],c=ON.capturas(seq.b,de).find(c=>c.cam.length===2&&c.cam[1]===i);const nb=seq.b.slice();nb[de]=0;nb[c.caps[0]]=0;nb[i]=1;seq={b:nb,cam:seq.cam.concat(i),caps:seq.caps.concat(c.caps[0])};continuar();return}
+      if(eu===2&&s.b[i]===2){sel=i;desenhar();return}
+      if(!al.includes(i)){if(eu===2&&sel<0)cx.toast('Toque primeiro num cachorro');return}
+      if(eu===2){aplicar({cam:[sel,i],caps:[]});proximo();return}
+      const pulo=ON.capturas(s.b,sel).find(c=>c.cam.length===2&&c.cam[1]===i);
+      if(!pulo){aplicar({cam:[sel,i],caps:[]});proximo();return}
+      const nb=s.b.slice();nb[sel]=0;nb[pulo.caps[0]]=0;nb[i]=1;seq={b:nb,cam:[sel,i],caps:pulo.caps.slice()};continuar()};
+    function continuar(){const mais=ON.capturas(seq.b,seq.cam[seq.cam.length-1]).length;if(!mais||s.cap+seq.caps.length>=5){fechaSeq();return}
+      desenhar();cx.status('<span class="gd">Capturou!</span> Pode saltar de novo ou parar');const c=cx.ctrl('<button class="btn" id="parar">✋ PARAR AQUI</button>');c.querySelector('#parar').onclick=fechaSeq}
+    function fechaSeq(){const m={cam:seq.cam,caps:seq.caps};seq=null;aplicar(m);proximo()}
+    proximo()}});
+
+
+/* ---------- Quoridor ---------- */
+JOGOS.push({id:'quoridor',nome:'Quoridor',sub:'Corrida com paredes',desc:'Chegue ao outro lado e use paredes para atrasar o robô.',
+  icone:ICO('<rect x="32" y="2" width="56" height="60" rx="4" fill="#1a1410"/>'+[0,1,2,3,4].map(r=>[0,1,2,3].map(c=>'<rect x="'+(35+c*13.5)+'" y="'+(5+r*11.5)+'" width="10" height="9" rx="1.5" fill="#3a2c20"/>').join('')).join('')+'<rect x="35" y="27" width="24" height="3" fill="#ffc94a"/><rect x="72" y="16" width="3" height="21" fill="#ffc94a"/><circle cx="53" cy="55" r="4" fill="#18f0ff"/><circle cx="67" cy="9" r="4" fill="#ff2e4d"/>'),
+  opcoes:[{k:'comeca',t:'Quem começa',o:[['eu','Você',''],['robo','O robô','']],d:'eu'}],
+  regras:'<p>Tabuleiro 9×9. Seu peão (<b class="cy">azul</b>) começa embaixo e precisa chegar a <b>qualquer casa da linha de cima</b>. O do robô começa em cima e quer chegar embaixo.</p><ul><li>Na sua vez, faça <b>uma</b> coisa: mova o peão <b>1 casa</b> (frente, trás ou lados) <b>ou</b> coloque uma <b>parede</b>.</li><li>Cada um tem <b>10 paredes</b>. Cada parede ocupa o espaço de 2 casas e bloqueia a passagem.</li><li>Paredes não podem se sobrepor nem se cruzar, e <b>nunca podem fechar totalmente</b> o caminho de nenhum dos peões.</li><li>Se os peões ficarem frente a frente, dá para <b>pular</b> o outro peão. Se houver parede atrás dele, o pulo vai na diagonal.</li><li>Vence quem chegar primeiro ao outro lado.</li></ul>',
+  criar(cx){let s=QD.novo();if(cx.opc.comeca==='robo')s.vez=2;const eu=1,rb=2;let modo='m',prev=null,ult=null;
+    const aplicar=(m,rep)=>{s=QD.jogar(s,m);ult=m;if(!rep)cx.registrar(m)};for(const m of cx.hist)aplicar(m,true);
+    const P=60,M=12,W=9*P-10+2*M,cxp=c=>M+c*P;
+    function desenhar(){const ps=s.vez===eu&&!cx.pensando()&&modo==='m'?QD.passos(s,eu):[];let h='<rect width="'+W+'" height="'+W+'" rx="12" fill="#14100c"/>';
+      for(let r=0;r<9;r++)for(let c=0;c<9;c++){const alvo=ps.some(x=>x[0]===r&&x[1]===c);h+='<rect x="'+cxp(c)+'" y="'+cxp(r)+'" width="50" height="50" rx="6" fill="'+(r===0?'#13343a':r===8?'#3a1820':'#2e231a')+'" data-r="'+r+'" data-c="'+c+'"/>'+(alvo?'<circle cx="'+(cxp(c)+25)+'" cy="'+(cxp(r)+25)+'" r="9" fill="#18f0ff" fill-opacity=".6" pointer-events="none"/>':'')}
+      const parede=(o,r,c,cor,op)=>o==='h'?'<rect x="'+cxp(c)+'" y="'+(cxp(r)+50)+'" width="110" height="10" rx="3" fill="'+cor+'"'+(op?' fill-opacity="'+op+'"':'')+' pointer-events="none"/>':'<rect x="'+(cxp(c)+50)+'" y="'+cxp(r)+'" width="10" height="110" rx="3" fill="'+cor+'"'+(op?' fill-opacity="'+op+'"':'')+' pointer-events="none"/>';
+      for(const w of s.h)h+=parede('h',w[0],w[1],ult&&ult.t==='h'&&ult.r===w[0]&&ult.c===w[1]?'#fff1b8':'#ffc94a');for(const w of s.v)h+=parede('v',w[0],w[1],ult&&ult.t==='v'&&ult.r===w[0]&&ult.c===w[1]?'#fff1b8':'#ffc94a');
+      if(prev)h+=parede(prev.t,prev.r,prev.c,QD.paredeOk(s,prev.t,prev.r,prev.c)?'#18f0ff':'#ff2e4d',.75);
+      for(const[p,cor]of[[1,'#18f0ff'],[2,'#ff2e4d']]){const[r,c]=s.p[p];h+='<circle cx="'+(cxp(c)+25)+'" cy="'+(cxp(r)+25)+'" r="19" fill="'+cor+'" stroke="#0a0a0c" stroke-width="4" pointer-events="none"/>'}
+      cx.el.innerHTML=SVG(W,W,h);cx.info('<span>Suas paredes: <b class="cy">'+s.par[1]+'</b> · faltam '+QD.dist(s,1)+' casas</span><span>Robô: <b class="rd">'+s.par[2]+'</b> · faltam '+QD.dist(s,2)+'</span>');ctrls()}
+    function ctrls(){if(s.vez!==eu||cx.pensando()||QD.fim(s)!==null){cx.ctrl('');return}
+      if(modo==='m'){const c=cx.ctrl('<div class="ctrl"><button class="btn" id="qm" disabled style="opacity:.5">🔵 MOVER (toque numa casa)</button><button class="btn ghost" id="qp"'+(s.par[1]?'':' disabled style="opacity:.4"')+'>🧱 COLOCAR PAREDE</button></div>');c.querySelector('#qp').onclick=()=>{if(!s.par[1])return;modo='p';prev=null;cx.status('Toque numa casa para posicionar a parede');desenhar()}}
+      else{const ok=prev&&QD.paredeOk(s,prev.t,prev.r,prev.c);const c=cx.ctrl('<div class="ctrl"><button class="btn ghost" id="qg">↻ GIRAR</button><button class="btn" id="qc"'+(ok?'':' disabled style="opacity:.4"')+'>✓ COLOCAR</button><button class="btn ghost" id="qx">✕</button></div>');
+        c.querySelector('#qg').onclick=()=>{if(prev){prev.t=prev.t==='h'?'v':'h';desenhar()}};c.querySelector('#qx').onclick=()=>{modo='m';prev=null;cx.status('Sua vez');desenhar()};
+        c.querySelector('#qc').onclick=()=>{if(!ok)return;const m={t:prev.t,r:prev.r,c:prev.c};modo='m';prev=null;aplicar(m);proximo()}}}
+    function proximo(){if(!cx.vivo())return;modo='m';prev=null;desenhar();const f=QD.fim(s);
+      if(f!==null){const venc=f===0?0:(f>0?s.vez:3-s.vez);cx.fim(venc===eu?1:venc===rb?0:.5,venc===eu?'Seu peão chegou do outro lado.':venc===rb?'O peão do robô chegou primeiro.':'Partida longa demais.');return}
+      if(s.vez===rb){cx.robo(()=>QD.ia(s,cx.nivel),m=>{aplicar(m);if(m.t!=='m')cx.toast('O robô colocou uma parede');proximo()});return}
+      cx.status('Sua vez: mova o peão ou coloque uma parede')}
+    cx.el.onclick=e=>{const t=e.target.closest('[data-r]');if(!t||s.vez!==eu||cx.pensando())return;const r=+t.dataset.r,c=+t.dataset.c;
+      if(modo==='p'){const o=prev?prev.t:'h';prev={t:o,r:Math.min(r,7),c:Math.min(c,7)};if(!QD.paredeOk(s,prev.t,prev.r,prev.c))cx.status('<span class="rd">Aí não pode</span> (sobrepõe, cruza ou fecha um caminho). Gire ou toque em outra casa');else cx.status('Confira e toque em ✓ COLOCAR');desenhar();return}
+      if(!QD.passos(s,eu).some(x=>x[0]===r&&x[1]===c))return;aplicar({t:'m',r,c});proximo()};
+    proximo()}});
+
+
+/* ---------- Hex ---------- */
+JOGOS.push({id:'hex',nome:'Hex',sub:'Ligue os seus dois lados',desc:'Forme uma corrente de um lado ao outro. Nunca empata.',
+  icone:ICO((()=>{let h='';const R=5.2;for(let r=0;r<5;r++)for(let c=0;c<5;c++){const x=34+R*1.732*(c+r/2),y=8+R*1.5*r*1.15;const cor=[[0,2],[1,2],[2,1],[3,1],[4,0]].some(([a,b])=>a===r&&b===c)?'#ff2e4d':[[2,2],[2,3],[1,4],[3,2]].some(([a,b])=>a===r&&b===c)?'#3d8bff':'#1f2a33';h+='<polygon points="'+[0,1,2,3,4,5].map(k=>{const a=Math.PI/180*(60*k-30);return(x+R*Math.cos(a)).toFixed(1)+','+(y+R*Math.sin(a)).toFixed(1)}).join(' ')+'" fill="'+cor+'" stroke="#0a0a0c" stroke-width="1"/>'}return h})()),
+  opcoes:[{k:'cor',t:'Você joga com',o:[['1','🔴 Vermelho','liga cima e baixo · começa'],['2','🔵 Azul','liga esquerda e direita']],d:'1'},{k:'n',t:'Tamanho',o:[['7','7×7',''],['9','9×9',''],['11','11×11','oficial']],d:'9'}],
+  regras:'<p>Tabuleiro em losango feito de hexágonos. O <b class="rd">vermelho</b> quer ligar a borda de <b>cima</b> à de <b>baixo</b>; o <b style="color:#3d8bff">azul</b> quer ligar a <b>esquerda</b> à <b>direita</b>.</p><ul><li>Na sua vez, coloque uma peça da sua cor em qualquer hexágono vazio. As peças nunca se movem.</li><li>Vence quem formar primeiro uma <b>corrente contínua</b> de peças suas ligando os seus dois lados.</li><li>No Hex <b>não existe empate</b>: quando o tabuleiro enche, alguém sempre ligou os lados.</li></ul><p><b>Dica:</b> duas peças com dois hexágonos vazios entre elas formam uma <b>ponte</b>: se o adversário entrar num, você fecha no outro.</p>',
+  criar(cx){const N=+cx.opc.n,eu=+cx.opc.cor,rb=3-eu;let s=HX.novo(N);
+    const aplicar=(i,rep)=>{s=HX.jogar(s,i);if(!rep)cx.registrar(i)};for(const m of cx.hist)aplicar(m,true);
+    const R=24,sq=Math.sqrt(3),cxp=(r,c)=>R*1.4+R*sq*(c+r/2),cyp=r=>R*1.6+R*1.5*r,W=Math.ceil(R*2.8+R*sq*(N-1)*1.5+R),H=Math.ceil(R*3.2+R*1.5*(N-1));
+    const hexp=(x,y,rr)=>[0,1,2,3,4,5].map(k=>{const a=Math.PI/180*(60*k-30);return(x+rr*Math.cos(a)).toFixed(1)+','+(y+rr*Math.sin(a)).toFixed(1)}).join(' ');
+    function desenhar(){let h='<rect width="'+W+'" height="'+H+'" rx="12" fill="#0d1116"/>';
+      const fimL=HX.fim(s)!==null?HX.caminhoVencedor(N,s.b,3-s.vez):[];
+      /* bordas: vermelho em cima e embaixo, azul dos lados */
+      h+='<polyline points="'+[...Array(N).keys()].map(c=>(cxp(0,c)).toFixed(1)+','+(cyp(0)-R).toFixed(1)).join(' ')+'" stroke="#ff2e4d" stroke-width="7" fill="none" stroke-linecap="round"/>';
+      h+='<polyline points="'+[...Array(N).keys()].map(c=>(cxp(N-1,c)).toFixed(1)+','+(cyp(N-1)+R).toFixed(1)).join(' ')+'" stroke="#ff2e4d" stroke-width="7" fill="none" stroke-linecap="round"/>';
+      h+='<polyline points="'+[...Array(N).keys()].map(r=>(cxp(r,0)-R).toFixed(1)+','+cyp(r).toFixed(1)).join(' ')+'" stroke="#3d8bff" stroke-width="7" fill="none" stroke-linecap="round"/>';
+      h+='<polyline points="'+[...Array(N).keys()].map(r=>(cxp(r,N-1)+R).toFixed(1)+','+cyp(r).toFixed(1)).join(' ')+'" stroke="#3d8bff" stroke-width="7" fill="none" stroke-linecap="round"/>';
+      for(let r=0;r<N;r++)for(let c=0;c<N;c++){const i=r*N+c,p=s.b[i],x=cxp(r,c),y=cyp(r);
+        h+='<polygon points="'+hexp(x,y,R-1.5)+'" fill="'+(p===1?'#ff2e4d':p===2?'#3d8bff':'#1b232c')+'" stroke="'+(fimL.includes(i)?'#ffc94a':'#0a0a0c')+'" stroke-width="'+(fimL.includes(i)?4:2)+'" data-i="'+i+'"/>'+(i===s.ult?'<circle cx="'+x+'" cy="'+y+'" r="5" fill="#fff" pointer-events="none"/>':'')}
+      cx.el.innerHTML=SVG(W,H,h);cx.info('<span>Você: '+(eu===1?'<b class="rd">🔴 cima ↔ baixo</b>':'<b style="color:#3d8bff">🔵 esquerda ↔ direita</b>')+'</span><span>Robô: '+(rb===1?'🔴':'🔵')+'</span>')}
+    function proximo(){if(!cx.vivo())return;desenhar();const f=HX.fim(s);if(f!==null){const venc=3-s.vez;cx.fim(venc===eu?1:0,venc===eu?'Você ligou os seus dois lados.':'O robô ligou os lados dele.');return}
+      if(s.vez===rb)cx.robo(()=>HX.ia(s,cx.nivel),i=>{aplicar(i);proximo()});else cx.status('Sua vez: toque num hexágono vazio')}
+    cx.el.onclick=e=>{const t=e.target.closest('[data-i]');if(!t||s.vez!==eu||cx.pensando())return;const i=+t.dataset.i;if(s.b[i])return;aplicar(i);proximo()};
+    proximo()}});
+
+return{JOGOS,L4,PT,TR,ON,QD,HX}})();
+/* adaptador: roda as telas JG3 dentro da página de jogos do EVO (partida salva no aparelho e na conta, XP e placar do app) */
+function jg3Rodar(j,st){const X={tela:'jogo',j,nv:st.nv};XJ=X;let fim=null,pens=false;const M=JG3.JOGOS.find(g=>g.id===j);st.hist=st.hist||[];
+  $('#jgC').innerHTML='<div class="jg-jogo jg3">'+xjTopo2(j)+'<div class="jg3-st" id="j3st"></div><div class="jg3-tab" id="j3tab"></div><div class="jg3-inf" id="j3inf"></div><div id="j3ctl"></div><div id="j3bt"></div></div>';
+  const botoes=()=>{if(XJ!==X)return;$('#j3bt').innerHTML=xjBotoes2(j,st,fim);xjLigar2(j,()=>{if(fim)return;fim=xjFim2(j,st.nv,0,'você desistiu');$('#j3st').innerHTML=fim;botoes()})};
+  const cx={el:$('#j3tab'),nivel:st.nv,opc:st.op||{},hist:st.hist.slice(),toast:t=>{try{toast(t)}catch(e){}},sheet:h=>{abrir(h);return $('#sheet')},fechar:()=>fechar(),
+    vivo:()=>XJ===X&&!fim,pensando:()=>pens,
+    status:h=>{if(XJ===X)$('#j3st').innerHTML=fim||h},info:h=>{if(XJ===X)$('#j3inf').innerHTML=h},ctrl:h=>{const c=$('#j3ctl');if(XJ===X&&c)c.innerHTML=h;return c||document.createElement('div')},
+    registrar:m=>{st.hist.push(m);salvar()},
+    robo(calc,aplicar){if(fim)return;pens=true;$('#j3st').innerHTML='<span class="gd">🤖 O robô está pensando…</span>';
+      setTimeout(()=>{if(XJ!==X||fim)return;const t0=performance.now();let m=null;try{m=calc()}catch(e){console.error(e)}
+        setTimeout(()=>{if(XJ!==X||fim)return;pens=false;aplicar(m);try{SFX.ping()}catch(e){}},Math.max(0,400-(performance.now()-t0)))},60)},
+    fim(r,txt){if(fim||XJ!==X)return;fim=xjFim2(j,st.nv,r,txt);$('#j3st').innerHTML=fim;botoes()}};
+  botoes();try{M.criar(cx)}catch(e){console.error(e);$('#j3st').innerHTML='<span class="rd">Não foi possível abrir o jogo.</span>'}}
+for(const g of JG3.JOGOS){XJ_REGRAS[g.id]=g.regras;XJ_NOVO[g.id]=(nv,eu,op)=>({nv,op:Object.assign({},op||{}),hist:[]});XJ_RUN[g.id]=st=>jg3Rodar(g.id,st)}
 /* ---------- Gratidão ---------- */
 function cardGratidao(el,fim){
   cabecalho(el,'🙏','Gratidão','3 COISAS','gd','até +'+xpA(20)+' XP · ESPÍRITO');const J=el.querySelector('.jogo');
