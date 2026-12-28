@@ -7957,6 +7957,46 @@ const TAB_EL=[/* massas: tabela IUPAC 2021 (entre colchetes: número de massa do
  [117,'Ts','Tenesso','[293]','halo',17,7,'Sintético e instável. O nome vem do estado do Tennessee, nos Estados Unidos.'],
  [118,'Og','Oganessônio','[294]','nobre',18,7,'Sintético e instável. É o elemento mais pesado já criado e homenageia o físico Yuri Oganessian.']];
 const TAB_CAT={nmet:['Não metal','#5ed16a'],nobre:['Gás nobre','#b388ff'],alc:['Metal alcalino','#ff6b5e'],alct:['Metal alcalinoterroso','#ffa94d'],semi:['Semimetal','#3fd1c1'],halo:['Halogênio','#4fc3ff'],post:['Metal representativo','#a3b1bd'],trans:['Metal de transição','#ffd84d'],lant:['Lantanídeo','#ffb3c7'],actin:['Actinídeo','#ff7ad9']};
+/* ---------- Perguntas já revisadas das matérias antigas, distribuídas nas divisões ----------
+   Cada pergunta da matéria "mãe" vai para uma divisão (pelo assunto) e para um dos 5 níveis
+   (o nível antigo define a faixa: Básico → 1-2, Intermediário → 2-3, Avançado → 4-5). */
+const CLASSIF={
+ his:[['his-mod',/PRIMEIRO|DEPOIS/],['his-ant',/(Egito|egípci|pirâmide|faraó|hieróglifo|Roma\b|romano|Coliseu|Pompeia|Vesúvio|Júlio César|Cleópatra|Grécia|grega|grego|Atenas|Esparta|Sócrates|Platão|Aristóteles|Olímpicos da Antiguidade|Pré-História|invenção da escrita|Idade Média|medieval|feudal|Cruzada|Peste Negra|Viking|Carlos Magno|Constantino|Joana d'Arc|Magna Carta|Constantinopla|Bizantino|Muralha da China|Inca|Machu Picchu|Maia\b|Asteca|Marco Polo|Latim|Mesopotâmia|Babilônia|Hamurábi|Alexandre, o Grande|Império Romano|samurai|Gutenberg|\ba\.C\.)/i],
+  ['his-br',/(Brasil|brasileir|D\. Pedro|Dom Pedro|Tiradentes|Inconfidência|Cabral|Caminha|Vera Cruz|pau-brasil|Palmares|Zumbi|quilombo|Lei Áurea|Princesa Isabel|capitania|bandeirante|jesuíta|holandes|Vargas|Estado Novo|CLT|Juscelino|Brasília|Collor|Plano Real|Diretas|AI-5|Canudos|Contestado|Farroupilha|Cabanagem|Sabinada|Balaiada|Regencial|Maioridade|Ipiranga|Eusébio|Ventre Livre|Sexagenário|Lei de Terras|café com leite|cabresto|coronéis|Vila Rica|Ouro Preto|Semana de Arte Moderna|Revolta da Vacina|Chibata|Coluna Prestes|Tamoios|Santos Dumont|14-Bis|Kasato Maru|Chico Mendes|Senna|Petrobras|Cristo Redentor|Salvador|Rio de Janeiro|São Paulo|Pernambuc|Bahia|Minas Gerais|Guerra do Paraguai|Tríplice Aliança|Ordem e Progresso|Ciclo do Ouro|Ciclo da Borracha|tupis|Tordesilhas|SUS\b|ECA\b|Maria da Penha|Deodoro|Belém|Copa do Mundo|Ponte Rio|TV Tupi|Jânio|Prestes|Constituição)/i],
+  ['his-mod',/./]],
+ cie:[['geo-amb',/(coleta seletiva|lixeira|recicl|efeito estufa|aquecimento global|camada de ozônio|desmatamento|poluição|sustentáv|renováv|lixo)/i],
+  ['cie-bio',/(célula|celular|DNA|RNA|\bgene|cromossomo|vírus|bactéria|fungo|protozoário|animal|animais|mamífero|\bave\b|réptil|anfíbio|peixe|inseto|aracnídeo|crustáceo|planta|vegetal|folha|\braiz|\bflor\b|fruto|semente|fotossíntese|clorofila|fermenta|órgão|coração|pulmão|fígado|\brins?\b|estômago|intestino|sangue|glóbulo|plaqueta|\bosso|músculo|\bpele\b|cérebro|neurônio|vitamina|proteína|hormônio|insulina|digest|respira|evolução|Darwin|Mendel|herança|hereditari|vacina|Pasteur|ecossistema|cadeia alimentar|herbívoro|carnívoro|onívoro|ovípar|vivípar|mitose|meiose|ribossomo|mitocôndria|girino|filhote|abelha|corpo humano|sentidos|língua|\bolhos?\b|ouvido|nariz|dente|doença|infecç|Fleming|penicilina|antibiótico|Salk|Watson|Crick|artéria|veia|crânio|fêmur|esqueleto|nutriente|caloria|seres vivos|ser humano|espécie|leucócito|hemácia|parasita|dengue|gripe)/i],
+  ['cie-ast',/(buraco negro|planeta|Sistema Solar|\bSol\b|Lua\b|lunar|solar|eclipse|estações do ano|rotação da Terra|translação|Kepler|Copérnico|heliocêntric|galáxia|estrela|cometa|asteroide|órbita|Via Láctea|ano-luz|crosta|manto|núcleo da Terra|camada mais externa da Terra)/i],
+  ['cie-qui',/(símbolo|elemento químico|número atômico|fórmula|\bpH\b|ácid|básic|substância|reação|valência|elétron|próton|nêutron|átomo|atômic|molécula|íon|tabela periódica|Lavoisier|\bliga\b|\baço\b|mistura homogênea|mistura heterogênea|química|°C|ferve|ebulição|congel|NaCl|H₂O|CO₂|oxidação|combustão|vaporização|solidificação|fusão|condensação|sublimação|evaporação|gás nobre|metal|liga metálica)/i],
+  ['cie-fis',/(unidade|Sistema Internacional|Ohm|Newton|velocidade|aceleração|força|energia|eólica|hidrelétrica|ímã|magnét|condutor|isolante|empuxo|Arquimedes|Faraday|som\b|luz|lente|espelho|refração|reflexão|temperatura|calor|pressão|elétric|tensão|corrente|watt|joule|volt|gravidade|inércia|massa|peso|onda|frequência|Einstein|Galileu|termômetro)/i],
+  ['cie-bio',/./]],
+ geo:[['geo-amb',/(bioma|Amazônia|Cerrado|Caatinga|Pantanal|Mata Atlântica|Pampa|aquífero|desmatamento|efeito estufa|aquecimento|ozônio|recicl|poluição|sustentáv|renováv|reflorest|queimada|floresta|clima|chuva ácida|erosão|assoreamento|bacia hidrográfica|unidade de conservação|Rio-92|Eco-92|Acordo de Paris|Protocolo de Kyoto)/i],
+  ['geo-br',/(\bestado(?!s Unidos)|Brasil|brasileir|região|IBGE|capital deste estado|sigla|Nordeste|Sudeste|Centro-Oeste|São Francisco|Distrito Federal|Paraná|Bahia|Minas|Goiás|Acre|Amapá|Roraima|Rondônia|Tocantins|Pará\b|Piauí|Ceará|Paraíba|Pernambuco|Alagoas|Sergipe|Maranhão|Mato Grosso|Espírito Santo|Santa Catarina|Rio Grande)/i],
+  ['geo-mun',/./]],
+ por:[['por-lit',/(Quem escreveu|escritor|escritora|autor|autora|poeta|poema|romance|Machado|Lispector|Drummond|Bandeira|Alencar|Azevedo|Romantismo|Modernismo|Realismo|Barroco|Arcadismo|Parnasianismo|Simbolismo|literári|\bobra|personagem|Capitu|Os Lusíadas|Camões|soneto|Semana de Arte Moderna|Gonzaga|Lobato|Vinicius|Cecília|Graciliano|Guimarães Rosa|Jorge Amado|Monteiro)/i],
+  ['por-orto',/(grafia|escrit[oa] corretamente|escrit[oa] com|acento|acentua|oxítona|paroxítona|proparoxítona|hífen|Acordo Ortográfico|porque|porquê|por que|por quê|\bmal\b|\bmau\b|onde|aonde|sessão|seção|cessão|a fim|afim|à toa|\bss\b|"ss"|"ç"|cedilha|com "x"|com "ch"|com "s"|com "z"|com "g"|com "j"|maiúscula|crase)/i],
+  ['por-int',/(sinônimo|antônimo|oposto|sentido|significa|figura de linguagem|metáfora|ironia|hipérbole|eufemismo|personificação|comparação|metonímia|pleonasmo|antítese|assíndeto|onomatopeia|gíria|ambigu|interpreta|texto|ideia principal|conotativ|denotativ|expressão|provérbio|ditado)/i],
+  ['por-gram',/./]],
+ fin:[['fin-imp',/(imposto|tribut|Imposto de Renda|\bIR\b|IPTU|IPVA|ICMS|\bISS\b|INSS|IOF|Receita Federal|declaração|nota fiscal|restituição|alíquota|dedução|contribuição)/i,'q'],
+  ['fin-inv',/(investi|aplica|renda fixa|renda variável|\bações?\b|bolsa de valores|\bB3\b|Tesouro|CDB|\bLCI|\bLCA|poupança|\bCDI|Selic|IPCA|FGC|dividendo|fundos? de investimento|fundo imobiliário|\bFII|liquidez|rentabilidade|diversific|\brisco|corretora|título|cripto|bitcoin|previdência|aposentadoria|juros compostos|day trade|debênture)/i],
+  ['fin-emp',/(empreend|negócio|empresa|\bMEI\b|CNPJ|cliente|faturamento|margem|preço de venda|custo fixo|custo variável|ponto de equilíbrio|fluxo de caixa|capital de giro|lucro bruto|lucro líquido|startup|marketing|concorr|fornecedor|sócio)/i],
+  ['fin-pes',/./]],
+ men:[['men-hab',/(hábito|foco|concentra|sono|dormir|procrastina|pomodoro|\bmeta|objetivo|rotina|celular|tela|disciplina|produtiv|tarefa|organiza|exercício|atividade física|alimenta|beber água|planej|atenção|multitarefa|recompensa|motiva|descanso|pausa|leitura|\bler\b|memoriz|estud|internet|redes sociais|rolagem|EVO|notifica|aplicativo|\bapp)/i],
+  ['men-rel',/(relaciona|comunica|empatia|escuta|ouvir|conflito|amizade|amig[oa]|parceir|família|estabelecer limites|assertiv|crítica|elogio|desculpa|perdão|confiança|feedback|outra pessoa|outras pessoas|alguém|conversa|discussão|colega|vínculo|solidão|apoio social|habilidades sociais)/i],
+  ['men-emo',/./]]};
+function difHeur(q,nv){let s=q[0].length/70+(q[1][q[2]]||'').length/45;
+  if(/^Em que ano/.test(q[0]))s+=2.2;if(/PRIMEIRO|DEPOIS|ordem/.test(q[0]))s+=1.6;if(/século/.test(q[0]))s+=.6;if(/Quem (descobriu|formulou|escreveu)/.test(q[0]))s+=1;
+  if(/Por que|O que foi|O que é|Qual a diferença|Qual é a diferença/.test(q[0]))s+=.4;return s}
+const FAIXA=[[[0,.6,1],[.6,1,2]],[[0,.35,2],[.35,1,3]],[[0,.5,4],[.5,1,5]]];/* [início, fim, nível novo] por nível antigo */
+let DERIV=null;
+function derivarDivisoes(){if(DERIV)return DERIV;DERIV={};
+  for(const[pai,regras]of Object.entries(CLASSIF)){if(!MATERIAS[pai])continue;
+    for(let nv=1;nv<=3;nv++){let B;try{B=saberBanco(pai,nv)}catch(e){B=MATERIAS[pai].n[nv-1]||[]}
+      const por={};B.forEach((q,i)=>{if(!q||!q[1])return;const t=q[0]+' '+q[1][q[2]];const r=regras.find(([k,re,so])=>re.test(so==='q'?q[0]:t));if(!r)return;(por[r[0]]=por[r[0]]||[]).push([difHeur(q,nv),i,q])});
+      for(const[k,L]of Object.entries(por)){L.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const D=DERIV[k]=DERIV[k]||[[],[],[],[],[]],n=L.length;
+        for(const[a,b,nn]of FAIXA[nv-1]){const ini=Math.floor(n*a),fim=Math.floor(n*b);for(let j=ini;j<fim;j++)D[nn-1].push(L[j][2])}}}}
+  return DERIV}
+
 /* ================= Matérias divididas a partir do nível 10 e matérias novas =================
    Cada divisão tem 5 níveis (do super fácil ao muito difícil). As que têm gerador criam perguntas por regra,
    com a resposta certa garantida e a explicação calculada. As escritas à mão entram em lotes revisados. */
@@ -7977,7 +8017,7 @@ const MAT_NOVAS={
  corpo:['Corpo e saúde','🫀',null,0],socorro:['Primeiros socorros','🩹',null,0],cidadania:['Cidadania e direitos','⚖️',null,4],tecnologia:['Tecnologia','💻',null,1],
  economia:['Economia','🏦',null,3],filosofia:['Filosofia e Sociologia','🤔',null,2],carreira:['Carreira e liderança','💼',null,3],artes:['Artes e música','🎨',null,2]};
 const BANCOS_DIV={};/* perguntas escritas à mão: BANCOS_DIV[chave] = [[nível 1],[nível 2],[nível 3],[nível 4],[nível 5]] */
-function divPronta(k){const M=MATERIAS[k];if(!M)return false;if(M.gen)return true;return M.n.reduce((a,b)=>a+b.length,0)>=50}
+function divPronta(k){const M=MATERIAS[k];if(!M)return false;if(M.gen)return true;const n=M.n;return n.reduce((a,b)=>a+b.length,0)>=60&&n.filter(l=>l.length).length>=4}
 /* matérias ativas: abaixo do nível 10, as de sempre. A partir do 10, as divisões prontas e as matérias novas prontas;
    a matéria "mãe" só sai quando todas as divisões dela estão prontas. */
 function matAtivas(){const alto=nivel()>=NIVEL_DIVISAO;return Object.keys(MATERIAS).filter(k=>{const M=MATERIAS[k];
@@ -8308,7 +8348,8 @@ const GEN_FINV=[
   ()=>{const n=pick([10,12,14]),f=pick([4,5,6]);const r=((1+n/100)/(1+f/100)-1)*100;return GD.q('Um título rendeu '+n+'% no ano, com inflação de '+f+'%. Qual foi o rendimento real?',pc2(r),[pc2(n-f),pc2(n),pc2(r+1),pc2(n+f)].filter(x=>x!==pc2(r)),'Rendimento real = (1 + '+nr(n/100)+') ÷ (1 + '+nr(f/100)+') − 1 = '+pc2(r)+'.')}]];
 Object.assign(GENS_DIV,{'cie-fis':GEN_FIS,'cie-ast':GEN_AST,'fin-pes':GEN_FPES,'fin-inv':GEN_FINV});
 for(const[k,[nome,ico,pai,pil]]of Object.entries(MAT_NOVAS)){const G=GENS_DIV[k];
-  MATERIAS[k]={nome,ico,pil:pai?MATERIAS[pai].pil:pil,pai,min:NIVEL_DIVISAO,cinco:true,n:(BANCOS_DIV[k]||[[],[],[],[],[]]).map(a=>a.slice()),gen:G?(nv=>{const L=G[nv-1];return pick(L)()}):null}}
+  const M=MATERIAS[k]={nome,ico,pil:pai?MATERIAS[pai].pil:pil,pai,min:NIVEL_DIVISAO,cinco:true,gen:G?(nv=>{const L=G[nv-1];return pick(L)()}):null};
+  let cache=null;Object.defineProperty(M,'n',{get(){if(!cache){const D=derivarDivisoes()[k]||[[],[],[],[],[]],F=BANCOS_DIV[k]||[];cache=D.map((l,i)=>l.concat(F[i]||[]))}return cache}})}
 
 return{NIVEL_DIVISAO,NIV5,nivInfo,DIVISOES,matAtivas,divPronta,BANCOS_DIV}})();
 function saberBancoBruto(m,nv){return MATERIAS[m].n[nv-1].concat((EXTRAS[m]&&EXTRAS[m][nv-1])||[],(bancoQ()[m]&&bancoQ()[m][nv-1])||[],(EXTRAS2[m]&&EXTRAS2[m][nv-1])||[])}
@@ -8318,8 +8359,10 @@ function saberBanco(m,nv){const R=REBAIXA[m];if(!R)return saberBancoBruto(m,nv);
 function saberEscolher(){
   const at=matAtivas(),ks=matLivres().length?matLivres():at,fm=[...FOCO.mat].filter(k=>at.includes(k)&&!matBloq(k));
   const m=fm.length&&Math.random()<.85?pick(fm):pick(ks);
-  const nv=saberNivel(m),sb=saber(m),M=MATERIAS[m];
-  const banco=saberBanco(m,nv);
+  let nv=saberNivel(m);const sb=saber(m),M=MATERIAS[m];
+  let banco=saberBanco(m,nv);
+  /* nível sem perguntas escritas (divisão nova): usa o nível mais próximo que tenha */
+  if(!banco.length&&!M.gen)for(const d of[-1,1,-2,2,-3,3,-4,4]){const n2=nv+d;if(n2>=1&&n2<=nivInfo(m).lim.length){const b2=saberBanco(m,n2);if(b2.length){banco=b2;nv=n2;break}}}
   /* divisões com gerador: perguntas criadas por regra (resposta certa garantida), sem repetir as últimas */
   if(M.gen&&(!banco.length||Math.random()<.5)){const rec=saberEscolher.rec||(saberEscolher.rec=[]);let q;for(let t=0;t<12;t++){q=M.gen(nv);if(!rec.includes(q[0]))break}
     rec.push(q[0]);if(rec.length>40)rec.shift();return{m,nv,i:-1,q}}
