@@ -3470,17 +3470,16 @@ function arProx(J,ultima,go){try{const c=J.closest('.ar-card');if(c)erroGuardar(
    [id, pilar, ícone, ação, dica, s=simples|m=média, dias até poder aparecer de novo, segundos de cronômetro (opcional)] */
 const ACOES=[
  /* RECURSOS */
- ['guardar10',3,'🐷','Guarde agora R$ 10 numa caixinha ou investimento do seu banco.','O valor é pequeno de propósito: o que conta é criar o hábito de guardar.','s',3],
- ['contaAdiantada',3,'🧾','Adiante o pagamento de uma conta do próximo mês (ou deixe agendada).','Agendar também vale. Pagar antes evita multa, juros e esquecimento.','m',15],
- ['ideiaNegocio',3,'💡','Tire 5 minutos para anotar uma ideia de negócio ou de renda extra.','Escreva três coisas: qual problema resolve, quem pagaria e quanto custaria começar.','s',4],
- ['gastoEvitavel',3,'🔍','Abra o extrato do cartão ou do banco e encontre um gasto que você poderia ter evitado.','Não é para se culpar: é para enxergar para onde o dinheiro está indo.','s',5],
- ['assinatura',3,'✂️','Revise suas assinaturas (streaming, apps, academia sem uso) e cancele uma que você não usa.','Pequenas cobranças mensais somam muito no fim do ano.','m',30],
- ['comparar',3,'⚖️','Antes da próxima compra, compare o preço em pelo menos 3 lugares.','Em compras maiores, a diferença costuma pagar o tempo da pesquisa.','s',7],
+ ['guardar10',3,'🐷','Guarde agora R$ 10 numa caixinha ou investimento do seu banco.','O valor é pequeno de propósito: o que conta é criar o hábito de guardar.','s',3.5],
+ ['contaAdiantada',3,'🧾','Adiante o pagamento de uma conta do próximo mês (ou deixe agendada).','Agendar também vale. Pagar antes evita multa, juros e esquecimento.','m',14],
+ ['ideiaNegocio',3,'💡','Tire 5 minutos para anotar uma ideia de negócio ou de renda extra.','Escreva três coisas: qual problema resolve, quem pagaria e quanto custaria começar.','s',7],
+ ['gastoEvitavel',3,'🔍','Abra o extrato do cartão ou do banco e encontre um gasto que você poderia ter evitado.','Não é para se culpar: é para enxergar para onde o dinheiro está indo.','s',7],
+ ['assinatura',3,'✂️','Revise suas assinaturas (streaming, apps, academia sem uso) e cancele uma que você não usa.','Pequenas cobranças mensais somam muito no fim do ano.','m',14],
  ['listaMercado',3,'📝','Faça a lista do mercado antes de sair e compre só o que estiver nela.','Ir ao mercado sem lista é um dos caminhos mais comuns para gastar além do planejado.','s',7],
- ['metaFin',3,'🎯','Escreva uma meta financeira com valor e prazo (ex.: R$ 1.000 até junho).','Uma meta com número e data fica muito mais fácil de acompanhar. Dá para cadastrar em Metas.','s',20],
- ['vender',3,'🏷️','Separe um objeto parado em casa e anuncie para vender.','Fotos com boa luz e um preço justo vendem mais rápido.','m',14],
+ ['metaFin',3,'🎯','Escreva uma meta financeira com valor e prazo (ex.: R$ 1.000 até junho).','Uma meta com número e data fica muito mais fácil de acompanhar. Dá para cadastrar em Metas.','s',30],
+ ['vender',3,'🏷️','Separe um objeto parado em casa e anuncie para vender.','Fotos com boa luz e um preço justo vendem mais rápido.','m',30],
  ['dividas',3,'📋','Anote todas as suas dívidas: valor, juros e prazo. (Se não tem dívidas, anote seus gastos fixos do mês.)','Enxergar o quadro completo é o primeiro passo para organizar.','m',30],
- ['aprenderInv',3,'📚','Pesquise por 10 minutos como funciona um investimento que você ainda não conhece (ex.: Tesouro Selic ou CDB).','Entender antes de investir protege você de promessas boas demais para ser verdade.','s',7],
+ ['aprenderInv',3,'📚','Aprenda como funciona um investimento e teste no simulador.','Entender antes de investir protege você de promessas boas demais para ser verdade.','s',7],
  ['diaSemGasto',3,'🚫','Hoje é dia sem gastos supérfluos: só o essencial.','Repare em quantas vezes surgiu a vontade de comprar algo por impulso.','m',7],
  ['marmita',3,'🍱','Leve comida de casa em vez de comprar fora hoje (ou deixe a de amanhã pronta).','Uma refeição por semana feita em casa já gera economia no fim do mês.','s',4],
  ['anotarGastos',3,'✏️','Anote todos os gastos de hoje, até o cafezinho.','Quem anota os gastos costuma gastar menos, porque passa a prestar atenção.','s',3],
@@ -3528,6 +3527,34 @@ function acaoLivres(p){S.acoes=S.acoes||{};const A=S.acoes,h=hoje(),res=(A.res&&
 const ACAO_ESCREVE={fraseFuturo:['Querido eu do futuro…',''],tresValores:['1. … 2. … 3. …','💎 Meus 3 valores: '],desabafo:['O que está pesando hoje…','📔 Desabafo: '],tresCoisas:['1. … porque … 2. … 3. …','🌟 3 coisas boas: ']};
 function cartaChecar(){if(!S||!S.diario||$('#modal').classList.contains('on'))return;const c=S.diario.find(e=>e.carta&&e.carta<=Date.now()&&!e.aberta);if(!c)return;
   c.aberta=Date.now();salvar();sistema('✉️ UMA CARTA PARA VOCÊ','<span style="font-size:40px">💌</span><br>Há 1 ano, em <b>'+new Date(c.d).toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric'})+'</b>, você escreveu:<br><br><i style="font-size:17px;line-height:1.5">"'+esc(c.t)+'"</i><br><br>O que mudou desde então?');try{renderDiario()}catch(e){}}
+/* ---------- Lição de investimentos (ação 📚 de Recursos): ficha curta + simulador ----------
+   Dados conferidos em jan/2027: Selic 13,75% a.a. (Copom, 9/12/2026); Lei 15.588/2026: novas LCI/LCA pagam 5% de IR desde 1/1/2027
+   (as emitidas e pagas até 31/12/2026 seguem isentas); CDB e Tesouro seguem a tabela regressiva (22,5% · 20% · 17,5% · 15%). */
+const INV=[
+ {id:'selic',nome:'Tesouro Selic',ico:'🏛️',txt:'Título do governo federal que acompanha a taxa Selic (13,75% ao ano em dez/2026). Dá para resgatar em qualquer dia útil, quase sem oscilar, por isso é muito usado como <b>reserva de emergência</b>. Compra pelo site do Tesouro Direto ou pelo app do banco/corretora.',risco:'Muito baixo (governo federal)',ir:'reg',taxa:13.75,nota:'Pode haver taxa de custódia da B3 (0,20% ao ano acima de R$ 10 mil no Tesouro Selic).'},
+ {id:'cdb',nome:'CDB',ico:'🏦',txt:'Você empresta dinheiro ao banco e ele paga juros. O mais comum rende uma porcentagem do <b>CDI</b>, que fica bem perto da Selic. Prefira os que pagam <b>100% do CDI ou mais</b>. Tem garantia do FGC até R$ 250 mil por CPF em cada banco.',risco:'Baixo (banco + FGC)',ir:'reg',taxa:13.65,nota:'Taxa do exemplo: 100% do CDI (cerca de 13,65% ao ano).'},
+ {id:'lci',nome:'LCI e LCA',ico:'🏠',txt:'Parecidas com o CDB, mas o dinheiro financia imóveis (LCI) ou o agronegócio (LCA). As novas pagam <b>5% de IR</b> sobre o ganho desde 1º/1/2027 (as compradas até 31/12/2026 continuam isentas). Costumam ter um prazo mínimo antes do resgate. Têm garantia do FGC.',risco:'Baixo (banco + FGC)',ir:'5',taxa:12.29,nota:'Taxa do exemplo: 90% do CDI.'},
+ {id:'poup',nome:'Poupança',ico:'🐖',txt:'Com a Selic acima de 8,5% ao ano, rende <b>0,5% ao mês + TR</b>. Não paga IR e dá para sacar quando quiser, mas o rendimento só cai no "aniversário" mensal de cada depósito. Costuma render <b>menos</b> que o Tesouro Selic e CDBs de 100% do CDI.',risco:'Muito baixo (FGC)',ir:'isento',taxa:6.17,nota:'O simulador usa só os 0,5% ao mês (a TR soma um pouco, varia todo mês).'},
+ {id:'ipca',nome:'Tesouro IPCA+',ico:'📈',txt:'Paga a <b>inflação (IPCA) + uma taxa fixa</b> combinada na compra. Protege o poder de compra no longo prazo, por isso é usado para aposentadoria. Se vender antes do vencimento, o valor pode subir ou cair conforme o mercado.',risco:'Baixo no vencimento; oscila antes',ir:'reg',taxa:12.35,nota:'Exemplo: IPCA de 5% + taxa de 7% ao ano (≈ 12,35%). Inflação futura é estimativa.'},
+ {id:'acoes',nome:'Ações e ETFs',ico:'📊',txt:'Você vira sócio de empresas (ações) ou compra uma cesta de muitas de uma vez (ETF, como os que seguem o Ibovespa). Pode render mais no longo prazo, mas <b>não há garantia</b>: o valor sobe e desce e dá para perder dinheiro. Só para dinheiro que você não vai precisar por anos.',risco:'Alto',ir:'acoes',taxa:10,nota:'Taxa hipotética, só para aprender. IR de 15% sobre o lucro na venda (vendas de ações até R$ 20 mil no mês são isentas; ETFs não).'},
+ {id:'fii',nome:'Fundos imobiliários (FIIs)',ico:'🏢',txt:'Fundos que têm imóveis (shoppings, galpões, escritórios) ou títulos do setor e dividem os aluguéis entre os cotistas, geralmente todo mês. Os rendimentos mensais são isentos de IR para pessoa física (cumpridas as regras); o lucro na venda das cotas paga 20%. A cota sobe e desce na bolsa.',risco:'Médio a alto',ir:'isento',taxa:10,nota:'Taxa hipotética, considerando os rendimentos reinvestidos.'}];
+const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+function simularInv(ini,mes,n,taxa,ir){const r=Math.pow(1+taxa/100,1/12)-1;let bruto=0,inv=0,imp=0;
+  const aliq=m=>{const d=m*30.4;return d<=180?.225:d<=360?.2:d<=720?.175:.15};
+  for(let j=0;j<=n;j++){const ap=j===0?ini:(j<n?mes:0);if(!ap)continue;const k=n-j,g=ap*(Math.pow(1+r,k)-1);inv+=ap;bruto+=g;imp+=ir==='reg'?g*aliq(k):ir==='5'?g*.05:ir==='acoes'?g*.15:0}
+  return{inv,bruto,imp,liq:inv+bruto-imp}}
+function licaoInv(J,pronto){S.invVistos=S.invVistos||[];let liv=INV.filter(x=>!S.invVistos.includes(x.id));if(!liv.length){S.invVistos=[];liv=INV.slice()}const F=pick(liv);S.invVistos.push(F.id);salvar();
+  const box=document.createElement('div');box.className='card';box.style.cssText='text-align:left;margin-top:8px';box.addEventListener('click',e=>e.stopPropagation());
+  box.innerHTML='<h3 style="margin:0 0 6px">'+F.ico+' '+F.nome+'</h3><p style="font-size:15px;line-height:1.45;margin:0 0 6px">'+F.txt+'</p><p class="mut" style="font-size:13px;margin:0 0 10px">Risco: <b>'+F.risco+'</b> · IR: <b>'+({reg:'22,5% a 15% conforme o prazo',5:'5% sobre o ganho',isento:'isento',acoes:'15% sobre o lucro'})[F.ir]+'</b></p>'+
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><label style="font-size:12.5px" class="mut">Começar com (R$)<input data-i type="number" inputmode="decimal" value="100" min="0" style="width:100%"></label><label style="font-size:12.5px" class="mut">Por mês (R$)<input data-m type="number" inputmode="decimal" value="50" min="0" style="width:100%"></label>'+
+    '<label style="font-size:12.5px" class="mut">Tempo<select data-n style="width:100%"><option value="6">6 meses</option><option value="12">1 ano</option><option value="24" selected>2 anos</option><option value="60">5 anos</option><option value="120">10 anos</option></select></label><label style="font-size:12.5px" class="mut">Taxa (% ao ano)<input data-t type="number" inputmode="decimal" step="0.01" value="'+F.taxa+'" style="width:100%"></label></div>'+
+    '<div data-res style="margin-top:10px"></div><p class="mut" style="font-size:12px;margin:6px 0 0">'+F.nota+' Simulação aproximada, juros mensais. Não é recomendação de investimento.</p>';
+  J.querySelector('.card').after(box);
+  const num=q=>Math.max(0,parseFloat(String(box.querySelector(q).value).replace(',','.'))||0);let mexeu=0;
+  const calc=()=>{const n=+box.querySelector('[data-n]').value,R=simularInv(num('[data-i]'),num('[data-m]'),n,num('[data-t]'),F.ir),P=F.id==='poup'?null:simularInv(num('[data-i]'),num('[data-m]'),n,6.17,'isento');
+    const lin=(a,b,c)=>'<div style="display:flex;justify-content:space-between;font-size:14.5px;padding:2px 0"><span class="mut">'+a+'</span><b'+(c?' class="'+c+'"':'')+'>'+b+'</b></div>';
+    box.querySelector('[data-res]').innerHTML=lin('Você investiu',brl(R.inv))+lin('Rendimento',brl(R.bruto),'cy')+lin('Imposto',R.imp?'− '+brl(R.imp):'isento')+'<div style="border-top:1px solid var(--line);margin:4px 0"></div>'+lin('Total no fim',brl(R.liq),'gd')+(P?'<p class="mut" style="font-size:13px;margin:4px 0 0">Na poupança seria '+brl(P.liq)+' ('+(R.liq>=P.liq?'+':'−')+brl(Math.abs(R.liq-P.liq))+').</p>':'')};
+  box.querySelectorAll('input,select').forEach(x=>x.addEventListener('input',()=>{calc();if(!mexeu){mexeu=1;pronto()}}));calc()}
 function cardAcao(p){return(el,fim)=>{const L=acaoLivres(p),h=hoje();S.acoes=S.acoes||{};
   if(!S.acoes.res||S.acoes.res.d!==h)S.acoes.res={d:h,ids:[]};
   const J=el.querySelector('.jogo');if(!L.length){J.innerHTML='<p class="ar-inst">Você já fez todas as ações disponíveis por agora. Volte amanhã!</p>';return}
@@ -3537,8 +3564,8 @@ function cardAcao(p){return(el,fim)=>{const L=acaoLivres(p),h=hoje();S.acoes=S.a
   J.innerHTML='<p class="ar-inst">Uma ação real para a sua vida. Faça e marque com sinceridade.</p><div class="card" style="font-size:20px;font-weight:700;line-height:1.35;text-align:center">'+txt+'</div>'+
     '<p class="mut" style="font-size:14.5px;line-height:1.45;margin:10px 2px">💡 '+dica+'</p>'+
     '<div class="row"><button class="btn ghost" data-nao>AGORA NÃO</button><button class="btn" data-sim>'+(seg?'⏱ COMEÇAR '+seg+' s':'✓ FIZ')+'</button></div><p class="ar-msg"></p>';
-  const ESC=ACAO_ESCREVE[id];
-  if(!ESC){J.querySelector('.row').insertAdjacentHTML('afterend','<button class="btn ghost" data-sem style="margin-top:8px;min-height:44px;font-size:14px">📌 ADICIONAR ÀS MISSÕES DA SEMANA</button>');
+  const ESC=ACAO_ESCREVE[id],INVL=id==='aprenderInv';
+  if(!ESC&&!INVL){J.querySelector('.row').insertAdjacentHTML('afterend','<button class="btn ghost" data-sem style="margin-top:8px;min-height:44px;font-size:14px">📌 ADICIONAR ÀS MISSÕES DA SEMANA</button>');
     J.querySelector('[data-sem]').onclick=e=>{e.stopPropagation();if(feito)return;const k=chavePer('semana');S.semAc=(S.semAc||[]).filter(x=>x.sem===k);
       if(S.semAc.length>=7){msg.innerHTML='<span class="rd">Você já tem 7 ações nesta semana. Elas voltam na próxima.</span>';return}
       feito=true;S.semAc.push({id:'sa'+novoToken(5),ac:id,t:txt,ico,p,xp:xpA(ARENA_TIPOS.acaoCom.xp*mult),sem:k,feita:null});S.acoes[id]=Date.now();salvar();try{renderSemAc()}catch(x){}
@@ -3547,6 +3574,7 @@ function cardAcao(p){return(el,fim)=>{const L=acaoLivres(p),h=hoje();S.acoes=S.a
   if(ESC){J.querySelector('.row').insertAdjacentHTML('beforebegin','<textarea id="acTxt" rows="4" maxlength="600" placeholder="'+ESC[0]+'" style="width:100%;margin:2px 0 10px"></textarea>');J.querySelector('#acTxt').addEventListener('click',e=>e.stopPropagation())}
   const msg=J.querySelector('.ar-msg'),bs=J.querySelector('[data-sim]'),bn=J.querySelector('[data-nao]');let feito=false;
   if(ESC)bs.textContent='✓ GUARDAR';
+  if(INVL){bs.textContent='✓ APRENDI';bs.disabled=true;J.querySelector('.ar-inst').textContent='Leia a ficha e mude algum valor do simulador para ver o que acontece.';licaoInv(J,()=>{bs.disabled=false})}
   const ok=()=>{if(feito)return;
     if(ESC){const t=J.querySelector('#acTxt').value.trim();if(t.length<3){msg.innerHTML='<span class="rd">Escreva algo antes de guardar.</span>';return}
       S.diario=S.diario||[];const e={d:Date.now(),h:null,t:ESC[1]+t};if(id==='fraseFuturo'){e.t=t;e.carta=Date.now()+365*864e5}S.diario.unshift(e);S.diario=S.diario.slice(0,365);J.querySelector('#acTxt').disabled=true}
