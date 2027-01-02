@@ -3520,8 +3520,8 @@ const ACOES=[
  ['ajudaRua',4,'🚪','Ajude alguém na rua: carregar uma sacola, dar uma informação ou segurar a porta.','Pequenas gentilezas tornam a cidade mais humana.','s',2],
  ['sangue',4,'🩸','Veja se você pode doar sangue e procure o hemocentro mais perto.','O Ministério da Saúde informa que uma única doação pode ajudar a salvar até 4 vidas.','m',60]
 ];
-/* ações reais: no máximo 2 por dia na Arena e 4 guardadas por semana, para não virar excesso de missões */
-function acaoHoje(){const A=S.acoes||{},h=hoje(),n=(A.res&&A.res.d===h)?A.res.ids.length:0;const k=chavePer('semana'),sem=(S.semAc||[]).filter(x=>x.sem===k).length;return n<2&&sem<4}
+/* ações reais: no máximo 2 por dia na Arena e 7 guardadas por semana, para não virar excesso de missões */
+function acaoHoje(){const A=S.acoes||{},h=hoje(),n=(A.res&&A.res.d===h)?A.res.ids.length:0;const k=chavePer('semana'),sem=(S.semAc||[]).filter(x=>x.sem===k).length;return n<2&&sem<7}
 function acaoLivres(p){S.acoes=S.acoes||{};const A=S.acoes,h=hoje(),res=(A.res&&A.res.d===h)?A.res.ids:[];
   return ACOES.filter(a=>a[1]===p&&!res.includes(a[0])&&!(A[a[0]]&&(Date.now()-A[a[0]])/864e5<a[6]))}
 /* ações em que a pessoa escreve na própria tela: [placeholder, prefixo no Diário] */
@@ -3540,7 +3540,7 @@ function cardAcao(p){return(el,fim)=>{const L=acaoLivres(p),h=hoje();S.acoes=S.a
   const ESC=ACAO_ESCREVE[id];
   if(!ESC){J.querySelector('.row').insertAdjacentHTML('afterend','<button class="btn ghost" data-sem style="margin-top:8px;min-height:44px;font-size:14px">📌 ADICIONAR ÀS MISSÕES DA SEMANA</button>');
     J.querySelector('[data-sem]').onclick=e=>{e.stopPropagation();if(feito)return;const k=chavePer('semana');S.semAc=(S.semAc||[]).filter(x=>x.sem===k);
-      if(S.semAc.length>=4){msg.innerHTML='<span class="rd">Você já tem 4 ações nesta semana. Elas voltam na próxima.</span>';return}
+      if(S.semAc.length>=7){msg.innerHTML='<span class="rd">Você já tem 7 ações nesta semana. Elas voltam na próxima.</span>';return}
       feito=true;S.semAc.push({id:'sa'+novoToken(5),ac:id,t:txt,ico,p,xp:xpA(ARENA_TIPOS.acaoCom.xp*mult),sem:k,feita:null});S.acoes[id]=Date.now();salvar();try{renderSemAc()}catch(x){}
       if(el._pular)el._pular();setTimeout(()=>{const r=el.querySelector('.ar-res');if(r)r.innerHTML='<span class="gd">📌 Guardada para a semana</span>'},50);J.querySelectorAll('.row,[data-sem]').forEach(x=>x.remove());try{SFX.certo()}catch(x){}
       msg.innerHTML='📌 <b class="cy">Adicionada às missões da semana.</b> Faça até domingo e dê o check em <b>Missões</b>.'}}
