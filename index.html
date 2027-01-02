@@ -1185,23 +1185,23 @@ function chkCheckin(p){const C=CHK[p],D=C.deg,old=chkValido(p)&&!chkAntigo(p)?ch
   const draw=()=>{abrir('<h3 class="gd">'+C.ico+' '+C.tit+'</h3><p class="mut" style="font-size:14px;line-height:1.45;margin-bottom:12px">Responda com sinceridade. As respostas ficam só no seu celular e definem até onde o seu status de <b>'+C.pil+'</b> pode subir. Vale por '+TETO_VALIDADE+' dias.</p>'+
     D.map(([nome,qs],g)=>'<div class="card" style="margin-bottom:10px;padding:12px 14px"><div class="h cy" style="font-size:11px;margin-bottom:8px">PARA PASSAR DE '+TETOS[g]+' · '+nome.toUpperCase()+'</div>'+
       qs.map(([q,,auto],j)=>'<div style="display:flex;gap:10px;align-items:center;padding:6px 0;border-top:'+(j?'1px solid var(--line)':'0')+'"><span style="flex:1;font-size:14.5px;line-height:1.35">'+(auto?'🔒 ':'')+q+'</span>'+(auto?'<b class="'+(auto()?'cy':'rd')+'" style="font-size:13px;white-space:nowrap">'+(auto()?'✓ OK':'AINDA NÃO')+'</b>':'<div class="seg" style="grid-template-columns:repeat(2,52px)"><button data-fq="'+g+'-'+j+'-1" class="'+(r[g][j]?'on':'')+'">SIM</button><button data-fq="'+g+'-'+j+'-0" class="'+(!r[g][j]?'on':'')+'">NÃO</button></div>')+'</div>').join('')+'</div>').join('')+
-    '<p class="cy" style="font-size:15px;margin:4px 0 12px;text-align:center">Com essas respostas, seu teto de '+C.pil+' fica em <b>'+TETOS[chkDegrau(p,r)]+'</b>.</p>'+
+    '<p class="cy" style="font-size:15px;margin:4px 0 12px;text-align:center">'+(TETOS[chkDegrau(p,r)]>=100?'Com essas respostas, '+C.pil+' fica <b>sem teto</b>: ao chegar a 100, abre um novo mundo.':'Com essas respostas, seu teto de '+C.pil+' fica em <b>'+TETOS[chkDegrau(p,r)]+'</b>.')+'</p>'+
     '<div class="row"><button class="btn ghost" id="fqX">CANCELAR</button><button class="btn" id="fqOk">SALVAR</button></div>');
     $('#sheet').querySelectorAll('[data-fq]').forEach(b=>b.onclick=()=>{const[g,j,v]=b.dataset.fq.split('-').map(Number);const sc=$('#sheet').scrollTop;r[g][j]=!!v;draw();$('#sheet').scrollTop=sc});
     $('#fqX').onclick=fechar;
     $('#fqOk').onclick=()=>{const antes=teto(p),vAntes=atual(p);chkSalvar(p,{d:Date.now(),r,v:CHK_V});const t=teto(p);
-      registrar(C.ico+' Check-in de '+C.pil+': teto em '+t);salvar();fechar();render();
-      if(t>antes&&atualBruto(p)>antes)sistema('TETO LIBERADO','<span style="font-size:44px">'+C.ico+'</span><br>Seu teto de '+C.pil+' subiu para <b class="gd">'+t+'</b>.<br>'+C.pil+': '+N(vAntes)+' → <b class="cy">'+N(atual(p))+'</b>');
-      else toast('Check-in salvo · teto de '+C.pil+': '+t)};
+      registrar(C.ico+' Check-in de '+C.pil+': '+(t>=100?'sem teto':'teto em '+t));salvar();fechar();render();
+      if(t>antes&&atualBruto(p)>antes)sistema('TETO LIBERADO','<span style="font-size:44px">'+C.ico+'</span><br>'+(t>=100?C.pil+' agora está <b class="gd">sem teto</b>.':'Seu teto de '+C.pil+' subiu para <b class="gd">'+t+'</b>.')+'<br>'+C.pil+': '+N(vAntes)+' → <b class="cy">'+N(atual(p))+'</b>');
+      else toast('Check-in salvo · '+(t>=100?C.pil+' sem teto':'teto de '+C.pil+': '+t))};
   };draw();
 }
-function chkLinha(p){const t=teto(p),v=atualBruto(p),preso=v>=t-0.5,f=chkFalta(p),C=CHK[p];
+function chkLinha(p){if(mundo(p))return'<button class="fin-linha" data-chk="'+p+'">🌌 <b>Sem teto</b> · limite do mundo atual: '+fmtN(MUNDO(mundo(p)))+' <span>›</span></button>';const t=teto(p),v=atualBruto(p),preso=v>=t-0.5,f=chkFalta(p),C=CHK[p];
   if(!chkValido(p))return'<button class="fin-linha alerta" data-chk="'+p+'">🔒 Limitado a <b>'+TETOS[0]+'</b> · faça o check-in <span>›</span></button>';
-  return'<button class="fin-linha'+(preso&&f?' preso':'')+'" data-chk="'+p+'">'+C.ico+' Teto <b>'+t+'</b>'+(f?' · falta'+(f.itens.length>1?'m':'')+' '+f.itens.length+' condiç'+(f.itens.length>1?'ões':'ão'):' · máximo')+(preso&&f?' · travado':'')+' <span>›</span></button>'}
+  return'<button class="fin-linha'+(preso&&f?' preso':'')+'" data-chk="'+p+'">'+C.ico+' '+(t>=100&&!f?'<b>Sem teto</b>':'Teto <b>'+t+'</b>')+(f?' · falta'+(f.itens.length>1?'m':'')+' '+f.itens.length+' condiç'+(f.itens.length>1?'ões':'ão'):' · 100 abre novo mundo')+(preso&&f?' · travado':'')+' <span>›</span></button>'}
 function chkDetalhe(p){const C=CHK[p],D=C.deg,t=teto(p),f=chkFalta(p),val=chkValido(p),dias=val?Math.max(0,TETO_VALIDADE-Math.floor((Date.now()-chkDado(p).d)/864e5)):0,g=val?chkDegrau(p,chkDado(p).r):0;
   abrir('<h3 class="gd">'+C.ico+' TETO DE '+C.pil.toUpperCase()+'</h3><p style="font-size:15px;line-height:1.5;margin:6px 0 12px">'+C.pil+' só sobe até o teto liberado pelos seus '+C.txt+'. O XP continua acumulando: quando o teto sobe, o valor sobe na hora.</p>'+
-    '<div class="card" style="margin-bottom:10px">'+(val?'<p style="font-size:15px">Teto atual: <b class="gd">'+t+'</b> · '+C.pil+': <b class="cy">'+N(atual(p))+'</b>'+(atualBruto(p)>t+0.5?' <span class="mut">(sem o teto seria '+N(atualBruto(p))+')</span>':'')+'</p>'+
-      (f?'<p style="font-size:14.5px;margin-top:8px">Para passar de '+t+', falta:</p><ul style="margin:6px 0 0 18px;font-size:14.5px;line-height:1.6">'+f.itens.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'<p class="cy" style="margin-top:8px">Você liberou o teto máximo.</p>')+
+    '<div class="card" style="margin-bottom:10px">'+(val?'<p style="font-size:15px">Teto atual: <b class="gd">'+(t>=100&&!f?'sem teto':t)+'</b> · '+C.pil+': <b class="cy">'+N(atual(p))+'</b>'+(atualBruto(p)>t+0.5?' <span class="mut">(sem o teto seria '+N(atualBruto(p))+')</span>':'')+'</p>'+
+      (f?'<p style="font-size:14.5px;margin-top:8px">Para passar de '+t+', falta:</p><ul style="margin:6px 0 0 18px;font-size:14.5px;line-height:1.6">'+f.itens.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'<p class="cy" style="margin-top:8px">Sem teto: ao chegar a 100, abre um novo mundo.</p>')+
       '<p class="mut" style="font-size:13px;margin-top:10px">Check-in válido por mais '+dias+' dia(s).</p>':'<p style="font-size:15px">Sem check-in neste mês, '+C.pil+' fica limitado a <b class="gd">'+TETOS[0]+'</b>.</p>')+'</div>'+
     '<div class="card" style="margin-bottom:14px"><div class="h cy" style="font-size:11px;margin-bottom:6px">OS DEGRAUS</div>'+D.map(([nome,qs],k)=>'<div style="display:flex;gap:8px;font-size:13.5px;padding:5px 0;border-top:'+(k?'1px solid var(--line)':'0')+'"><span style="width:18px">'+(val&&k<g?'✅':'⬜')+'</span><span style="flex:1"><b>Passar de '+TETOS[k]+'</b>: '+qs.map(q=>q[1]).join(', ')+'</span></div>').join('')+'</div>'+
     '<div class="row"><button class="btn ghost" id="fdX">FECHAR</button><button class="btn" id="fdOk">'+(val?'REVER CHECK-IN':'FAZER CHECK-IN')+'</button></div>');
@@ -1912,7 +1912,7 @@ document.addEventListener('click',e=>{
     fechar();try{localStorage.setItem('evo_reset','1')}catch(x){}limparProg();qi=0;resp=Array(PERGUNTAS.length).fill(0);quest()}
 });
 function mundoChecar(){if(!S||!S.xp||$('#modal').classList.contains('on'))return;
-  for(let i=0;i<5;i++){const t=mundo(i);if(atual(i)>=MUNDO(t)-1e-6){mundoAbrir(i);return}}}
+  for(let i=0;i<5;i++){const t=mundo(i);if(atual(i)>=MUNDO(t)-.5){mundoAbrir(i);return}}}   // mostra 100 arredondado = já chegou
 function mundoAbrir(i){const t=mundo(i),de=MUNDO(t),para=MUNDO(t+1),SEG=30;let s=0;
   abrir('<h3 class="gd" style="text-align:center">🌌 NOVO MUNDO · '+PIL[i]+'</h3>'+
     '<p style="text-align:center;font-size:17px">Você chegou a <b class="cy">'+fmtN(de)+'</b> em '+PIL[i]+'. Parecia o topo…</p>'+
@@ -3520,6 +3520,8 @@ const ACOES=[
  ['ajudaRua',4,'🚪','Ajude alguém na rua: carregar uma sacola, dar uma informação ou segurar a porta.','Pequenas gentilezas tornam a cidade mais humana.','s',2],
  ['sangue',4,'🩸','Veja se você pode doar sangue e procure o hemocentro mais perto.','O Ministério da Saúde informa que uma única doação pode ajudar a salvar até 4 vidas.','m',60]
 ];
+/* ações reais: no máximo 2 por dia na Arena e 4 guardadas por semana, para não virar excesso de missões */
+function acaoHoje(){const A=S.acoes||{},h=hoje(),n=(A.res&&A.res.d===h)?A.res.ids.length:0;const k=chavePer('semana'),sem=(S.semAc||[]).filter(x=>x.sem===k).length;return n<2&&sem<4}
 function acaoLivres(p){S.acoes=S.acoes||{};const A=S.acoes,h=hoje(),res=(A.res&&A.res.d===h)?A.res.ids:[];
   return ACOES.filter(a=>a[1]===p&&!res.includes(a[0])&&!(A[a[0]]&&(Date.now()-A[a[0]])/864e5<a[6]))}
 /* ações em que a pessoa escreve na própria tela: [placeholder, prefixo no Diário] */
@@ -3529,7 +3531,8 @@ function cartaChecar(){if(!S||!S.diario||$('#modal').classList.contains('on'))re
 function cardAcao(p){return(el,fim)=>{const L=acaoLivres(p),h=hoje();S.acoes=S.acoes||{};
   if(!S.acoes.res||S.acoes.res.d!==h)S.acoes.res={d:h,ids:[]};
   const J=el.querySelector('.jogo');if(!L.length){J.innerHTML='<p class="ar-inst">Você já fez todas as ações disponíveis por agora. Volte amanhã!</p>';return}
-  const a=pick(L),[id,,ico,txt,dica,dif,,seg]=a,mult=dif==='m'?2.25:1;S.acoes.res.ids.push(id);salvar();
+  const a=pick(L),[id,,ico,txt0,dica,dif,,seg]=a,mult=dif==='m'?2.25:1;S.acoes.res.ids.push(id);salvar();
+  const txt=id==='guardar10'?txt0.replace('R$ 10','R$ '+pick([5,10,15,20,25])):txt0;
   cabecalho(el,ico,['','','Ação do Espírito','Ação de Recursos','Ação da Comunidade'][p],dif==='m'?'MÉDIA':'SIMPLES',dif==='m'?'gd':'cy','até +'+xpA(ARENA_TIPOS.acaoCom.xp*mult)+' XP · '+PIL[p]);
   J.innerHTML='<p class="ar-inst">Uma ação real para a sua vida. Faça e marque com sinceridade.</p><div class="card" style="font-size:20px;font-weight:700;line-height:1.35;text-align:center">'+txt+'</div>'+
     '<p class="mut" style="font-size:14.5px;line-height:1.45;margin:10px 2px">💡 '+dica+'</p>'+
@@ -3537,7 +3540,7 @@ function cardAcao(p){return(el,fim)=>{const L=acaoLivres(p),h=hoje();S.acoes=S.a
   const ESC=ACAO_ESCREVE[id];
   if(!ESC){J.querySelector('.row').insertAdjacentHTML('afterend','<button class="btn ghost" data-sem style="margin-top:8px;min-height:44px;font-size:14px">📌 ADICIONAR ÀS MISSÕES DA SEMANA</button>');
     J.querySelector('[data-sem]').onclick=e=>{e.stopPropagation();if(feito)return;const k=chavePer('semana');S.semAc=(S.semAc||[]).filter(x=>x.sem===k);
-      if(S.semAc.filter(x=>!x.feita).length>=7){msg.innerHTML='<span class="rd">Você já tem 7 ações para esta semana. Conclua algumas antes.</span>';return}
+      if(S.semAc.length>=4){msg.innerHTML='<span class="rd">Você já tem 4 ações nesta semana. Elas voltam na próxima.</span>';return}
       feito=true;S.semAc.push({id:'sa'+novoToken(5),ac:id,t:txt,ico,p,xp:xpA(ARENA_TIPOS.acaoCom.xp*mult),sem:k,feita:null});S.acoes[id]=Date.now();salvar();try{renderSemAc()}catch(x){}
       if(el._pular)el._pular();setTimeout(()=>{const r=el.querySelector('.ar-res');if(r)r.innerHTML='<span class="gd">📌 Guardada para a semana</span>'},50);J.querySelectorAll('.row,[data-sem]').forEach(x=>x.remove());try{SFX.certo()}catch(x){}
       msg.innerHTML='📌 <b class="cy">Adicionada às missões da semana.</b> Faça até domingo e dê o check em <b>Missões</b>.'}}
@@ -9617,7 +9620,7 @@ const ARENA_CATS={
   jogos:{w:2.2,t:{memoria:1,erros:1,hanoi:1,luzes:1,desliza:1,labirinto:1,matriz:1,schulte:1,xadrez:2.5,bandeiras:1.3,mapa:1.3,stroop:1,digitos:1,caca:1,dicas:1.3}},
   reflexo:{w:1.3,t:{alvos:1,reacao:1,simon:1,vainao:1,fisico:1}},
   idiomas:{w:1.3,t:{idioma:1}},
-  acoes:{w:1.6,t:{acaoEsp:1,acaoRec:1,acaoCom:1,metaMonte:.8,metaRevisa:.9,metaQuiz:.5}},
+  acoes:{w:1.6,t:{acaoEsp:.35,acaoRec:.35,acaoCom:.35,metaMonte:.8,metaRevisa:.9,metaQuiz:.5}},
   calma:{w:1.6,t:{livro:2,trecho:2,leitura:1,biblia:1,respira:1,pensar:1,gratidao:1}}
 };
 const ARENA_LONGOS=['idioma','sudoku9','xadrez','leitura','caca','duelo'];
@@ -9752,9 +9755,9 @@ const ARENA_TIPOS={
   vainao:{nome:'Vai / Não Vai',ico:'🚦',dif:'medio',xp:15,pilar:0,run:cardVaiNao},
   calculo:{nome:'Cálculo Relâmpago',ico:'⚡',dif:'medio',xp:30,pilar:1,run:cardCalculo},
   leitura:{nome:'Leitura de 2 min',ico:'📖',dif:'facil',xp:20,pilar:1,run:cardLeitura},
-  acaoEsp:{nome:'Ação do Espírito',ico:'🧘',dif:'facil',xp:20,pilar:2,run:cardAcao(2),disp:()=>acaoLivres(2).length>0},
-  acaoRec:{nome:'Ação de Recursos',ico:'🐷',dif:'facil',xp:20,pilar:3,run:cardAcao(3),disp:()=>acaoLivres(3).length>0},
-  acaoCom:{nome:'Ação da Comunidade',ico:'🤝',dif:'facil',xp:20,pilar:4,run:cardAcao(4),disp:()=>acaoLivres(4).length>0},
+  acaoEsp:{nome:'Ação do Espírito',ico:'🧘',dif:'facil',xp:20,pilar:2,run:cardAcao(2),disp:()=>acaoHoje()&&acaoLivres(2).length>0},
+  acaoRec:{nome:'Ação de Recursos',ico:'🐷',dif:'facil',xp:20,pilar:3,run:cardAcao(3),disp:()=>acaoHoje()&&acaoLivres(3).length>0},
+  acaoCom:{nome:'Ação da Comunidade',ico:'🤝',dif:'facil',xp:20,pilar:4,run:cardAcao(4),disp:()=>acaoHoje()&&acaoLivres(4).length>0},
   fisico:{nome:'Desafio Físico',ico:'💪',dif:'facil',xp:20,pilar:0,run:cardFisico},
   respira:{nome:'Respiração Guiada',ico:'🌬️',dif:'facil',xp:10,pilar:2,run:cardRespira},
   financas:{nome:'Quiz de Finanças',ico:'💰',dif:'facil',xp:10,pilar:3,run:cardFin}
